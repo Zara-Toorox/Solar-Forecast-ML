@@ -19,8 +19,7 @@
 .eai-weather-hero,
 .eai-weather-card,
 .eai-weather-now,
-.eai-weather-metrics article,
-.eai-weather-demo {
+.eai-weather-metrics article {
     border: 1px solid color-mix(in srgb, var(--weather-accent) 24%, var(--border-default));
     border-radius: 16px;
     background: color-mix(in srgb, var(--bg-card) 95%, var(--weather-accent));
@@ -109,24 +108,8 @@
     color: var(--text-secondary);
 }
 
-.eai-weather-demo {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(180px, auto);
-    gap: 14px 24px;
-    align-items: center;
-    padding: 15px 18px;
-    border-color: color-mix(in srgb, var(--premium) 50%, var(--border-default));
-    background: color-mix(in srgb, var(--premium) 9%, var(--bg-card));
-}
-
-.eai-weather-demo div {
-    display: grid;
-    gap: 4px;
-}
-
 .eai-weather-demo > strong {
     max-width: 32ch;
-    color: var(--premium);
     text-align: right;
 }
 
@@ -498,7 +481,7 @@
     height: 44px;
     place-items: center;
     border-radius: 12px;
-    background: color-mix(in srgb, var(--weather-accent) 12%, var(--surface-default));
+    background: color-mix(in srgb, var(--weather-accent) 12%, var(--bg-card));
     font-size: 1.55rem;
     font-style: normal;
 }
@@ -756,8 +739,7 @@
 }
 
 @container (max-width: 700px) {
-    .eai-weather-hero,
-    .eai-weather-demo {
+    .eai-weather-hero {
         grid-template-columns: 1fr;
     }
 

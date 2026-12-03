@@ -3153,16 +3153,16 @@ const _HomePage = {
                         backgroundColor: 'transparent',
                         grid: { top: 30, right: 15, bottom: 30, left: 45 },
                         tooltip: {
-                            trigger: 'axis',
+                            trigger: 'axis', confine: true,
                             backgroundColor: getThemeColor('--bg-card', 'rgba(21, 28, 44, 0.85)'),
-                            borderColor: 'rgba(255, 255, 255, 0.08)',
+                            borderColor: window.sfmlThemeColor?.("--text-primary", 0.08) || "rgba(245, 238, 227, 0.08)",
                             borderWidth: 1,
                             borderRadius: 8,
                             padding: [8, 12],
-                            extraCssText: 'backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 4px 16px rgba(0,0,0,0.25); border: 1px solid rgba(255,255,255,0.05)',
-                            textStyle: { color: getThemeColor('--text-primary', '#f0f6fc'), fontSize: 12, fontFamily: 'var(--font-sans)' },
+                            extraCssText: 'backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 4px 16px rgba(0,0,0,0.25); border: 1px solid color-mix(in srgb, var(--text-primary) 5%, transparent)',
+                            textStyle: { color: getThemeColor('--text-primary', '#f0f6fc'), fontSize: 12, fontFamily: 'var(--font-family)' },
                             formatter: function(params) {
-                                let s = '<div style="font-family:var(--font-sans)">';
+                                let s = '<div style="font-family:var(--font-family)">';
                                 s += '<div style="font-weight:700;font-size:12px;margin-bottom:4px">' + params[0].axisValue + '</div>';
                                 params.forEach(p => {
                                     const dot = p.seriesName === t('common.actual')
@@ -3197,7 +3197,7 @@ const _HomePage = {
                             axisLine: { show: false },
                             axisTick: { show: false },
                             axisLabel: { color: getThemeColor('--text-secondary', '#8b949e'), fontSize: 12, formatter: v => window.SFMLI18n.formatNumber(v, 2) },
-                            splitLine: { lineStyle: { color: getThemeColor('--border-default', 'rgba(255,255,255,0.02)'), type: 'dashed' } },
+                            splitLine: { lineStyle: { color: getThemeColor('--border-default', window.sfmlThemeColor?.("--text-primary", 0.02) || "rgba(245, 238, 227, 0.02)"), type: 'dashed' } },
                         },
                         series: [
                             {
@@ -3410,14 +3410,14 @@ const _HomePage = {
                 backgroundColor: 'transparent',
                 grid: { top: 40, right: 20, bottom: 40, left: 50 },
                 tooltip: {
-                    trigger: 'axis',
+                    trigger: 'axis', confine: true,
                     backgroundColor: getThemeColor('--bg-card', 'rgba(21, 28, 44, 0.85)'),
-                    borderColor: 'rgba(255, 255, 255, 0.08)',
+                    borderColor: window.sfmlThemeColor?.("--text-primary", 0.08) || "rgba(245, 238, 227, 0.08)",
                     borderWidth: 1,
                     borderRadius: 12,
                     padding: [10, 14],
-                    extraCssText: 'backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: 0 8px 32px 0 rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.06)',
-                    textStyle: { color: getThemeColor('--text-primary', '#f0f6fc'), fontSize: 12, fontFamily: 'var(--font-sans)' },
+                    extraCssText: 'backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: 0 8px 32px 0 rgba(0,0,0,0.3); border: 1px solid color-mix(in srgb, var(--text-primary) 6%, transparent)',
+                    textStyle: { color: getThemeColor('--text-primary', '#f0f6fc'), fontSize: 12, fontFamily: 'var(--font-family)' },
                     formatter: function(params) {
                         const idx = params[0]?.dataIndex;
                         if (idx == null) return '';
@@ -3438,7 +3438,7 @@ const _HomePage = {
 
                         let s = '<div style="min-width:180px">';
                         s += '<div style="font-weight:700;font-size:13px;margin-bottom:6px">' + String(hour).padStart(2,'0') + ':00 ' + t('home.oClock') + '</div>';
-                        s += '<div style="border-top:1px solid rgba(255,255,255,0.15);margin:4px 0 6px"></div>';
+                        s += '<div style="border-top:1px solid color-mix(in srgb, var(--text-primary) 15%, transparent);margin:4px 0 6px"></div>';
                         s += '<div style="display:flex;justify-content:space-between;gap:12px"><span style="color:var(--chart-forecast, #fbbf24)">' + t('common.forecast') + ':</span><span>' + window.SFMLI18n.formatNumber(pred, 2) + ' kWh</span></div>';
                         if (conservative != null) s += '<div style="display:flex;justify-content:space-between;gap:12px"><span style="color:var(--chart-series-conservative, #2dd4bf)">' + t('home.p10') + ':</span><span>' + window.SFMLI18n.formatNumber(conservative, 2) + ' kWh</span></div>';
                         if (hybrid != null) s += '<div style="display:flex;justify-content:space-between;gap:12px"><span style="color:var(--chart-hybrid, #38bdf8)">' + t('home.hybrid') + ':</span><span>' + window.SFMLI18n.formatNumber(hybrid, 2) + ' kWh</span></div>';
@@ -3446,13 +3446,13 @@ const _HomePage = {
                         s += '<div style="display:flex;justify-content:space-between;gap:12px"><span style="color:var(--chart-actual, #22c55e)">' + t('common.actual') + ':</span><span>' + (act == null ? '--' : window.SFMLI18n.formatNumber(act, 2) + ' kWh') + '</span></div>';
                         if (delta != null) s += '<div style="display:flex;justify-content:space-between;gap:12px"><span style="color:#94a3b8">' + t('common.yield') + ' &Delta;:</span><span style="color:' + forecastBandColor(parseFloat(delta)) + '">' + (parseFloat(delta) >= 0 ? '+' : '') + window.SFMLI18n.formatNumber(delta, 1) + '%</span></div>';
                         if (forecastError != null) s += '<div style="display:flex;justify-content:space-between;gap:12px"><span style="color:#94a3b8">' + t('solar.weeklyTable.forecastError') + ':</span><span style="color:' + forecastBandColor(parseFloat(forecastError)) + '">' + (parseFloat(forecastError) >= 0 ? '+' : '') + window.SFMLI18n.formatNumber(forecastError, 1) + '%</span></div>';
-                        s += '<div style="border-top:1px solid rgba(255,255,255,0.15);margin:6px 0 4px"></div>';
+                        s += '<div style="border-top:1px solid color-mix(in srgb, var(--text-primary) 15%, transparent);margin:6px 0 4px"></div>';
                         s += '<div style="font-size:12px;color:#8b949e;margin-bottom:3px">AI Stack:</div>';
                         s += '<div style="display:flex;justify-content:space-between;gap:12px;font-size:12px"><span>' + t('home.mlShare') + ':</span><span>' + t('home.aiActive') + '</span></div>';
                         s += '<div style="display:flex;justify-content:space-between;gap:12px;font-size:12px"><span>' + t('settings.confidence') + ':</span><span>' + window.SFMLI18n.formatNumber(conf, 0) + '%</span></div>';
                         s += '<div style="display:flex;justify-content:space-between;gap:12px;font-size:12px"><span>' + t('home.method') + ':</span><span>' + method + '</span></div>';
                         if (temp != null || rad != null || clouds != null) {
-                            s += '<div style="border-top:1px solid rgba(255,255,255,0.15);margin:6px 0 4px"></div>';
+                            s += '<div style="border-top:1px solid color-mix(in srgb, var(--text-primary) 15%, transparent);margin:6px 0 4px"></div>';
                             s += '<div style="font-size:12px;color:#8b949e;margin-bottom:3px">' + t('nav.weather') + ':</div>';
                             if (temp != null) s += '<div style="display:flex;justify-content:space-between;font-size:12px"><span>' + t('home.tempShort') + ':</span><span>' + window.SFMLI18n.formatNumber(temp, 1) + '\u00B0C</span></div>';
                             if (clouds != null) s += '<div style="display:flex;justify-content:space-between;font-size:12px"><span>' + t('home.cloudsShort') + ':</span><span>' + window.SFMLI18n.formatNumber(clouds, 0) + '%</span></div>';
@@ -3473,7 +3473,7 @@ const _HomePage = {
                     name: 'kWh',
                     nameTextStyle: { color: getThemeColor('--text-secondary', '#8b949e'), fontSize: 12 },
                     axisLine: { show: false },
-                    splitLine: { lineStyle: { color: getThemeColor('--border-default', 'rgba(255,255,255,0.025)'), type: 'dashed' } },
+                    splitLine: { lineStyle: { color: getThemeColor('--border-default', window.sfmlThemeColor?.("--text-primary", 0.025) || "rgba(245, 238, 227, 0.025)"), type: 'dashed' } },
                     axisLabel: { color: getThemeColor('--text-secondary', '#8b949e'), fontSize: 12 },
                 },
                 series: [
@@ -3583,7 +3583,7 @@ const _HomePage = {
                         markLine: {
                             silent: true,
                             symbol: 'none',
-                            lineStyle: { color: getThemeColor('--text-muted', 'rgba(255,255,255,0.25)'), width: 1, type: 'dashed' },
+                            lineStyle: { color: getThemeColor('--text-muted', window.sfmlThemeColor?.("--text-primary", 0.25) || "rgba(245, 238, 227, 0.25)"), width: 1, type: 'dashed' },
                             label: { show: true, formatter: t('home.now'), color: getThemeColor('--text-secondary', '#f0f6fc'), fontSize: 12, position: 'start', backgroundColor: getThemeColor('--bg-app', 'rgba(10,14,20,0.85)'), padding: [2, 4], borderRadius: 4 },
                             data: [{ xAxis: String(nowHour).padStart(2, '0') }],
                         },
@@ -3639,17 +3639,18 @@ const _HomePage = {
                 grid: { top: 30, right: 20, bottom: 30, left: 50 },
                 tooltip: {
                     trigger: 'axis',
+                    confine: true,
                     backgroundColor: getThemeColor('--bg-card', 'rgba(21, 28, 44, 0.85)'),
-                    borderColor: 'rgba(255, 255, 255, 0.08)',
+                    borderColor: window.sfmlThemeColor?.("--text-primary", 0.08) || "rgba(245, 238, 227, 0.08)",
                     borderWidth: 1,
                     borderRadius: 12,
                     padding: [10, 14],
-                    extraCssText: 'backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: 0 8px 32px 0 rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.06)',
-                    textStyle: { color: getThemeColor('--text-primary', '#f0f6fc'), fontSize: 12, fontFamily: 'var(--font-sans)' },
+                    extraCssText: 'backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: 0 8px 32px 0 rgba(0,0,0,0.3); border: 1px solid color-mix(in srgb, var(--text-primary) 6%, transparent)',
+                    textStyle: { color: getThemeColor('--text-primary', '#f0f6fc'), fontSize: 12, fontFamily: 'var(--font-family)' },
                     formatter: function(params) {
                         const val = params[0]?.value ?? 0;
                         const formattedVal = val >= 1000 ? window.SFMLI18n.formatNumber(val/1000, 2) + ' kW' : window.SFMLI18n.formatNumber(val, 0) + ' W';
-                        return '<div style="font-family:var(--font-sans)">'
+                        return '<div style="font-family:var(--font-family)">'
                              + '<div style="font-weight:700;font-size:12px;margin-bottom:4px">' + params[0].axisValue + '</div>'
                              + '<div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;gap:12px">'
                              + '<span><span style="display:inline-block;margin-right:4px;border-radius:10px;width:8px;height:8px;background-color:var(--solar, #fbbf24);"></span>' + t('home.pvPower') + ':</span>'
@@ -3664,7 +3665,7 @@ const _HomePage = {
                     axisLabel: {
                         color: getThemeColor('--text-secondary', '#8b949e'),
                         fontSize: 12,
-                        interval: Math.max(0, Math.floor(times.length / 12) - 1),
+                        hideOverlap: true,
                         margin: 10
                     },
                 },
@@ -3672,7 +3673,7 @@ const _HomePage = {
                     type: 'value',
                     axisLine: { show: false },
                     axisTick: { show: false },
-                    splitLine: { lineStyle: { color: getThemeColor('--border-default', 'rgba(255,255,255,0.02)'), type: 'dashed' } },
+                    splitLine: { lineStyle: { color: getThemeColor('--border-default', window.sfmlThemeColor?.("--text-primary", 0.02) || "rgba(245, 238, 227, 0.02)"), type: 'dashed' } },
                     axisLabel: { color: getThemeColor('--text-secondary', '#8b949e'), fontSize: 12, formatter: v => v >= 1000 ? window.SFMLI18n.formatNumber(v/1000, 1)+' kW' : window.SFMLI18n.formatNumber(v, 0) + ' W' },
                 },
                 series: [
@@ -3738,13 +3739,14 @@ const _HomePage = {
                 grid: { top: 52, right: 24, bottom: 44, left: 56 },
                 tooltip: {
                     trigger: 'axis',
+                    confine: true,
                     backgroundColor: getThemeColor('--bg-card', 'rgba(21, 28, 44, 0.85)'),
-                    borderColor: 'rgba(255, 255, 255, 0.08)',
+                    borderColor: window.sfmlThemeColor?.("--text-primary", 0.08) || "rgba(245, 238, 227, 0.08)",
                     borderWidth: 1,
                     borderRadius: 12,
                     padding: [10, 14],
-                    extraCssText: 'backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: 0 8px 32px 0 rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.06)',
-                    textStyle: { color: getThemeColor('--text-primary', '#f0f6fc'), fontSize: 12, fontFamily: 'var(--font-sans)' },
+                    extraCssText: 'backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: 0 8px 32px 0 rgba(0,0,0,0.3); border: 1px solid color-mix(in srgb, var(--text-primary) 6%, transparent)',
+                    textStyle: { color: getThemeColor('--text-primary', '#f0f6fc'), fontSize: 12, fontFamily: 'var(--font-family)' },
                     formatter: function(params) {
                         const axisTime = Number(params[0]?.axisValue);
                         let point = params[0]?.data;
@@ -3760,7 +3762,7 @@ const _HomePage = {
                         }
                         if (!point) return '';
                         const soc = Number(point[1]);
-                        let html = '<div style="font-family:var(--font-sans);min-width:170px">';
+                        let html = '<div style="font-family:var(--font-family);min-width:170px">';
                         html += '<div style="font-weight:700;font-size:12px;margin-bottom:6px">' + formatHaTime(point[0], { hour: '2-digit', minute: '2-digit' }) + '</div>';
                         html += '<div style="display:flex;justify-content:space-between;gap:14px"><span style="color:var(--accent, #38bdf8)">Akkuladung:</span><span style="font-family:var(--font-mono);font-weight:700">' + window.SFMLI18n.formatNumber(soc, 0) + '%</span></div>';
                         html += '</div>';
@@ -3771,17 +3773,14 @@ const _HomePage = {
                     type: 'time',
                     min: dayStart.getTime(),
                     max: dayEnd.getTime(),
-                    interval: 3600000,
                     minInterval: 3600000,
-                    maxInterval: 3600000,
-                    splitNumber: 24,
                     axisLine: { show: false },
                     axisTick: { show: true, alignWithLabel: true },
                     axisLabel: {
                         color: getThemeColor('--text-secondary', '#8b949e'),
                         fontSize: 12,
                         margin: 10,
-                        hideOverlap: false,
+                        hideOverlap: true,
                         showMinLabel: true,
                         showMaxLabel: true,
                         formatter: value => formatHaTime(value, { hour: '2-digit' })
@@ -3794,7 +3793,7 @@ const _HomePage = {
                     interval: 20,
                     axisLine: { show: false },
                     axisTick: { show: false },
-                    splitLine: { lineStyle: { color: getThemeColor('--border-default', 'rgba(255,255,255,0.02)'), type: 'dashed' } },
+                    splitLine: { lineStyle: { color: getThemeColor('--border-default', window.sfmlThemeColor?.("--text-primary", 0.02) || "rgba(245, 238, 227, 0.02)"), type: 'dashed' } },
                     axisLabel: { color: getThemeColor('--text-secondary', '#8b949e'), fontSize: 12, formatter: v => `${window.SFMLI18n.formatNumber(v, 0)}%` },
                 },
                 series: [
@@ -4038,7 +4037,7 @@ const _HomePage = {
             border: 0;
             background: transparent;
             color: var(--text-primary);
-            font: 600 0.85rem var(--font-sans);
+            font: 600 0.85rem var(--font-family);
             text-align: left;
             cursor: pointer;
         }
@@ -4075,7 +4074,7 @@ const _HomePage = {
             padding: 3px;
             border: 1px solid var(--border-default);
             border-radius: 8px;
-            background: rgba(255, 255, 255, 0.03);
+            background: color-mix(in srgb, var(--text-primary) 3%, transparent);
         }
         .day-nav-button,
         .day-nav-today {
@@ -4085,12 +4084,12 @@ const _HomePage = {
             border-radius: 6px;
             color: var(--text-primary);
             background: transparent;
-            font: 700 0.85rem var(--font-sans);
+            font: 700 0.85rem var(--font-family);
             cursor: pointer;
         }
         .day-nav-button:hover:not(:disabled),
         .day-nav-today:hover {
-            background: rgba(255, 255, 255, 0.08);
+            background: color-mix(in srgb, var(--text-primary) 8%, transparent);
         }
         .day-nav-button:disabled {
             opacity: 0.35;
@@ -4147,7 +4146,7 @@ const _HomePage = {
         }
         .hubble-sensor-ring .ring-bg {
             fill: none;
-            stroke: rgba(255, 255, 255, 0.08);
+            stroke: color-mix(in srgb, var(--text-primary) 8%, transparent);
             stroke-width: 6px;
         }
         .hubble-sensor-ring .ring-active {
@@ -4486,7 +4485,7 @@ const _HomePage = {
         }
         .hubble-energy-chain-branch.pending strong {
             color: var(--text-muted);
-            font-family: var(--font-sans);
+            font-family: var(--font-family);
             font-weight: 600;
         }
         .hubble-energy-chain-kpis {
@@ -4518,7 +4517,7 @@ const _HomePage = {
             border-radius: 50%;
             color: var(--text-muted);
             background: transparent;
-            font: 700 0.75rem var(--font-sans);
+            font: 700 0.75rem var(--font-family);
             cursor: help;
         }
         .hubble-metric-help::after {
@@ -4564,13 +4563,13 @@ const _HomePage = {
             gap: 2px;
             min-width: min(100%, 190px);
             padding: 8px 12px;
-            border: 1px solid rgba(255, 255, 255, 0.10);
+            border: 1px solid color-mix(in srgb, var(--text-primary) 10%, transparent);
             border-radius: var(--radius-md);
-            background: rgba(255, 255, 255, 0.03);
+            background: color-mix(in srgb, var(--text-primary) 3%, transparent);
         }
         .hubble-system-status.ready {
-            border-color: rgba(255, 255, 255, 0.12);
-            background: rgba(255, 255, 255, 0.035);
+            border-color: color-mix(in srgb, var(--text-primary) 12%, transparent);
+            background: color-mix(in srgb, var(--text-primary) 3.5%, transparent);
         }
         .hubble-system-status.active {
             border-color: color-mix(in srgb, var(--accent, rgb(0, 212, 255)) 28%, transparent);
@@ -4595,9 +4594,9 @@ const _HomePage = {
         }
         .hubble-toggle {
             flex: 0 0 auto;
-            border: 1px solid rgba(255, 255, 255, 0.12);
+            border: 1px solid color-mix(in srgb, var(--text-primary) 12%, transparent);
             border-radius: var(--radius-sm);
-            background: rgba(255, 255, 255, 0.05);
+            background: color-mix(in srgb, var(--text-primary) 5%, transparent);
             color: var(--text-primary);
             padding: 6px 12px;
             font-size: 0.8rem;
@@ -4605,8 +4604,8 @@ const _HomePage = {
             transition: background 0.2s ease, border-color 0.2s ease;
         }
         .hubble-toggle:hover {
-            background: rgba(255, 255, 255, 0.12);
-            border-color: rgba(255, 255, 255, 0.25);
+            background: color-mix(in srgb, var(--text-primary) 12%, transparent);
+            border-color: color-mix(in srgb, var(--text-primary) 25%, transparent);
         }
         .hubble-report-toggle-row {
             display: flex;
@@ -4627,9 +4626,9 @@ const _HomePage = {
             gap: 6px;
             min-height: 28px;
             padding: 4px 8px;
-            border: 1px solid rgba(255, 255, 255, 0.08);
+            border: 1px solid color-mix(in srgb, var(--text-primary) 8%, transparent);
             border-radius: var(--radius-sm);
-            background: rgba(255, 255, 255, 0.03);
+            background: color-mix(in srgb, var(--text-primary) 3%, transparent);
         }
         .hubble-chip-label {
             color: var(--text-muted);
@@ -4726,7 +4725,7 @@ const _HomePage = {
         .hubble-action {
             border: 1px solid var(--border-default);
             border-radius: var(--radius-sm);
-            background: rgba(255, 255, 255, 0.03);
+            background: color-mix(in srgb, var(--text-primary) 3%, transparent);
             color: var(--text-secondary);
             min-height: 32px;
             padding: 6px 12px;
@@ -4736,7 +4735,7 @@ const _HomePage = {
             transition: background var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
         }
         .hubble-action:hover {
-            background: rgba(255, 255, 255, 0.08);
+            background: color-mix(in srgb, var(--text-primary) 8%, transparent);
             border-color: var(--border-hover);
             color: var(--text-primary);
         }
@@ -4748,9 +4747,9 @@ const _HomePage = {
         .hubble-answer {
             margin-top: var(--space-md);
             padding: var(--space-md);
-            border: 1px solid rgba(255, 255, 255, 0.10);
+            border: 1px solid color-mix(in srgb, var(--text-primary) 10%, transparent);
             border-radius: var(--radius-md);
-            background: rgba(255, 255, 255, 0.03);
+            background: color-mix(in srgb, var(--text-primary) 3%, transparent);
         }
         .hubble-answer-label {
             display: block;
@@ -4782,7 +4781,7 @@ const _HomePage = {
             justify-content: space-between;
             gap: var(--space-md);
             padding: var(--space-xs) 0;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            border-bottom: 1px solid color-mix(in srgb, var(--text-primary) 5%, transparent);
         }
         .hubble-helper-action-row:last-child {
             border-bottom: none;
@@ -4841,7 +4840,7 @@ const _HomePage = {
         .hubble-details {
             margin-top: var(--space-lg);
             padding-top: var(--space-md);
-            border-top: 1px solid rgba(255, 255, 255, 0.08);
+            border-top: 1px solid color-mix(in srgb, var(--text-primary) 8%, transparent);
         }
         .hubble-story-grid {
             display: grid;
@@ -4850,14 +4849,14 @@ const _HomePage = {
             margin-bottom: var(--space-md);
         }
         .hubble-story-tile {
-            background: rgba(255, 255, 255, 0.02);
-            border: 1px solid rgba(255, 255, 255, 0.05);
+            background: color-mix(in srgb, var(--text-primary) 2%, transparent);
+            border: 1px solid color-mix(in srgb, var(--text-primary) 5%, transparent);
             border-radius: var(--radius-md);
             padding: var(--space-md);
             transition: transform var(--transition-fast), border-color var(--transition-fast);
         }
         .hubble-story-tile:hover {
-            border-color: rgba(255, 255, 255, 0.12);
+            border-color: color-mix(in srgb, var(--text-primary) 12%, transparent);
             transform: translateY(-2px);
         }
         .hubble-tile-header {
@@ -4954,7 +4953,7 @@ const _HomePage = {
         }
         /* ===== Photorealistic Twilight Energy Flow ===== */
         .flow-subtle-axis {
-            stroke: rgba(255, 255, 255, 0.04);
+            stroke: color-mix(in srgb, var(--text-primary) 4%, transparent);
             stroke-width: 1px;
             stroke-dasharray: 4 12;
         }
@@ -4965,23 +4964,23 @@ const _HomePage = {
         /* ===== Leader Lines for Annotation ===== */
         .leader-line {
             fill: none;
-            stroke: rgba(255, 255, 255, 0.25);
+            stroke: color-mix(in srgb, var(--text-primary) 25%, transparent);
             stroke-width: 1px;
             stroke-dasharray: 2 3;
         }
         .leader-line-separator {
             fill: none;
-            stroke: rgba(255, 255, 255, 0.15);
+            stroke: color-mix(in srgb, var(--text-primary) 15%, transparent);
             stroke-width: 1px;
         }
         .leader-dot-circle {
-            fill: rgba(255, 255, 255, 0.4);
+            fill: color-mix(in srgb, var(--text-primary) 40%, transparent);
         }
 
         /* Route Paths and Glow */
         .flow-route-bg {
             fill: none;
-            stroke: rgba(255, 255, 255, 0.08);
+            stroke: color-mix(in srgb, var(--text-primary) 8%, transparent);
             stroke-linecap: round;
         }
         .flow-route {
@@ -5087,8 +5086,8 @@ const _HomePage = {
             min-width: 0;
         }
         .panel-group-card {
-            background: var(--card-bg, rgba(255,255,255,0.03));
-            border: 1px solid var(--border-default, rgba(255,255,255,0.08));
+            background: var(--card-bg, color-mix(in srgb, var(--text-primary) 3%, transparent));
+            border: 1px solid var(--border-default, color-mix(in srgb, var(--text-primary) 8%, transparent));
             border-radius: var(--radius-lg, 12px);
             padding: var(--space-md);
             transition: border-color 0.2s ease;
@@ -5130,7 +5129,7 @@ const _HomePage = {
         }
         .panel-sparkline-wrap {
             margin-top: var(--space-sm);
-            border-top: 1px solid rgba(255,255,255,0.05);
+            border-top: 1px solid color-mix(in srgb, var(--text-primary) 5%, transparent);
             padding-top: var(--space-sm);
         }
 
@@ -5149,7 +5148,7 @@ const _HomePage = {
             font-family: var(--font-mono);
             font-size: 0.75rem;
             font-weight: 600;
-            border: 1px solid rgba(255, 255, 255, 0.03);
+            border: 1px solid color-mix(in srgb, var(--text-primary) 3%, transparent);
             backdrop-filter: blur(4px);
             -webkit-backdrop-filter: blur(4px);
         }
@@ -5165,7 +5164,7 @@ const _HomePage = {
         }
 
         .pg-badge.progress {
-            background: rgba(255, 255, 255, 0.02);
+            background: color-mix(in srgb, var(--text-primary) 2%, transparent);
         }
 
         .pg-meta-line {
@@ -5190,7 +5189,7 @@ const _HomePage = {
             padding: 7px 12px;
             margin: 0 0 var(--space-sm);
             border-radius: 10px;
-            border: 1px solid var(--border-default, rgba(255,255,255,0.08));
+            border: 1px solid var(--border-default, color-mix(in srgb, var(--text-primary) 8%, transparent));
             background: color-mix(in srgb, var(--accent, rgb(62, 201, 255)) 4%, transparent);
             font-size: 0.8rem;
             line-height: 1.35;
@@ -5205,7 +5204,7 @@ const _HomePage = {
         .hubble-trust-value { font-family: var(--font-mono); color: var(--solar, #fbbf24); font-weight: 700; }
         .hubble-trust-meter { position: relative; width: 96px; height: 8px; border-radius: 4px; background: rgba(148,163,184,0.15); overflow: hidden; flex: 0 0 96px; }
         .hubble-trust-meter-band { position: absolute; top: 0; bottom: 0; background: color-mix(in srgb, var(--solar, rgb(251, 191, 36)) 35%, transparent); border-radius: 4px; }
-        .hubble-trust-meter-center { position: absolute; top: 0; bottom: 0; left: 50%; width: 1px; background: rgba(255,255,255,0.35); }
+        .hubble-trust-meter-center { position: absolute; top: 0; bottom: 0; left: 50%; width: 1px; background: color-mix(in srgb, var(--text-primary) 35%, transparent); }
         .hubble-trust-meter-marker { position: absolute; top: -1px; width: 4px; height: 10px; margin-left: -2px; border-radius: 2px; background: var(--status-ok, #22c55e); }
         .hubble-trust-meter-marker.normal { background: var(--status-normal, #f59e0b); }
         .hubble-trust-meter-marker.warn { background: var(--status-warn, #ef4444); }
@@ -5227,7 +5226,7 @@ const _HomePage = {
         }
         .shadow-timeline-title { font-weight: 600; color: var(--text-primary); }
         .shadow-timeline-item { font-family: var(--font-mono); color: var(--text-secondary); }
-        .shadow-timeline-label { font-family: var(--font-sans); color: var(--text-muted); margin-right: 2px; }
+        .shadow-timeline-label { font-family: var(--font-family); color: var(--text-muted); margin-right: 2px; }
         .shadow-timeline-tip { color: var(--text-muted); flex: 1 1 240px; }
 
         .forecast-metrics-wrapper {
@@ -5248,8 +5247,8 @@ const _HomePage = {
             display: flex;
             align-items: center;
             gap: var(--space-sm);
-            background: rgba(255, 255, 255, 0.015);
-            border: 1px solid rgba(255, 255, 255, 0.04);
+            background: color-mix(in srgb, var(--text-primary) 1.5%, transparent);
+            border: 1px solid color-mix(in srgb, var(--text-primary) 4%, transparent);
             border-radius: var(--radius-md);
             padding: var(--space-xs) var(--space-sm);
             backdrop-filter: blur(8px);
@@ -5258,8 +5257,8 @@ const _HomePage = {
         }
 
         .metric-badge-card:hover {
-            background: rgba(255, 255, 255, 0.035);
-            border-color: rgba(255, 255, 255, 0.08);
+            background: color-mix(in srgb, var(--text-primary) 3.5%, transparent);
+            border-color: color-mix(in srgb, var(--text-primary) 8%, transparent);
             transform: translateY(-1px);
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
         }
@@ -5320,9 +5319,9 @@ const _HomePage = {
             margin-top: 12px;
             margin-bottom: 6px;
             padding: 8px 10px;
-            border: 1px solid rgba(255, 255, 255, 0.04);
+            border: 1px solid color-mix(in srgb, var(--text-primary) 4%, transparent);
             border-radius: var(--radius-md);
-            background: linear-gradient(135deg, rgba(255, 255, 255, 0.01), rgba(255, 255, 255, 0.005));
+            background: linear-gradient(135deg, color-mix(in srgb, var(--text-primary) 1%, transparent), color-mix(in srgb, var(--text-primary) 0.5%, transparent));
             backdrop-filter: blur(8px);
             -webkit-backdrop-filter: blur(8px);
         }
@@ -5399,14 +5398,14 @@ const _HomePage = {
             gap: 2px;
             min-height: 28px;
             border-radius: var(--radius-sm);
-            background: rgba(255, 255, 255, 0.015);
-            border: 1px solid rgba(255, 255, 255, 0.02);
+            background: color-mix(in srgb, var(--text-primary) 1.5%, transparent);
+            border: 1px solid color-mix(in srgb, var(--text-primary) 2%, transparent);
             transition: all var(--transition-normal);
         }
 
         .weather-trace-icon:hover {
-            background: rgba(255, 255, 255, 0.035);
-            border-color: rgba(255, 255, 255, 0.05);
+            background: color-mix(in srgb, var(--text-primary) 3.5%, transparent);
+            border-color: color-mix(in srgb, var(--text-primary) 5%, transparent);
         }
 
         .weather-trace-visual {
@@ -5497,8 +5496,8 @@ const _HomePage = {
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            background: rgba(255, 255, 255, 0.015);
-            border: 1px solid rgba(255, 255, 255, 0.04);
+            background: color-mix(in srgb, var(--text-primary) 1.5%, transparent);
+            border: 1px solid color-mix(in srgb, var(--text-primary) 4%, transparent);
             border-radius: var(--radius-md);
             padding: var(--space-sm) var(--space-md);
             text-align: center;
@@ -5508,7 +5507,7 @@ const _HomePage = {
         }
 
         .panel-live-card:hover {
-            background: rgba(255, 255, 255, 0.035);
+            background: color-mix(in srgb, var(--text-primary) 3.5%, transparent);
             border-color: color-mix(in srgb, var(--solar, rgb(251, 191, 36)) 25%, transparent);
             transform: translateY(-1px);
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
@@ -5607,7 +5606,7 @@ const _HomePage = {
             border-radius: 999px;
             border: 1px solid var(--border-default);
             color: var(--text-secondary);
-            font-family: var(--font-sans);
+            font-family: var(--font-family);
             font-size: 0.75rem;
             font-weight: 700;
         }
@@ -5659,7 +5658,7 @@ const _HomePage = {
             grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
             gap: var(--space-md);
             padding: var(--space-md);
-            background: rgba(255, 255, 255, 0.015);
+            background: color-mix(in srgb, var(--text-primary) 1.5%, transparent);
             border-top: 1px solid var(--border-default);
         }
 
@@ -5724,7 +5723,7 @@ const _HomePage = {
             gap: 4px;
             font-size: 0.8rem;
             padding: 4px 10px;
-            background: rgba(255, 255, 255, 0.03);
+            background: color-mix(in srgb, var(--text-primary) 3%, transparent);
             border: 1px solid var(--border-default);
             border-radius: 999px;
             color: var(--text-secondary);
@@ -5745,7 +5744,7 @@ const _HomePage = {
             color: var(--battery);
         }
         .weather-badge.source-badge {
-            background: rgba(255, 255, 255, 0.05);
+            background: color-mix(in srgb, var(--text-primary) 5%, transparent);
             font-size: 0.75rem;
             text-transform: uppercase;
             letter-spacing: 0.05em;
@@ -5801,7 +5800,7 @@ const _HomePage = {
             gap: 4px;
             font-size: 0.8rem;
             padding: 4px 10px;
-            background: rgba(255, 255, 255, 0.03);
+            background: color-mix(in srgb, var(--text-primary) 3%, transparent);
             border: 1px solid var(--border-default);
             border-radius: 999px;
             color: var(--text-muted);

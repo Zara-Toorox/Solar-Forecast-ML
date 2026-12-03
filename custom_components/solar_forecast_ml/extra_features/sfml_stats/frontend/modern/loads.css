@@ -151,7 +151,7 @@
 .loads-ack { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .loads-check { display: flex !important; align-items: flex-start; gap: 10px; color: var(--text-primary); cursor: pointer; }
 .loads-check input { margin-top: 4px; flex: 0 0 auto; }
-.loads-demo { margin: 0; padding: 10px 14px; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border-default)); background: color-mix(in srgb, var(--accent) 10%, var(--bg-card)); color: var(--text-primary); font-weight: 650; }
+.loads-demo { margin: 0; }
 .loads-hint { margin: 0; color: var(--text-secondary); font-size: .82rem; overflow-wrap: anywhere; }
 .loads-hint-warn { color: var(--warning); display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .loads-plan { margin: 0; color: var(--accent); font-weight: 700; }

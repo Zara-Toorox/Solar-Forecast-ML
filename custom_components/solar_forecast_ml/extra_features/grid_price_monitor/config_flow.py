@@ -47,6 +47,10 @@ from .const import (
     CONF_LICENSE_STATUS,
     CONF_MAX_PRICE,
     CONF_PROVIDER_MARKUP,
+    CONF_SENSOR_ENTITY,
+    CONF_SENSOR_PRICE,
+    CONF_SENSOR_PRICE_TYPE,
+    CONF_SENSOR_UNIT,
     CONF_TARIFF_MODE,
     CONF_TAXES_FEES,
     CONF_TIME_OF_USE,
@@ -80,11 +84,17 @@ from .const import (
     LICENSE_STATUS_GRANDFATHERED,
     MAX_TARIFF_WINDOWS,
     NAME,
+    SENSOR_PRICE_TYPE_NET,
+    SENSOR_PRICE_TYPE_OPTIONS,
+    SENSOR_PRICE_TYPE_TOTAL,
+    SENSOR_UNIT_EUR_KWH,
+    SENSOR_UNIT_OPTIONS,
     TARIFF_MODE_CSV_COMMUNITY,
     TARIFF_MODE_DEMO,
     TARIFF_MODE_DYNAMIC,
     TARIFF_MODE_FIXED,
     TARIFF_MODE_OPTIONS,
+    TARIFF_MODE_SENSOR,
     TARIFF_MODE_TIME_OF_USE,
     TARIFF_MODE_TIME_WINDOWS,
     VAT_OPTIONS,
@@ -254,6 +264,7 @@ _MODE_PAYLOAD_KEYS = (
     CONF_TIME_OF_USE,
     CONF_TIME_WINDOWS,
     CONF_CSV_COMMUNITY,
+    CONF_SENSOR_PRICE,
 )
 _DYNAMIC_PRICE_KEYS = (
     CONF_VAT_RATE,
@@ -283,6 +294,8 @@ def _allowed_mode_payload_keys(tariff_mode: str, data: dict[str, Any]) -> set[st
         return {CONF_TIME_OF_USE}
     if tariff_mode == TARIFF_MODE_TIME_WINDOWS:
         return {CONF_TIME_WINDOWS}
+    if tariff_mode == TARIFF_MODE_SENSOR:
+        return {CONF_SENSOR_PRICE}
     if tariff_mode == TARIFF_MODE_CSV_COMMUNITY:
         allowed = {CONF_CSV_COMMUNITY}
         base = _csv_community_base_mode(data)
@@ -589,6 +602,154 @@ def _window_edit_schema(defaults: dict | None = None) -> vol.Schema:
             ),
         }
     )
+
+
+def _sensor_schema(defaults: dict | None = None) -> vol.Schema:
+    payload = (defaults or {}).get(CONF_SENSOR_PRICE) or {}
+    if not isinstance(payload, dict):
+        payload = {}
+    entity = payload.get(CONF_SENSOR_ENTITY)
+    unit = payload.get(CONF_SENSOR_UNIT)
+    price_type = payload.get(CONF_SENSOR_PRICE_TYPE)
+    entity_key = (
+        vol.Required(CONF_SENSOR_ENTITY, description={"suggested_value": entity})
+        if entity
+        else vol.Required(CONF_SENSOR_ENTITY)
+    )
+    return vol.Schema(
+        {
+            entity_key: selector.EntitySelector(
+                selector.EntitySelectorConfig(domain="sensor", multiple=False)
+            ),
+            vol.Required(
+                CONF_SENSOR_UNIT,
+                default=unit if unit in SENSOR_UNIT_OPTIONS else SENSOR_UNIT_EUR_KWH,
+            ): selector.SelectSelector(
+                selector.SelectSelectorConfig(
+                    options=list(SENSOR_UNIT_OPTIONS),
+                    mode=selector.SelectSelectorMode.DROPDOWN,
+                    translation_key="sensor_unit",
+                )
+            ),
+            vol.Required(
+                CONF_SENSOR_PRICE_TYPE,
+                default=(
+                    price_type
+                    if price_type in SENSOR_PRICE_TYPE_OPTIONS
+                    else SENSOR_PRICE_TYPE_TOTAL
+                ),
+            ): selector.SelectSelector(
+                selector.SelectSelectorConfig(
+                    options=list(SENSOR_PRICE_TYPE_OPTIONS),
+                    mode=selector.SelectSelectorMode.DROPDOWN,
+                    translation_key="sensor_price_type",
+                )
+            ),
+        }
+    )
+
+
+def _sensor_pricing_schema(defaults: dict | None, default_vat: int) -> vol.Schema:
+    """VAT and per-kWh fees added to a net sensor price. No aWATTar calibration.
+
+    VAT is a free percentage: a EUR sensor tariff is not tied to the DE/AT rates.
+    """
+    defaults = defaults or {}
+    try:
+        vat_default = int(float(defaults.get(CONF_VAT_RATE, default_vat)))
+    except (TypeError, ValueError):
+        vat_default = int(default_vat)
+    return vol.Schema(
+        {
+            vol.Required(CONF_VAT_RATE, default=vat_default): selector.NumberSelector(
+                selector.NumberSelectorConfig(
+                    min=0,
+                    max=30,
+                    step=1,
+                    unit_of_measurement="%",
+                    mode=selector.NumberSelectorMode.BOX,
+                ),
+            ),
+            vol.Required(
+                CONF_GRID_FEE,
+                default=defaults.get(CONF_GRID_FEE, DEFAULT_GRID_FEE),
+            ): selector.NumberSelector(
+                selector.NumberSelectorConfig(
+                    min=0,
+                    max=50,
+                    step=0.01,
+                    unit_of_measurement="ct/kWh",
+                    mode=selector.NumberSelectorMode.BOX,
+                ),
+            ),
+            vol.Required(
+                CONF_TAXES_FEES,
+                default=defaults.get(CONF_TAXES_FEES, DEFAULT_TAXES_FEES),
+            ): selector.NumberSelector(
+                selector.NumberSelectorConfig(
+                    min=0,
+                    max=50,
+                    step=0.01,
+                    unit_of_measurement="ct/kWh",
+                    mode=selector.NumberSelectorMode.BOX,
+                ),
+            ),
+            vol.Required(
+                CONF_PROVIDER_MARKUP,
+                default=defaults.get(CONF_PROVIDER_MARKUP, DEFAULT_PROVIDER_MARKUP),
+            ): selector.NumberSelector(
+                selector.NumberSelectorConfig(
+                    min=0,
+                    max=20,
+                    step=0.01,
+                    unit_of_measurement="ct/kWh",
+                    mode=selector.NumberSelectorMode.BOX,
+                ),
+            ),
+        }
+    )
+
+
+def _parse_vat_percent(raw: Any) -> int | None:
+    """Whole VAT percentage 0-30, else None. A fraction is rejected, not truncated."""
+    try:
+        value = float(raw)
+    except (TypeError, ValueError):
+        return None
+    if not math.isfinite(value) or value != int(value) or not 0 <= value <= 30:
+        return None
+    return int(value)
+
+
+def _parse_sensor_input(
+    hass: Any, user_input: dict[str, Any]
+) -> tuple[dict[str, Any] | None, str | None]:
+    from .tariffs.sensor import UNIT_OTHER, parse_number, parse_unit
+
+    entity = str(user_input.get(CONF_SENSOR_ENTITY) or "").strip()
+    unit = str(user_input.get(CONF_SENSOR_UNIT) or "")
+    price_type = str(user_input.get(CONF_SENSOR_PRICE_TYPE) or "")
+    if not entity.startswith("sensor."):
+        return None, "sensor_entity_invalid"
+    if unit not in SENSOR_UNIT_OPTIONS or price_type not in SENSOR_PRICE_TYPE_OPTIONS:
+        return None, "sensor_entity_invalid"
+    state = hass.states.get(entity)
+    if state is None:
+        return None, "sensor_not_found"
+    reported = parse_unit((state.attributes or {}).get("unit_of_measurement"))
+    if reported == UNIT_OTHER:
+        return None, "sensor_unit_unsupported"
+    if reported is not None and reported != unit:
+        return None, "sensor_unit_mismatch"
+    # A temporarily unavailable sensor is accepted; a text state is not a price.
+    raw = str(state.state or "").strip().lower()
+    if raw not in ("unknown", "unavailable") and parse_number(state.state) is None:
+        return None, "sensor_not_numeric"
+    return {
+        CONF_SENSOR_ENTITY: entity,
+        CONF_SENSOR_UNIT: unit,
+        CONF_SENSOR_PRICE_TYPE: price_type,
+    }, None
 
 
 def _parse_fixed_input(user_input: dict[str, Any]) -> tuple[dict[str, Any] | None, str | None]:
@@ -1308,6 +1469,8 @@ class GridPriceMonitorConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             return await self.async_step_tariff_time_windows()
         if self._tariff_mode == TARIFF_MODE_CSV_COMMUNITY:
             return await self.async_step_tariff_csv_community()
+        if self._tariff_mode == TARIFF_MODE_SENSOR:
+            return await self.async_step_tariff_sensor()
         return await self.async_step_pricing()
 
     def _base_entry_data(self) -> dict[str, Any]:
@@ -1379,6 +1542,57 @@ class GridPriceMonitorConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         return self.async_show_form(
             step_id="tariff_fixed",
             data_schema=_fixed_schema(self._existing_data),
+            errors=errors,
+        )
+
+    async def async_step_tariff_sensor(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            payload, error = _parse_sensor_input(self.hass, user_input)
+            if error:
+                errors["base"] = error
+            else:
+                self._mode_payload[CONF_SENSOR_PRICE] = payload
+                if payload[CONF_SENSOR_PRICE_TYPE] == SENSOR_PRICE_TYPE_NET:
+                    return await self.async_step_sensor_pricing()
+                return await self.async_step_common()
+        defaults = {**self._existing_data, **self._mode_payload}
+        return self.async_show_form(
+            step_id="tariff_sensor",
+            data_schema=_sensor_schema(defaults),
+            errors=errors,
+        )
+
+    async def async_step_sensor_pricing(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        errors: dict[str, str] = {}
+        vat_rate = (
+            None if user_input is None else _parse_vat_percent(user_input.get(CONF_VAT_RATE))
+        )
+        if user_input is not None and vat_rate is None:
+            errors[CONF_VAT_RATE] = "vat_not_integer"
+        elif user_input is not None:
+            self._selected_vat_rate = vat_rate
+            self._existing_data = {
+                **self._existing_data,
+                CONF_GRID_FEE: user_input.get(CONF_GRID_FEE, DEFAULT_GRID_FEE),
+                CONF_TAXES_FEES: user_input.get(CONF_TAXES_FEES, DEFAULT_TAXES_FEES),
+                CONF_PROVIDER_MARKUP: user_input.get(
+                    CONF_PROVIDER_MARKUP, DEFAULT_PROVIDER_MARKUP
+                ),
+            }
+            return await self.async_step_common()
+        default_vat = (
+            self._existing_data.get(CONF_VAT_RATE, self._selected_vat_rate)
+            if self.source == SOURCE_RECONFIGURE
+            else self._selected_vat_rate
+        )
+        return self.async_show_form(
+            step_id="sensor_pricing",
+            data_schema=_sensor_pricing_schema(self._existing_data, default_vat),
             errors=errors,
         )
 
@@ -1994,6 +2208,8 @@ class GridPriceMonitorOptionsFlow(OptionsFlowWithReload):
             return await self.async_step_tariff_time_windows()
         if mode == TARIFF_MODE_CSV_COMMUNITY:
             return await self.async_step_tariff_csv_community()
+        if mode == TARIFF_MODE_SENSOR:
+            return await self.async_step_tariff_sensor()
         return self._show_dynamic_tariff(current_data)
 
     async def async_step_tariff_fixed(
@@ -2100,6 +2316,58 @@ class GridPriceMonitorOptionsFlow(OptionsFlowWithReload):
         return self.async_show_form(
             step_id="tariff_csv_community",
             data_schema=_csv_community_schema(self._merged()),
+        )
+
+    async def async_step_tariff_sensor(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            payload, error = _parse_sensor_input(self.hass, user_input)
+            if error:
+                errors["base"] = error
+            else:
+                if payload[CONF_SENSOR_PRICE_TYPE] == SENSOR_PRICE_TYPE_NET:
+                    self._pending_sensor_price = payload
+                    return await self.async_step_sensor_pricing()
+                return self._write_tariff_options(**{CONF_SENSOR_PRICE: payload})
+        return self.async_show_form(
+            step_id="tariff_sensor",
+            data_schema=_sensor_schema(self._merged()),
+            errors=errors,
+        )
+
+    async def async_step_sensor_pricing(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        pending = getattr(self, "_pending_sensor_price", None)
+        if pending is None:
+            return await self.async_step_tariff_sensor()
+        current = self._merged()
+        errors: dict[str, str] = {}
+        vat_rate = (
+            None if user_input is None else _parse_vat_percent(user_input.get(CONF_VAT_RATE))
+        )
+        if user_input is not None and vat_rate is None:
+            errors[CONF_VAT_RATE] = "vat_not_integer"
+        elif user_input is not None:
+            return self._write_tariff_options(
+                **{
+                    CONF_SENSOR_PRICE: dict(pending),
+                    CONF_VAT_RATE: vat_rate,
+                    CONF_GRID_FEE: user_input.get(CONF_GRID_FEE),
+                    CONF_TAXES_FEES: user_input.get(CONF_TAXES_FEES),
+                    CONF_PROVIDER_MARKUP: user_input.get(CONF_PROVIDER_MARKUP),
+                }
+            )
+        default_vat = current.get(
+            CONF_VAT_RATE,
+            _get_default_vat_for_country(current.get(CONF_COUNTRY, DEFAULT_COUNTRY)),
+        )
+        return self.async_show_form(
+            step_id="sensor_pricing",
+            data_schema=_sensor_pricing_schema(current, default_vat),
+            errors=errors,
         )
 
     def _promote_licensed_demo(self) -> None:

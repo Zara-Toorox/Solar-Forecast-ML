@@ -16,7 +16,7 @@ from homeassistant.const import Platform
 # ============================================================================
 DOMAIN = "grid_price_monitor"
 NAME = "Solar Forecast GPM"
-VERSION = "60.0.4"
+VERSION = "60.0.6"
 
 # ============================================================================
 # PLATFORMS
@@ -80,6 +80,7 @@ TARIFF_MODE_FIXED = "fixed"
 TARIFF_MODE_TIME_OF_USE = "time_of_use"
 TARIFF_MODE_TIME_WINDOWS = "time_windows"
 TARIFF_MODE_CSV_COMMUNITY = "csv_community"
+TARIFF_MODE_SENSOR = "sensor"
 TARIFF_MODE_DEMO = "demo"
 
 TARIFF_MODE_OPTIONS = [
@@ -88,6 +89,7 @@ TARIFF_MODE_OPTIONS = [
     TARIFF_MODE_TIME_OF_USE,
     TARIFF_MODE_TIME_WINDOWS,
     TARIFF_MODE_CSV_COMMUNITY,
+    TARIFF_MODE_SENSOR,
 ]
 
 DEFAULT_FEED_IN_TARIFF_CT = 8.1
@@ -114,6 +116,18 @@ CONF_CSV_BASE_MODE = "csv_base_mode"
 CONF_EEG_PRICE = "eeg_price"
 CONF_CSV_PRICE_UNIT = "csv_price_unit"
 CONF_CSV_TIMEZONE = "csv_timezone"
+CONF_SENSOR_PRICE = "sensor_price"
+CONF_SENSOR_ENTITY = "sensor_entity"
+CONF_SENSOR_UNIT = "sensor_unit"
+CONF_SENSOR_PRICE_TYPE = "sensor_price_type"
+SENSOR_UNIT_EUR_KWH = "eur_kwh"
+SENSOR_UNIT_CT_KWH = "ct_kwh"
+SENSOR_UNIT_OPTIONS = [SENSOR_UNIT_EUR_KWH, SENSOR_UNIT_CT_KWH]
+# Net: the sensor carries the energy price only; VAT and per-kWh fees are added.
+# Total: the sensor already carries the working price incl. fees and VAT.
+SENSOR_PRICE_TYPE_NET = "net"
+SENSOR_PRICE_TYPE_TOTAL = "total"
+SENSOR_PRICE_TYPE_OPTIONS = [SENSOR_PRICE_TYPE_NET, SENSOR_PRICE_TYPE_TOTAL]
 
 PRICE_SOURCE_AWATTAR = "awattar"
 PRICE_SOURCE_FIXED = "fixed"
@@ -121,6 +135,7 @@ PRICE_SOURCE_TIME_OF_USE = "time_of_use"
 PRICE_SOURCE_TIME_WINDOWS = "time_windows"
 PRICE_SOURCE_CSV = "csv"
 PRICE_SOURCE_DEMO = "demo"
+PRICE_SOURCE_SENSOR = "sensor"
 PRICE_SOURCE_GAP_FILL = "gap_fill"
 PRICE_SOURCE_MONTHLY = "monthly_correction"
 

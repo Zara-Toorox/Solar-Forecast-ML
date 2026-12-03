@@ -605,7 +605,7 @@ window.TomorrowPage = {
                         </div>
                 </section>
 
-                <div v-if="pageReason === 'no_license'" class="tomorrow-demo-banner" role="status">
+                <div v-if="pageReason === 'no_license'" class="tomorrow-demo-banner demo-banner" role="status">
                     <div>
                         <strong>{{ copy.demoTitle }}</strong>
                         <span>{{ copy.demoText }}</span>

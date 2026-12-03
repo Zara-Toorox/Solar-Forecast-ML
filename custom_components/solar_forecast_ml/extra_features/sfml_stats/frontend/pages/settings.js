@@ -1582,7 +1582,7 @@ const SettingsPage = {
             border: 1px solid color-mix(in srgb, var(--solar, rgb(234, 179, 8)) 30%, transparent);
         }
         .accordion-badge.neutral {
-            background: rgba(255,255,255,0.06);
+            background: color-mix(in srgb, var(--text-primary) 6%, transparent);
             color: var(--text-secondary);
             border: 1px solid var(--border-default);
         }
@@ -1605,7 +1605,7 @@ const SettingsPage = {
             transition: background var(--transition-fast);
         }
         .sensor-row:hover {
-            background: rgba(255,255,255,0.03);
+            background: color-mix(in srgb, var(--text-primary) 3%, transparent);
         }
         .sensor-status-dot {
             width: 8px;
@@ -1681,7 +1681,7 @@ const SettingsPage = {
             color: var(--danger);
         }
         .panel-group-card {
-            background: rgba(255,255,255,0.03);
+            background: color-mix(in srgb, var(--text-primary) 3%, transparent);
             border: 1px solid var(--border-default);
             border-radius: var(--radius-sm);
             padding: var(--space-md);
@@ -1728,7 +1728,7 @@ const SettingsPage = {
             padding: var(--space-sm) var(--space-md);
             border: 1px solid var(--border-default);
             border-radius: var(--radius-sm);
-            background: rgba(255,255,255,0.03);
+            background: color-mix(in srgb, var(--text-primary) 3%, transparent);
             color: var(--text-primary);
             cursor: pointer;
             transition: border-color var(--transition-fast), background var(--transition-fast);
@@ -1762,7 +1762,7 @@ const SettingsPage = {
             margin-top: var(--space-md);
             padding: var(--space-md);
             border-top: 1px solid var(--border-default);
-            background: rgba(255, 255, 255, 0.02);
+            background: color-mix(in srgb, var(--text-primary) 2%, transparent);
             border-radius: var(--radius-md);
         }
         .missing-helpers-title {
@@ -1777,7 +1777,7 @@ const SettingsPage = {
             justify-content: space-between;
             gap: var(--space-md);
             padding: var(--space-sm) 0;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            border-bottom: 1px solid color-mix(in srgb, var(--text-primary) 5%, transparent);
         }
         .missing-helper-row:last-child {
             border-bottom: none;

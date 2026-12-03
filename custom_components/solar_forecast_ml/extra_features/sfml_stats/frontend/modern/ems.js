@@ -210,7 +210,7 @@ const ModernEMSPage = {
             <div v-else-if="locked" :class="['ems-message', adminLocked ? 'ok' : 'error']" :role="adminLocked ? 'status' : 'alert'"><strong>{{ adminLocked ? "EMS ist nur für Administratoren" : "EMS-Verbindung nicht verfügbar" }}</strong><br>{{ adminLocked ? "Dieses Steuerpanel bleibt für Nicht-Administratoren gesperrt. Ein Administrator kann Geräte freigeben und den Automatikmodus setzen." : locked }}</div>
 
             <template v-else-if="data">
-                <div v-if="data.mode === 'mock'" class="ems-demo"><strong>Demo-Modus</strong><span>Ohne gültige Freigabe siehst du Beispielwerte. Geräte können nicht geschaltet werden.</span></div>
+                <div v-if="data.mode === 'mock'" class="ems-demo demo-banner"><strong>Demo-Modus</strong><span>Ohne gültige Freigabe siehst du Beispielwerte. Geräte können nicht geschaltet werden.</span></div>
 
                 <section class="ems-card ems-now-card" aria-labelledby="ems-now-title">
                     <div class="ems-section-head">
@@ -659,7 +659,7 @@ const ModernEMSPage = {
             const priceAxis = chartView.value === "grid" && series.some((item) => item.yAxisIndex === 1);
             chartInstance.setOption({
                 animationDuration: 450,
-                tooltip: { trigger: "axis" },
+                tooltip: { trigger: "axis", confine: true },
                 legend: { type: "scroll", data: series.map((item) => item.name), top: 4 },
                 grid: { left: 42, right: priceAxis ? 48 : 24, top: compactChart ? 76 : 52, bottom: 38, containLabel: true },
                 xAxis: { type: "category", boundaryGap: false, data: labels, axisLabel: { interval: compactChart ? 3 : 1 } },

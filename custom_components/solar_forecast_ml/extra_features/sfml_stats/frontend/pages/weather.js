@@ -624,9 +624,9 @@ const _WeatherPage = {
                 backgroundColor: 'transparent',
                 grid: { left: 55, right: 55, top: 30, bottom: 40 },
                 tooltip: {
-                    trigger: 'axis',
+                    trigger: 'axis', confine: true,
                     backgroundColor: getThemeColor('--bg-card', 'rgba(21, 28, 44, 0.85)'),
-                    borderColor: getThemeColor('--border-default', 'rgba(255, 255, 255, 0.1)'),
+                    borderColor: getThemeColor('--border-default', window.sfmlThemeColor?.("--text-primary", 0.1) || "rgba(245, 238, 227, 0.1)"),
                     textStyle: { color: getThemeColor('--text-primary', '#f0f6fc'), fontFamily: 'var(--font-family)', fontSize: 12 },
                     extraCssText: 'backdrop-filter: blur(8px);',
                 },
@@ -638,10 +638,10 @@ const _WeatherPage = {
                     type: 'category',
                     data: dayLabels,
                     axisLabel: { color: getThemeColor('--text-secondary', '#8b949e'), interval: 2, fontSize: 12 },
-                    axisLine: { lineStyle: { color: getThemeColor('--border-default', 'rgba(255, 255, 255, 0.15)') } },
+                    axisLine: { lineStyle: { color: getThemeColor('--border-default', window.sfmlThemeColor?.("--text-primary", 0.15) || "rgba(245, 238, 227, 0.15)") } },
                 },
                 yAxis: [
-                    { type: 'value', name: '°C', position: 'left', axisLabel: { color: getThemeColor('--text-muted', '#6e7681') }, splitLine: { lineStyle: { color: getThemeColor('--border-default', 'rgba(255, 255, 255, 0.06)') } } },
+                    { type: 'value', name: '°C', position: 'left', axisLabel: { color: getThemeColor('--text-muted', '#6e7681') }, splitLine: { lineStyle: { color: getThemeColor('--border-default', window.sfmlThemeColor?.("--text-primary", 0.06) || "rgba(245, 238, 227, 0.06)") } } },
                     { type: 'value', name: '%', position: 'right', max: 100, axisLabel: { color: getThemeColor('--text-muted', '#6e7681') }, splitLine: { show: false } },
                 ],
                 series: [
@@ -717,16 +717,16 @@ const _WeatherPage = {
                 backgroundColor: 'transparent',
                 grid: { left: 55, right: 20, top: 30, bottom: 40 },
                 tooltip: {
-                    trigger: 'axis',
+                    trigger: 'axis', confine: true,
                     backgroundColor: getThemeColor('--bg-card', 'rgba(21, 28, 44, 0.85)'),
-                    borderColor: getThemeColor('--border-default', 'rgba(255, 255, 255, 0.1)'),
+                    borderColor: getThemeColor('--border-default', window.sfmlThemeColor?.("--text-primary", 0.1) || "rgba(245, 238, 227, 0.1)"),
                     textStyle: { color: getThemeColor('--text-primary', '#f0f6fc'), fontFamily: 'var(--font-family)', fontSize: 12 },
                     extraCssText: 'backdrop-filter: blur(8px);',
                     formatter: tooltipFormatter,
                 },
                 legend: { data: [t('weather.ghiActual'), t('weather.ghiForecast'), 'DNI', 'DHI', t('weather.clearSky')], top: 0, textStyle: { color: getThemeColor('--text-secondary', '#8b949e') } },
-                xAxis: { type: 'category', data: hours, axisLabel: { color: getThemeColor('--text-secondary', '#8b949e'), fontSize: 12, interval: 2 }, axisLine: { lineStyle: { color: getThemeColor('--border-default', 'rgba(255, 255, 255, 0.15)') } } },
-                yAxis: { type: 'value', name: 'W/m²', axisLabel: { color: getThemeColor('--text-muted', '#6e7681') }, splitLine: { lineStyle: { color: getThemeColor('--border-default', 'rgba(255, 255, 255, 0.06)') } } },
+                xAxis: { type: 'category', data: hours, axisLabel: { color: getThemeColor('--text-secondary', '#8b949e'), fontSize: 12, interval: 2 }, axisLine: { lineStyle: { color: getThemeColor('--border-default', window.sfmlThemeColor?.("--text-primary", 0.15) || "rgba(245, 238, 227, 0.15)") } } },
+                yAxis: { type: 'value', name: 'W/m²', axisLabel: { color: getThemeColor('--text-muted', '#6e7681') }, splitLine: { lineStyle: { color: getThemeColor('--border-default', window.sfmlThemeColor?.("--text-primary", 0.06) || "rgba(245, 238, 227, 0.06)") } } },
                 series: [
                     csMap.size > 0 ? {
                         name: t('weather.clearSky'), type: 'line',
@@ -779,16 +779,16 @@ const _WeatherPage = {
                 backgroundColor: 'transparent',
                 grid: { left: 55, right: 55, top: 30, bottom: 40 },
                 tooltip: {
-                    trigger: 'axis',
+                    trigger: 'axis', confine: true,
                     backgroundColor: getThemeColor('--bg-card', 'rgba(21, 28, 44, 0.85)'),
-                    borderColor: getThemeColor('--border-default', 'rgba(255, 255, 255, 0.1)'),
+                    borderColor: getThemeColor('--border-default', window.sfmlThemeColor?.("--text-primary", 0.1) || "rgba(245, 238, 227, 0.1)"),
                     textStyle: { color: getThemeColor('--text-primary', '#f0f6fc'), fontFamily: 'var(--font-family)', fontSize: 12 },
                     extraCssText: 'backdrop-filter: blur(8px);',
                 },
                 legend: { data: [t('weather.tempAvg'), t('weather.tempMax'), t('weather.tempMin'), t('weather.precipitation')], top: 0, textStyle: { color: getThemeColor('--text-secondary', '#8b949e') } },
-                xAxis: { type: 'category', data: dates, axisLabel: { color: getThemeColor('--text-secondary', '#8b949e'), fontSize: 12 }, axisLine: { lineStyle: { color: getThemeColor('--border-default', 'rgba(255, 255, 255, 0.15)') } } },
+                xAxis: { type: 'category', data: dates, axisLabel: { color: getThemeColor('--text-secondary', '#8b949e'), fontSize: 12 }, axisLine: { lineStyle: { color: getThemeColor('--border-default', window.sfmlThemeColor?.("--text-primary", 0.15) || "rgba(245, 238, 227, 0.15)") } } },
                 yAxis: [
-                    { type: 'value', name: '°C', axisLabel: { color: getThemeColor('--text-muted', '#6e7681') }, splitLine: { lineStyle: { color: getThemeColor('--border-default', 'rgba(255, 255, 255, 0.06)') } } },
+                    { type: 'value', name: '°C', axisLabel: { color: getThemeColor('--text-muted', '#6e7681') }, splitLine: { lineStyle: { color: getThemeColor('--border-default', window.sfmlThemeColor?.("--text-primary", 0.06) || "rgba(245, 238, 227, 0.06)") } } },
                     { type: 'value', name: rainAxis, position: 'right', axisLabel: { color: getThemeColor('--text-muted', '#6e7681') }, splitLine: { show: false } },
                 ],
                 series: [
@@ -1019,7 +1019,7 @@ const _WeatherPage = {
             flex-wrap: wrap;
             gap: var(--space-md);
             padding-top: var(--space-sm);
-            border-top: 1px solid rgba(255,255,255,0.05);
+            border-top: 1px solid color-mix(in srgb, var(--text-primary) 5%, transparent);
             font-size: 0.8rem;
             color: var(--text-secondary);
             font-family: var(--font-mono);

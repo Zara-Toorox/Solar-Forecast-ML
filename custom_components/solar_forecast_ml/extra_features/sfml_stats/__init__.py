@@ -1124,6 +1124,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             await async_reprice_from_revision(
                 hass, config=entry_config, payload=payload or {}
             )
+        except Exception as err:
+            _LOGGER.error("STATS reprice after GPM revision failed: %s", err)
+        # Also after a failed reprice: day blocks may already be committed.
+        try:
             from .api.smart_charging_dashboard import (
                 invalidate_smart_charging_dashboard_cache,
             )
@@ -1132,7 +1136,16 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             invalidate_smart_charging_dashboard_cache()
             priced_cache.invalidate()
         except Exception as err:
-            _LOGGER.error("STATS reprice after GPM revision failed: %s", err)
+            _LOGGER.error("STATS cache invalidation after GPM revision failed: %s", err)
+        # GPM history changed: EAI reads its hourly prices from this snapshot,
+        # so publish them now instead of at the next hourly billing run.
+        if energy_context_provider is not None:
+            try:
+                await energy_context_provider.async_refresh()
+            except Exception as err:
+                _LOGGER.error(
+                    "STATS energy context refresh after GPM revision failed: %s", err
+                )
 
     cancel_reprice = async_dispatcher_connect(
         hass, "grid_price_monitor_prices_revised", _gpm_prices_revised

@@ -139,9 +139,9 @@ html, body {
     background: var(--bg-header, rgba(15, 23, 42, 0.45));
     backdrop-filter: blur(24px) saturate(160%);
     -webkit-backdrop-filter: blur(24px) saturate(160%);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    border: 1px solid color-mix(in srgb, var(--text-primary) 8%, transparent);
     border-radius: 20px;
-    box-shadow: 0 10px 40px -10px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    box-shadow: 0 10px 40px -10px rgba(0, 0, 0, 0.3), inset 0 1px 0 color-mix(in srgb, var(--text-primary) 10%, transparent);
     padding: var(--space-sm) var(--space-lg);
     display: flex;
     align-items: center;
@@ -150,9 +150,9 @@ html, body {
 }
 
 [data-theme="light"] .header {
-    background: rgba(255, 255, 255, 0.55);
+    background: color-mix(in srgb, var(--bg-card) 55%, transparent);
     border-color: rgba(15, 23, 42, 0.08);
-    box-shadow: 0 10px 40px -10px rgba(15, 23, 42, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+    box-shadow: 0 10px 40px -10px rgba(15, 23, 42, 0.05), inset 0 1px 0 color-mix(in srgb, var(--bg-card) 40%, transparent);
 }
 
 .header-brand {
@@ -190,7 +190,7 @@ html, body {
     gap: var(--space-xs);
     font-size: 0.82rem;
     padding: 6px 14px;
-    background: rgba(255, 255, 255, 0.03);
+    background: color-mix(in srgb, var(--text-primary) 3%, transparent);
     border: 1px solid var(--border-default);
     border-radius: 999px;
     box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
@@ -249,7 +249,7 @@ html, body {
 }
 
 .theme-toggle {
-    background: rgba(255, 255, 255, 0.03);
+    background: color-mix(in srgb, var(--text-primary) 3%, transparent);
     border: 1px solid var(--border-default);
     border-radius: 50%;
     color: var(--text-primary);
@@ -320,7 +320,7 @@ html, body {
     display: flex;
     gap: 2px;
     background: rgba(0, 0, 0, 0.25);
-    border: 1px solid rgba(255, 255, 255, 0.05);
+    border: 1px solid color-mix(in srgb, var(--text-primary) 5%, transparent);
     padding: 4px;
     border-radius: 24px;
 }
@@ -348,7 +348,7 @@ html, body {
 
 .nav-tab:hover {
     color: var(--text-primary);
-    background: rgba(255, 255, 255, 0.05);
+    background: color-mix(in srgb, var(--text-primary) 5%, transparent);
 }
 
 [data-theme="light"] .nav-tab:hover {
@@ -510,12 +510,12 @@ html, body {
 
 .data-table td {
     padding: var(--space-sm) var(--space-md);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+    border-bottom: 1px solid color-mix(in srgb, var(--text-primary) 3%, transparent);
     white-space: nowrap;
 }
 
 .data-table tr:hover td {
-    background: rgba(255, 255, 255, 0.03);
+    background: color-mix(in srgb, var(--text-primary) 3%, transparent);
 }
 
 .data-table-scroll {
@@ -546,7 +546,7 @@ html, body {
 .period-selector {
     display: flex;
     gap: var(--space-xs);
-    background: rgba(255, 255, 255, 0.03);
+    background: color-mix(in srgb, var(--text-primary) 3%, transparent);
     border-radius: var(--radius-md);
     padding: 3px;
 }
@@ -590,11 +590,11 @@ html, body {
 ::-webkit-scrollbar { width: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.12);
+    background: color-mix(in srgb, var(--text-primary) 12%, transparent);
     border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
-    background: rgba(255, 255, 255, 0.2);
+    background: color-mix(in srgb, var(--text-primary) 20%, transparent);
 }
 
 /* === MOBILE BOTTOM NAV === */
@@ -687,8 +687,8 @@ html, body {
 
 /* Language Picker (i18n) */
 .language-picker {
-    background: rgba(255,255,255,0.05);
-    border: 1px solid rgba(255,255,255,0.15);
+    background: color-mix(in srgb, var(--text-primary) 5%, transparent);
+    border: 1px solid color-mix(in srgb, var(--text-primary) 15%, transparent);
     border-radius: 6px;
     padding: 4px 24px 4px 8px;
     color: inherit;
@@ -706,8 +706,8 @@ html, body {
     transition: border-color 0.2s, background-color 0.2s;
 }
 .language-picker:hover {
-    border-color: rgba(255,255,255,0.35);
-    background-color: rgba(255,255,255,0.08);
+    border-color: color-mix(in srgb, var(--text-primary) 35%, transparent);
+    background-color: color-mix(in srgb, var(--text-primary) 8%, transparent);
 }
 .language-picker option {
     background: #1a1a2e;

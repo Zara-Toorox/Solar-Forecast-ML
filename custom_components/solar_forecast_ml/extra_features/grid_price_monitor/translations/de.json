@@ -157,6 +157,36 @@
           "feed_in_tariff_ct": "Einspeisevergütung in ct/kWh",
           "base_fee_eur_month": "Monatlicher Grundpreis in EUR"
         }
+      },
+      "tariff_sensor": {
+        "title": "Eigener Strompreis-Sensor",
+        "description": "Wähle einen numerischen Home-Assistant-Sensor mit deinem aktuellen Strompreis. GPM nutzt seinen Wert nur als Livepreis; Prognose, Tagesrangfolge und Stundenhistorie brauchen eine Preisreihe und bleiben leer.",
+        "data": {
+          "sensor_entity": "Preissensor",
+          "sensor_unit": "Einheit des Sensors",
+          "sensor_price_type": "Preisart"
+        },
+        "data_description": {
+          "sensor_entity": "Numerischer Sensor mit dem aktuellen Preis, z. B. der Tibber-Strompreissensor",
+          "sensor_unit": "EUR/kWh oder ct/kWh; muss zur Einheit des Sensors passen, wenn er eine meldet",
+          "sensor_price_type": "Nettopreis: MwSt. und Aufschläge kommen im nächsten Schritt dazu. Fertiger Arbeitspreis: der Wert enthält Aufschläge und MwSt. bereits (z. B. Tibber)."
+        }
+      },
+      "sensor_pricing": {
+        "title": "Aufschläge zum Netto-Sensorpreis",
+        "description": "Gesamtpreis = Sensorpreis × (1 + MwSt.) + Netzentgelt + Steuern und Abgaben + Anbieter-Aufschlag. Die monatliche Grundgebühr folgt im nächsten Schritt.",
+        "data": {
+          "vat_rate": "MwSt-Satz",
+          "grid_fee": "Netzentgelt",
+          "taxes_fees": "Steuern und Abgaben",
+          "provider_markup": "Anbieter-Aufschlag"
+        },
+        "data_description": {
+          "vat_rate": "MwSt-Satz in Prozent auf den Sensorpreis",
+          "grid_fee": "Netznutzungsentgelte deines Netzbetreibers (ct/kWh, brutto)",
+          "taxes_fees": "Stromsteuer und Umlagen (ct/kWh, brutto)",
+          "provider_markup": "Marge deines Stromanbieters (ct/kWh, brutto)"
+        }
       }
     },
     "error": {
@@ -196,7 +226,13 @@
       "correction_low_coverage": "Die Abdeckung beträgt {coverage} %. Aktiviere Force unter 50 %.",
       "correction_verify_failed": "Die korrigierten Preise verfehlten das Rechnungsziel um {deviation} ct/kWh.",
       "correction_not_found": "Diese Korrektur wurde nicht gefunden.",
-      "correction_not_applied": "Nur angewendete Korrekturen können rückgängig gemacht werden."
+      "correction_not_applied": "Nur angewendete Korrekturen können rückgängig gemacht werden.",
+      "sensor_entity_invalid": "Wähle eine Sensor-Entität, eine Einheit und eine Preisart.",
+      "sensor_not_found": "Der gewählte Sensor existiert nicht.",
+      "sensor_unit_unsupported": "Der Sensor meldet eine Einheit, die kein EUR-Preis pro kWh ist (z. B. andere Währung, EUR/MWh oder W).",
+      "sensor_unit_mismatch": "Die gewählte Einheit passt nicht zur Einheit des Sensors.",
+      "sensor_not_numeric": "Der Sensorzustand ist keine Zahl.",
+      "vat_not_integer": "Gib einen ganzzahligen MwSt-Satz von 0 bis 30 ein."
     },
     "abort": {
       "already_configured": "Solar Forecast GPM ist bereits konfiguriert",
@@ -459,6 +495,36 @@
           "correction_id": "Nur angewendete Korrekturen können rückgängig gemacht werden",
           "confirm_revert": "Setzt total_price aus total_price_raw zurück und löscht die Korrektur-ID"
         }
+      },
+      "tariff_sensor": {
+        "title": "Eigener Strompreis-Sensor",
+        "description": "Wähle einen numerischen Home-Assistant-Sensor mit deinem aktuellen Strompreis. GPM nutzt seinen Wert nur als Livepreis; Prognose, Tagesrangfolge und Stundenhistorie brauchen eine Preisreihe und bleiben leer.",
+        "data": {
+          "sensor_entity": "Preissensor",
+          "sensor_unit": "Einheit des Sensors",
+          "sensor_price_type": "Preisart"
+        },
+        "data_description": {
+          "sensor_entity": "Numerischer Sensor mit dem aktuellen Preis, z. B. der Tibber-Strompreissensor",
+          "sensor_unit": "EUR/kWh oder ct/kWh; muss zur Einheit des Sensors passen, wenn er eine meldet",
+          "sensor_price_type": "Nettopreis: MwSt. und Aufschläge kommen im nächsten Schritt dazu. Fertiger Arbeitspreis: der Wert enthält Aufschläge und MwSt. bereits (z. B. Tibber)."
+        }
+      },
+      "sensor_pricing": {
+        "title": "Aufschläge zum Netto-Sensorpreis",
+        "description": "Gesamtpreis = Sensorpreis × (1 + MwSt.) + Netzentgelt + Steuern und Abgaben + Anbieter-Aufschlag. Die monatliche Grundgebühr folgt im nächsten Schritt.",
+        "data": {
+          "vat_rate": "MwSt-Satz",
+          "grid_fee": "Netzentgelt",
+          "taxes_fees": "Steuern und Abgaben",
+          "provider_markup": "Anbieter-Aufschlag"
+        },
+        "data_description": {
+          "vat_rate": "MwSt-Satz in Prozent auf den Sensorpreis",
+          "grid_fee": "Netznutzungsentgelte deines Netzbetreibers (ct/kWh, brutto)",
+          "taxes_fees": "Stromsteuer und Umlagen (ct/kWh, brutto)",
+          "provider_markup": "Marge deines Stromanbieters (ct/kWh, brutto)"
+        }
       }
     },
     "error": {
@@ -503,7 +569,13 @@
       "fee_history_invalid_number": "Gib eine Zahl ab null ein oder lass das Feld leer.",
       "fee_history_demo": "Im Demo-Modus werden Gebühren nicht gespeichert.",
       "fee_history_not_ready": "Die Gebührenhistorie ist noch nicht bereit.",
-      "fee_history_failed": "Der Gebühreneintrag konnte nicht gespeichert werden."
+      "fee_history_failed": "Der Gebühreneintrag konnte nicht gespeichert werden.",
+      "sensor_entity_invalid": "Wähle eine Sensor-Entität, eine Einheit und eine Preisart.",
+      "sensor_not_found": "Der gewählte Sensor existiert nicht.",
+      "sensor_unit_unsupported": "Der Sensor meldet eine Einheit, die kein EUR-Preis pro kWh ist (z. B. andere Währung, EUR/MWh oder W).",
+      "sensor_unit_mismatch": "Die gewählte Einheit passt nicht zur Einheit des Sensors.",
+      "sensor_not_numeric": "Der Sensorzustand ist keine Zahl.",
+      "vat_not_integer": "Gib einen ganzzahligen MwSt-Satz von 0 bis 30 ein."
     },
     "abort": {
       "license_required": "Diese Funktion erfordert eine Lizenz.",
@@ -604,7 +676,8 @@
         "fixed": "Fixpreis",
         "time_of_use": "HT/NT",
         "time_windows": "Zeitfenster",
-        "csv_community": "Gemeinschafts-CSV + Basistarif"
+        "csv_community": "Gemeinschafts-CSV + Basistarif",
+        "sensor": "Eigener Strompreis-Sensor"
       }
     },
     "csv_base_mode": {
@@ -650,6 +723,18 @@
       "options": {
         "consumption": "Verbrauch",
         "uniform": "Gleichmäßig"
+      }
+    },
+    "sensor_unit": {
+      "options": {
+        "eur_kwh": "EUR/kWh",
+        "ct_kwh": "ct/kWh"
+      }
+    },
+    "sensor_price_type": {
+      "options": {
+        "net": "Nettopreis (Aufschläge und MwSt. kommen dazu)",
+        "total": "Fertiger Arbeitspreis inkl. Aufschlägen und MwSt."
       }
     }
   },

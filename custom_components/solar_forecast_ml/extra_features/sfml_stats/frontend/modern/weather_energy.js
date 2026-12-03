@@ -352,7 +352,7 @@ window.ModernWeatherEnergyPage = {
             add("sun", copy.series.sun, "sun_elevation_deg", 2, 3, (window.sfmlThemeColor?.("--solar") || "#d99820"));
             storyChartInstance.setOption({
                 animation: !matchMedia("(prefers-reduced-motion: reduce)").matches,
-                tooltip: { trigger: "axis", axisPointer: { type: "cross" } },
+                tooltip: { trigger: "axis", confine: true, axisPointer: { type: "cross" } },
                 axisPointer: { link: [{ xAxisIndex: "all" }] },
                 legend: { show: false },
                 grid: [{ left: 58, right: 24, top: 20, height: "25%" }, { left: 58, right: 24, top: "38%", height: "25%" }, { left: 58, right: 24, top: "72%", height: "18%" }],
@@ -384,7 +384,7 @@ window.ModernWeatherEnergyPage = {
             const hours = Array.from({ length: 24 }, (_, hour) => `${String(hour).padStart(2, "0")}:00`);
             compareChartInstance.setOption({
                 animation: !matchMedia("(prefers-reduced-motion: reduce)").matches,
-                tooltip: { trigger: "axis" }, legend: { top: 0 },
+                tooltip: { trigger: "axis", confine: true }, legend: { top: 0 },
                 grid: { left: 58, right: 22, top: 54, bottom: 42 },
                 xAxis: { type: "category", data: hours, axisLabel: { interval: 2 } },
                 yAxis: { type: "value", name: "W/m²", min: 0 },

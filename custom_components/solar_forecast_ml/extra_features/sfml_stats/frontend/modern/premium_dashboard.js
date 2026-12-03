@@ -465,9 +465,9 @@ const PremiumDashboardPage = ((Vue) => {
             <section class="premium-dashboard" aria-labelledby="premium-dashboard-title">
                 <h2 id="premium-dashboard-title" class="sr-only">{{ copy.energyNow }}</h2>
 
-                <div v-if="pageReason === 'no_license'" class="premium-demo-banner" role="status">
+                <div v-if="pageReason === 'no_license'" class="premium-demo-banner demo-banner" role="status">
                     <div><strong>{{ copy.demoTitle }}</strong><span>{{ copy.demoText }}</span></div>
-                    <span class="premium-demo-chip">MOCK</span>
+                    <span class="premium-demo-chip demo-chip">MOCK</span>
                 </div>
 
                 <div v-if="error" class="premium-dashboard-error" role="alert">

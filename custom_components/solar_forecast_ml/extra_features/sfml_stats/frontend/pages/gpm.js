@@ -1477,7 +1477,7 @@ const _GPMPage = {
                 series.push({ name: t("gpm.compositionSpot"), type: "line", data: spot, symbol: "none" });
             }
             chart.setOption({
-                tooltip: { trigger: "axis" },
+                tooltip: { trigger: "axis", confine: true },
                 legend: { data: series.map((item) => item.name) },
                 xAxis: { type: "category", data: hours },
                 yAxis: { type: "value", name: "ct/kWh" },
@@ -1506,7 +1506,7 @@ const _GPMPage = {
             const series = billChartSeries(months, previous, billBarStyle());
             billChart.setOption({
                 tooltip: {
-                    trigger: "axis",
+                    trigger: "axis", confine: true,
                     enterable: true,
                     confine: true,
                     formatter: (items) => {
@@ -1721,7 +1721,7 @@ const _GPMPage = {
             const ctLine = rows.map((row) => (row.ct_kwh == null ? null : row.ct_kwh));
             yearlyChart.setOption({
                 tooltip: {
-                    trigger: "axis",
+                    trigger: "axis", confine: true,
                     enterable: true,
                     confine: true,
                     formatter: (items) => {
@@ -2191,7 +2191,7 @@ const _GPMPage = {
         .gpm-section-hint {
             margin: 0;
             padding-top: var(--space-sm);
-            border-top: 1px solid var(--border, rgba(255,255,255,0.08));
+            border-top: 1px solid var(--border, color-mix(in srgb, var(--text-primary) 8%, transparent));
         }
         .gpm-check-row {
             display: flex;

@@ -1,0 +1,63 @@
+.foresight-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.foresight-page * { box-sizing: border-box; }
+.foresight-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.foresight-error { display: grid; justify-items: start; gap: 12px; }
+.foresight-head-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.foresight-days { display: flex; gap: 4px; overflow-x: auto; }
+.foresight-hero-body { display: grid; grid-template-columns: minmax(0, 280px) minmax(0, 1fr); gap: 24px; align-items: stretch; }
+.foresight-lead { display: grid; align-content: start; gap: 10px; min-width: 0; }
+.foresight-hero-value { color: var(--text-primary); font-size: clamp(2.4rem, 5vw, 3.6rem); font-weight: 350; line-height: 1; }
+.foresight-hero-value small { color: var(--text-muted); font-size: var(--fs-title); }
+.foresight-lead .status-badge { justify-self: start; }
+.foresight-page .kpi-card { display: grid; align-content: start; gap: 4px; }
+.foresight-page .kpi-value small { color: var(--text-muted); }
+.foresight-page .foresight-kpi-text { font-size: var(--fs-title) !important; } /* design-ok: text value instead of a number */
+.foresight-lead-kpis { display: grid; grid-template-columns: 1fr; margin-top: 8px; }
+.foresight-main-chart { min-width: 0; }
+.foresight-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); align-items: stretch; gap: 16px; }
+.modern-app .foresight-page .foresight-group-chart { height: clamp(180px, 18vw, 220px) !important; } /* design-ok: two to four bars need less height */
+.modern-app .foresight-page .foresight-acc-chart { height: clamp(220px, 24vw, 300px) !important; } /* design-ok: shorter charts beside each other */
+.foresight-group-kpis, .foresight-acc-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); }
+.foresight-acc-kpis { margin-bottom: 12px; }
+.foresight-learn-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); }
+.foresight-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.foresight-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--status-idle); }
+.foresight-dot.ok { background: var(--status-ok); box-shadow: 0 0 0 4px color-mix(in srgb, var(--success) 16%, transparent); }
+.foresight-dot.warn { background: var(--status-normal); }
+.foresight-dot.error { background: var(--status-warn); }
+.foresight-note { margin: 0; color: var(--text-secondary); font-size: var(--fs-sm); }
+.foresight-page .glass-card > .foresight-note { margin-bottom: 14px; }
+.foresight-section { margin: 16px 0 0; }
+.foresight-subhead { margin: 18px 0 10px; }
+.foresight-bars { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.foresight-bars li { display: grid; grid-template-columns: minmax(0, 220px) minmax(0, 1fr) 64px; align-items: center; gap: 12px; }
+.foresight-bar-label { min-width: 0; color: var(--text-secondary); font-size: var(--fs-md); overflow-wrap: anywhere; }
+.foresight-bar-track { height: 10px; border-radius: var(--radius-sm); background: var(--surface-data); overflow: hidden; }
+.foresight-bar-fill { display: block; height: 100%; border-radius: 4px; }
+.foresight-bar-fill.excl { background: var(--house); }
+.foresight-bar-fill.learned { background: var(--battery); }
+.foresight-bar-value { color: var(--text-primary); text-align: right; font-weight: 600; }
+.foresight-bar-value small { color: var(--text-muted); }
+.foresight-facts { display: grid; gap: 0; margin: 0; }
+.foresight-facts > div { display: grid; grid-template-columns: minmax(0, 180px) minmax(0, 1fr); gap: 12px; padding: 10px 0; border-top: 1px solid var(--border-subtle); }
+.foresight-facts > div:first-child { border-top: 0; }
+.foresight-facts dt { color: var(--text-muted); font-size: var(--fs-label); font-weight: 650; letter-spacing: .08em; text-transform: uppercase; }
+.foresight-facts dd { min-width: 0; margin: 0; color: var(--text-primary); font-size: var(--fs-md); overflow-wrap: anywhere; }
+.foresight-kind { margin-left: 6px; }
+.foresight-how { display: grid; gap: 8px; max-width: 90ch; margin: 0; padding-left: 20px; color: var(--text-secondary); font-size: var(--fs-md); line-height: 1.5; }
+
+@media (max-width: 960px) {
+    .foresight-hero-body { grid-template-columns: 1fr; }
+    .modern-app .foresight-page .foresight-lead-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 760px) {
+    .modern-app .foresight-page .foresight-learn-kpis,
+    .modern-app .foresight-page .foresight-acc-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 480px) {
+    .foresight-bars li { grid-template-columns: minmax(0, 1fr) 56px; }
+    .foresight-bar-track { grid-column: 1 / -1; grid-row: 2; }
+    .foresight-facts > div { grid-template-columns: 1fr; gap: 4px; }
+}

@@ -307,15 +307,15 @@ const ModernEAIWeatherPage = {
                 </div>
             </header>
 
-            <div v-if="sampleReason === 'no_license'" class="eai-weather-demo" role="status">
+            <div v-if="sampleReason === 'no_license'" class="eai-weather-demo demo-banner" role="status">
                 <div><strong>Interaktive Weather-Intelligence Premium-Demo</strong><span>SFML-Historie und die Prognosequellen sind realistische Beispieldaten.</span></div>
                 <strong>Keine Steuerung · klare lokale Einordnung</strong>
             </div>
-            <div v-else-if="sampleReason === 'feature_off'" class="eai-weather-demo" role="status">
+            <div v-else-if="sampleReason === 'feature_off'" class="eai-weather-demo demo-banner" role="status">
                 <div><strong>Beispieldaten</strong><span>Die Wetterprognose ist in EAI noch nicht eingeschaltet.</span></div>
                 <a href="/config/integrations/integration/solar_forecast_eai" target="_top">Einrichtung</a>
             </div>
-            <div v-else-if="sampleReason === 'learning'" class="eai-weather-demo" role="status">
+            <div v-else-if="sampleReason === 'learning'" class="eai-weather-demo demo-banner" role="status">
                 <div><strong>Lernphase</strong><span>Noch keine Historie – die Werte sind Beispiele.</span></div>
             </div>
 

@@ -156,7 +156,7 @@ const SmartChargingPage = ((Vue) => {
             <div class="page page-smart-charging">
                 <div class="section-header">
                     <h2 class="section-title">{{ $t('nav.smartCharging') }}</h2>
-                    <span v-if="gpmMeta.is_demo" class="sc-demo-badge">{{ $t('smart_charging.status.demoBadge') }}</span>
+                    <span v-if="gpmMeta.is_demo" class="sc-demo-badge demo-chip">{{ $t('smart_charging.status.demoBadge') }}</span>
                 </div>
 
                 <div class="chart-card sc-status-card" style="margin-bottom: var(--space-lg);">
@@ -434,7 +434,7 @@ const SmartChargingPage = ((Vue) => {
                             <div class="sc-gauge-wrap">
                                 <svg width="180" height="110" viewBox="0 0 120 80">
                                     <!-- Background half-circle -->
-                                    <path d="M 10,70 A 50,50 0 0,1 110,70" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="8" stroke-linecap="round"/>
+                                    <path d="M 10,70 A 50,50 0 0,1 110,70" fill="none" style="stroke: color-mix(in srgb, var(--text-primary) 6%, transparent)" stroke-width="8" stroke-linecap="round"/>
                                     
                                     <!-- Current SoC Path -->
                                     <path d="M 10,70 A 50,50 0 0,1 110,70" fill="none"
@@ -776,7 +776,7 @@ const SmartChargingPage = ((Vue) => {
                                         <span>PV: {{ chargeShare(getPvChargePercent()) }}</span>
                                         <span>Netz: {{ chargeShare(getGridChargePercent()) }}</span>
                                     </div>
-                                    <div style="height: 6px; width: 100%; background: rgba(255,255,255,0.05); border-radius: 3px; display: flex; overflow: hidden;">
+                                    <div style="height: 6px; width: 100%; background: color-mix(in srgb, var(--text-primary) 5%, transparent); border-radius: 3px; display: flex; overflow: hidden;">
                                         <div :style="{ width: (getPvChargePercent() ?? 0) + '%', background: 'var(--solar)' }"></div>
                                         <div :style="{ width: (getGridChargePercent() ?? 0) + '%', background: 'var(--chart-series-ai, #a855f7)' }"></div>
                                     </div>
@@ -1263,9 +1263,9 @@ const SmartChargingPage = ((Vue) => {
                 const option = {
                     backgroundColor: 'transparent',
                     tooltip: {
-                        trigger: 'axis',
+                        trigger: 'axis', confine: true,
                         backgroundColor: getThemeColor('--bg-card', 'rgba(10,14,20,0.95)'),
-                        borderColor: getThemeColor('--border-default', 'rgba(255,255,255,0.1)'),
+                        borderColor: getThemeColor('--border-default', window.sfmlThemeColor?.("--text-primary", 0.1) || "rgba(245, 238, 227, 0.1)"),
                         textStyle: { color: getThemeColor('--text-primary', '#f0f6fc'), fontFamily: 'var(--font-mono)', fontSize: 12 },
                         formatter: function(params) {
                             const dataIndex = params[0].dataIndex;
@@ -1304,7 +1304,7 @@ const SmartChargingPage = ((Vue) => {
                     xAxis: {
                         type: 'category',
                         data: timeKeys,
-                        axisLine: { lineStyle: { color: getThemeColor('--border-default', 'rgba(255,255,255,0.1)') } },
+                        axisLine: { lineStyle: { color: getThemeColor('--border-default', window.sfmlThemeColor?.("--text-primary", 0.1) || "rgba(245, 238, 227, 0.1)") } },
                         axisLabel: {
                             color: getThemeColor('--text-secondary', '#8b949e'),
                             fontSize: 12,
@@ -1318,7 +1318,7 @@ const SmartChargingPage = ((Vue) => {
                             name: 'kWh',
                             nameTextStyle: { color: '#8b949e', fontSize: 12 },
                             axisLabel: { color: '#8b949e', fontSize: 12 },
-                            splitLine: { lineStyle: { color: 'rgba(255,255,255,0.03)' } },
+                            splitLine: { lineStyle: { color: window.sfmlThemeColor?.("--text-primary", 0.03) || "rgba(245, 238, 227, 0.03)" } },
                         },
                         {
                             type: 'value',
@@ -2019,16 +2019,6 @@ const SmartChargingPage = ((Vue) => {
             gap: var(--space-md);
             flex-wrap: wrap;
         }
-        .sc-demo-badge {
-            font-size: 0.75rem;
-            font-weight: 700;
-            letter-spacing: 0.04em;
-            text-transform: uppercase;
-            color: var(--house, #92400e);
-            background: var(--solar, #fde68a);
-            border-radius: 999px;
-            padding: 4px 10px;
-        }
         .sc-status-card .sc-status-line,
         .sc-status-card .sc-status-why,
         .sc-status-card .sc-status-next {
@@ -2171,7 +2161,7 @@ const SmartChargingPage = ((Vue) => {
         .sc-cheap-hours {
             margin: var(--space-sm) 0 0;
             padding-top: var(--space-sm);
-            border-top: 1px solid var(--border-default, rgba(255,255,255,0.08));
+            border-top: 1px solid var(--border-default, color-mix(in srgb, var(--text-primary) 8%, transparent));
         }
         .sc-cheap-hours-row {
             display: flex;
@@ -2259,7 +2249,7 @@ const SmartChargingPage = ((Vue) => {
             flex-direction: column;
             gap: 2px;
             padding: var(--space-sm);
-            background: rgba(255, 255, 255, 0.02);
+            background: color-mix(in srgb, var(--text-primary) 2%, transparent);
             border-radius: var(--radius-sm);
         }
 
@@ -2362,7 +2352,7 @@ const SmartChargingPage = ((Vue) => {
             display: flex;
             align-items: center;
             gap: var(--space-md);
-            background: rgba(255,255,255,0.02);
+            background: color-mix(in srgb, var(--text-primary) 2%, transparent);
             border-radius: var(--radius-md);
             padding: var(--space-md);
             border: 1px solid var(--border-default);
@@ -2401,10 +2391,10 @@ const SmartChargingPage = ((Vue) => {
         .meta-item {
             display: flex;
             flex-direction: column;
-            background: rgba(255,255,255,0.01);
+            background: color-mix(in srgb, var(--text-primary) 1%, transparent);
             padding: var(--space-sm) var(--space-md);
             border-radius: var(--radius-sm);
-            border: 1px solid rgba(255,255,255,0.02);
+            border: 1px solid color-mix(in srgb, var(--text-primary) 2%, transparent);
         }
 
         .meta-label {
@@ -2456,7 +2446,7 @@ const SmartChargingPage = ((Vue) => {
         }
         
         .advisor-subcard {
-            background: rgba(255, 255, 255, 0.015);
+            background: color-mix(in srgb, var(--text-primary) 1.5%, transparent);
             border-radius: var(--radius-md);
             padding: var(--space-lg);
             border: 1px solid var(--border-default);
@@ -2475,7 +2465,7 @@ const SmartChargingPage = ((Vue) => {
             display: flex;
             align-items: center;
             gap: var(--space-md);
-            border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+            border-bottom: 1px solid color-mix(in srgb, var(--text-primary) 3%, transparent);
             padding-bottom: var(--space-md);
         }
         

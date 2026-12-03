@@ -155,9 +155,9 @@ const ModernMobilityPage = {
                 <div class="mobility-badges"><span :class="['mobility-badge', status.data_mode]">{{ modeLabel }}</span><span v-if="sampleReason === 'no_license'" class="mobility-badge neutral">Vorschau</span><span class="mobility-badge neutral">Keine Steuerung</span></div>
             </div>
 
-            <div v-if="sampleReason === 'no_license'" class="mobility-demo" role="status"><div><strong>Interaktive Premium-Demo</strong><span>Alle Fahrzeug-, Wallbox-, Preis- und Energiewerte sind realistische Mock-Daten.</span></div><strong>Mit Lizenz werden konfigurierte Sensoren und reale Prognosen verwendet.</strong></div>
-            <div v-else-if="sampleReason === 'feature_off'" class="mobility-demo" role="status"><div><strong>Beispieldaten</strong><span>Beispieldaten – die Wallbox ist in EAI noch nicht eingerichtet.</span></div><a href="/config/integrations/integration/solar_forecast_eai" target="_top">Einrichtung</a></div>
-            <div v-else-if="sampleReason === 'learning'" class="mobility-demo" role="status"><div><strong>Lernphase</strong><span>Noch keine Historie – die Werte sind Beispiele.</span></div></div>
+            <div v-if="sampleReason === 'no_license'" class="mobility-demo demo-banner" role="status"><div><strong>Interaktive Premium-Demo</strong><span>Alle Fahrzeug-, Wallbox-, Preis- und Energiewerte sind realistische Mock-Daten.</span></div><strong>Mit Lizenz werden konfigurierte Sensoren und reale Prognosen verwendet.</strong></div>
+            <div v-else-if="sampleReason === 'feature_off'" class="mobility-demo demo-banner" role="status"><div><strong>Beispieldaten</strong><span>Beispieldaten – die Wallbox ist in EAI noch nicht eingerichtet.</span></div><a href="/config/integrations/integration/solar_forecast_eai" target="_top">Einrichtung</a></div>
+            <div v-else-if="sampleReason === 'learning'" class="mobility-demo demo-banner" role="status"><div><strong>Lernphase</strong><span>Noch keine Historie – die Werte sind Beispiele.</span></div></div>
             <div v-if="loading" class="mobility-state" role="status">Wallbox-Planung wird geladen …</div>
             <div v-else-if="error" class="mobility-state error" role="alert"><strong>Daten nicht verfügbar</strong><span>{{ error }}</span></div>
             <div v-else-if="mobility.locked" class="mobility-state" role="status"><strong>Premium-Funktion nicht freigeschaltet</strong><span>Für die Wallbox-Planung wird {{ entitlementLabel }} benötigt.</span></div>
@@ -211,7 +211,7 @@ const ModernMobilityPage = {
 
                 <article class="mobility-card mobility-timeline-card">
                     <header><div><span class="mobility-eyebrow">Providerbestätigte Planungsintervalle</span><h3>Haus, Wärme, Reserve und Laden teilen sich denselben PV-Haushalt</h3></div><div class="mobility-legend"><span class="pv">PV</span><span class="house">Haus</span><span class="hp">Wärmepumpe</span><span class="battery">Reserve</span><span class="ev">Wallbox</span><span class="price">Preis</span></div></header>
-                    <div class="mobility-timeline" :style="{ gridTemplateColumns: timelineColumns }" aria-label="Energie- und Preisplan aus bestätigten Intervallen"><div v-for="point in plan.hours" :key="point.timestamp" class="mobility-hour" :class="{ selected: point.wallbox > 0 }" tabindex="0" role="img" :title="mobilityPointLabel(point)" :aria-label="mobilityPointLabel(point)"><span class="price-bar" :style="{ height: point.priceHeight + '%' }"></span><span class="pv-bar" :style="{ height: point.pvHeight + '%' }"></span><span class="house-bar" :style="{ height: point.houseHeight + '%' }"></span><span class="hp-bar" :style="{ height: point.hpHeight + '%' }"></span><span class="battery-bar" :style="{ height: point.batteryHeight + '%' }"></span><span class="ev-bar" :style="{ height: point.evHeight + '%' }"></span><small>{{ point.label }}</small></div></div>
+                    <div class="mobility-timeline-scroll"><div class="mobility-timeline" :style="{ gridTemplateColumns: timelineColumns }" aria-label="Energie- und Preisplan aus bestätigten Intervallen"><div v-for="point in plan.hours" :key="point.timestamp" class="mobility-hour" :class="{ selected: point.wallbox > 0 }" tabindex="0" role="img" :title="mobilityPointLabel(point)" :aria-label="mobilityPointLabel(point)"><span class="price-bar" :style="{ height: point.priceHeight + '%' }"></span><span class="pv-bar" :style="{ height: point.pvHeight + '%' }"></span><span class="house-bar" :style="{ height: point.houseHeight + '%' }"></span><span class="hp-bar" :style="{ height: point.hpHeight + '%' }"></span><span class="battery-bar" :style="{ height: point.batteryHeight + '%' }"></span><span class="ev-bar" :style="{ height: point.evHeight + '%' }"></span><small>{{ point.label }}</small></div></div></div>
                     <footer>Preisquelle: {{ tariffSource }}. Hausbedarf, Wärmepumpe, Speicherreserve und Sicherheitsabschlag werden in dieser Reihenfolge vor der Wallbox-Freigabe berücksichtigt.</footer>
                 </article>
 
@@ -637,7 +637,7 @@ const ModernMobilityPage = {
                 wallboxGridKwh: allocation ? plan.value.gridEnergy : null,
             });
         });
-        const timelineColumns = computed(() => `repeat(${Math.max(1, plan.value.hours.length)}, minmax(38px, 1fr))`);
+        const timelineColumns = computed(() => `repeat(${Math.max(1, plan.value.hours.length)}, minmax(60px, 1fr))`);
         const insightConfidenceStyle = computed(() => ({ background: `conic-gradient(var(--grid, #6f8cff) ${Math.min(100, Math.max(0, recommendationInsight.value.confidence_percent))}%, color-mix(in srgb, var(--grid, #6f8cff) 12%, var(--bg-elevated)) 0)` }));
         const mobilityPointLabel = (point) => !plan.value.available
             ? `${point.label}, Stundenwerte nicht verfügbar`

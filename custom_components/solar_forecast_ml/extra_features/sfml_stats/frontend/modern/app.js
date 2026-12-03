@@ -60,6 +60,7 @@ const ICON_PATHS = {
     calendar: "M6 2v4M18 2v4M3 9h18M5 4h14a2 2 0 0 1 2 2v14H3V6a2 2 0 0 1 2-2Z",
     trophy: "M8 21h8M12 17v4M7 4h10v4a5 5 0 0 1-10 0V4ZM7 6H3v2a4 4 0 0 0 4 4M17 6h4v2a4 4 0 0 1-4 4",
     trend: "m3 17 6-6 4 4 8-9M17 6h4v4",
+    layers: "m12 3 9 5-9 5-9-5 9-5ZM3 12l9 5 9-5M3 16.5l9 5 9-5",
 };
 
 const UiIcon = {
@@ -95,6 +96,7 @@ const COPY = {
             tablet: ["Tablet-Modus", "Vollbild-Anzeigen für ein Wand-Tablet"],
             tomorrow: ["Energietag", "Abgeschlossene Tage und eigener Anteil"],
             shadow_year: ["Anlage übers Jahr", "Schatten, Reif und Schnee je Modulgruppe"],
+            foresight: ["ForeSight", "Transformer-Layer in deiner SFML-Prognose"],
             home: ["Live & Prognose", "Ausführlicher Energiefluss und Prognosestatus"],
             solar: ["Solar & Prognose", "Ertrag, Modelle, Abweichungen und Schatten"],
             weather: ["Wetter", "Wetterlage, Prognose, Strahlung und Ertrag"],
@@ -141,6 +143,7 @@ const COPY = {
             tablet: ["Tablet mode", "Full-screen displays for a wall tablet"],
             tomorrow: ["Energy day", "Completed days and your own share"],
             shadow_year: ["System over the year", "Shade, frost and snow per panel group"],
+            foresight: ["ForeSight", "Transformer layer inside your SFML forecast"],
             home: ["Live & Forecast", "Detailed energy flow and forecast status"],
             solar: ["Solar & Forecast", "Yield, models, deviations and shading"],
             weather: ["Weather", "Conditions, forecast, radiation and yield"],
@@ -187,6 +190,7 @@ const COPY = {
             tablet: ["Tryb tabletu", "Widoki pełnoekranowe dla tabletu ściennego"],
             tomorrow: ["Dzień energii", "Zakończone dni i własny udział"],
             shadow_year: ["Instalacja w ciągu roku", "Cień, szron i śnieg dla każdej grupy modułów"],
+            foresight: ["ForeSight", "Warstwa transformera w twojej prognozie SFML"],
             home: ["Na żywo i prognoza", "Szczegółowy przepływ energii i stan prognozy"],
             solar: ["Energia słoneczna", "Produkcja, modele, odchylenia i cień"],
             weather: ["Pogoda", "Warunki, prognoza, promieniowanie i uzysk"],
@@ -246,42 +250,42 @@ function installModernChartDefaults() {
         {
             terms: ["actual", "ist", "gemessen", "ertrag"],
             colorToken: "--chart-actual",
-            fallback: "#5bd8a6",
+            fallback: "#ffca7a",
             lineType: "solid",
             symbol: "circle",
         },
         {
             terms: ["final", "finale prognose", "prediction"],
             colorToken: "--chart-forecast",
-            fallback: "#3ec9ff",
+            fallback: "#8cb9dc",
             lineType: "solid",
             symbol: "roundRect",
         },
         {
             terms: ["physics", "physik", "rule based", "regelbasiert"],
             colorToken: "--chart-hybrid",
-            fallback: "#ffbf2f",
+            fallback: "#c88e66",
             lineType: "dashed",
             symbol: "triangle",
         },
         {
             terms: ["hubble", "ki", " ai", "lstm", "ridge"],
             colorToken: "--chart-series-ai",
-            fallback: "#8fa8ff",
+            fallback: "#8cb9dc",
             lineType: "dotted",
             symbol: "diamond",
         },
         {
             terms: ["p10", "konservativ", "conservative"],
             colorToken: "--chart-series-conservative",
-            fallback: "#c7a9e8",
+            fallback: "#c88e66",
             lineType: "dashed",
             symbol: "emptyCircle",
         },
         {
             terms: ["reforecast", "neu-prognose"],
             colorToken: "--danger",
-            fallback: "#f27676",
+            fallback: "#e58a76",
             lineType: "dotted",
             symbol: "pin",
         },
@@ -303,22 +307,22 @@ function installModernChartDefaults() {
     function normalizeChartOption(option) {
         if (!option || typeof option !== "object") return option;
 
-        const textPrimary = token("--text-primary", "#f3f6f7");
-        const textSecondary = token("--text-secondary", "#aab5ba");
-        const border = token("--border-default", "rgba(103, 170, 220, 0.23)");
-        const grid = token("--chart-grid", "rgba(127, 199, 238, 0.14)");
-        const surface = token("--surface-data", "#071827");
+        const textPrimary = token("--text-primary", "#f5eee3");
+        const textSecondary = token("--text-secondary", "#b5c4ce");
+        const border = token("--border-default", "rgba(145, 169, 187, 0.19)");
+        const grid = token("--chart-grid", "rgba(145, 169, 187, 0.13)");
+        const surface = token("--bg-card", "#0f1c29");
 
         option.animationDuration = 280;
         option.animationDurationUpdate = 180;
         option.color = [
-            token("--solar", "#ffbf2f"),
-            token("--steel", "#8fa8ff"),
-            token("--copper", "#e89a67"),
-            token("--success", "#5bd8a6"),
-            token("--accent", "#3ec9ff"),
-            token("--warning", "#c7a9e8"),
-            token("--danger", "#f27676"),
+            token("--solar", "#ffca7a"),
+            token("--steel", "#8cb9dc"),
+            token("--copper", "#c88e66"),
+            token("--success", "#8fcaa6"),
+            token("--accent", "#64bdf5"),
+            token("--warning", "#e9a94b"),
+            token("--danger", "#e58a76"),
         ];
         option.textStyle = { ...option.textStyle, color: textSecondary };
         option.aria = { ...option.aria, enabled: true };
@@ -341,7 +345,7 @@ function installModernChartDefaults() {
                 backgroundColor: surface,
                 borderColor: border,
                 textStyle: { ...option.tooltip.textStyle, color: textPrimary },
-                extraCssText: "border-radius:11px;box-shadow:0 14px 34px rgba(0,0,0,.22);backdrop-filter:blur(12px);",
+                extraCssText: "border-radius:12px;box-shadow:0 14px 34px rgba(0,0,0,.22);",
             };
         }
 
@@ -651,6 +655,7 @@ const ModernApp = {
                 items: [
                     { id: "solar", icon: "solar" },
                     { id: "quality", icon: "quality" },
+                    { id: "foresight", icon: "layers", license: "demo" },
                     { id: "weather", icon: "weather" },
                     { id: "eai_weather", icon: "weather", license: "demo" },
                     { id: "energy", icon: "energy" },
@@ -681,11 +686,13 @@ const ModernApp = {
         ];
         const heatingFeatureEnabled = ref(false);
         const sinvFeatureEnabled = ref(false);
+        const foresightFeatureEnabled = ref(false);
         const navigation = computed(() => navigationDefinition.map((section) => ({
             ...section,
             items: section.items.filter((item) => {
                 if (item.id === "heating") return heatingFeatureEnabled.value;
                 if (item.id === "sinv") return sinvFeatureEnabled.value;
+                if (item.id === "foresight") return foresightFeatureEnabled.value;
                 return true;
             }),
         })));
@@ -724,6 +731,7 @@ const ModernApp = {
             gpm: window.GPMPage,
             tomorrow: window.TomorrowPage,
             shadow_year: window.ShadowYearPage,
+            foresight: window.ForesightPage,
             eai: window.ModernEAIPage,
             heating: window.HeatingPage,
             mobility: window.ModernMobilityPage,
@@ -1047,6 +1055,16 @@ const ModernApp = {
             }
         }
 
+        async function loadForesightFeature() {
+            try {
+                const payload = await SFMLApi.fetch("/api/sfml_stats/foresight/status", { authenticated: true });
+                const body = payload && payload.data ? payload.data : payload;
+                foresightFeatureEnabled.value = body?.feature_enabled === true;
+            } catch (_error) {
+                foresightFeatureEnabled.value = false;
+            }
+        }
+
         const devActive = computed(() => window.sfmlDevState.active === true);
         const devHint = computed(() => `${spockQuote()} — ${copy.devSubline}`);
         const devUntilLabel = computed(() => {
@@ -1070,6 +1088,7 @@ const ModernApp = {
             loadDevMode();
             loadHeatingFeature();
             loadSinvFeature();
+            loadForesightFeature();
             handleHashChange();
             window.addEventListener("hashchange", handleHashChange);
             window.addEventListener("keydown", handleKeydown);

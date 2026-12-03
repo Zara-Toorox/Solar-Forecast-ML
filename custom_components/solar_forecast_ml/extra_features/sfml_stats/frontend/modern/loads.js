@@ -642,7 +642,7 @@
                             </div>
                             <span v-else-if="isLive" class="loads-pill ok">{{ t('ackDone') }}</span>
                         </aside>
-                        <p v-if="isDemo" class="loads-demo" role="status">{{ t('demoText') }}</p>
+                        <p v-if="isDemo" class="loads-demo demo-banner" role="status">{{ t('demoText') }}</p>
 
                         <div class="loads-manage-head">
                             <h3>{{ t('view.' + view) }}</h3>

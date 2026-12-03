@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Zara-Toorox/ha-solar-forecast-ml"><img src="https://img.shields.io/badge/version-60.0.2-blue.svg" alt="Version"></a>
+  <a href="https://github.com/Zara-Toorox/ha-solar-forecast-ml"><img src="https://img.shields.io/badge/version-60.0.6-blue.svg" alt="Version"></a>
   <a href="https://github.com/Zara-Toorox/ha-solar-forecast-ml"><img src="https://img.shields.io/badge/codename-Hubble-purple.svg" alt="Codename"></a>
   <a href="https://hacs.xyz/"><img src="https://img.shields.io/badge/HACS-Custom-orange.svg" alt="HACS"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Proprietary%20Non--Commercial-green.svg" alt="License"></a>
@@ -142,7 +142,7 @@ The forecast is SFML itself. Smart Charge, the Hubble companion, Energy &amp; fi
 
 ## Companion modules
 
-SFML works standalone. These modules build on top of it and are installed through the `install_extras` service:
+SFML works standalone. These modules build on top of it. They are bundled with SFML and are added like any other integration under Settings → Devices & Services:
 
 | Module | What it adds | Platform |
 |---|---|---|

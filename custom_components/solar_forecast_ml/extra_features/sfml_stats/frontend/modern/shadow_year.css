@@ -38,21 +38,6 @@
     cursor: pointer;
 }
 
-.shadow-year-demo-banner {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 18px;
-    padding: 13px 17px;
-    border: 1px solid color-mix(in srgb, var(--warning) 35%, var(--border-default));
-    border-radius: 16px;
-    background: color-mix(in srgb, var(--warning) 9%, var(--bg-card));
-}
-
-.shadow-year-demo-banner > div { display: grid; gap: 2px; }
-.shadow-year-demo-banner span { color: var(--text-secondary); font-size: .75rem; }
-.shadow-year-demo-banner a { color: var(--warning); font-weight: 850; }
-
 .shadow-year-toolbar {
     display: grid;
     gap: 10px;
@@ -287,7 +272,7 @@
     .shadow-year-grid { min-width: 624px; }
     .shadow-year-row { grid-template-columns: 40px repeat(17, 32px); }
     .shadow-year-cell { min-height: 32px; aspect-ratio: auto; }
-    .shadow-year-demo-banner { flex-direction: column; align-items: flex-start; gap: 8px; }
+    .shadow-year-demo-banner { flex-direction: column; }
 }
 
 @media (max-width: 480px) {

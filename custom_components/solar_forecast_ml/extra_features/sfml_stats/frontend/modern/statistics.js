@@ -374,7 +374,7 @@ const ModernStatisticsPage = {
                     splitLine: { lineStyle: { color: gridColor || undefined } },
                 },
                 tooltip: {
-                    trigger: "axis",
+                    trigger: "axis", confine: true,
                     valueFormatter: (value) => kwh(value),
                 },
                 series: [{

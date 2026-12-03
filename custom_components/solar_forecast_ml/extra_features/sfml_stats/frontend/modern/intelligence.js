@@ -783,7 +783,7 @@ const ModernQualityPage = {
             ];
             replayChartInstance.setOption({
                 animation: !reducedMotion,
-                tooltip: { trigger: "axis" },
+                tooltip: { trigger: "axis", confine: true },
                 legend: { type: "scroll" },
                 grid: { left: 18, right: 20, top: 52, bottom: 26, containLabel: true },
                 xAxis: { type: "value", min: 0, max: 23, interval: compact ? 4 : 2, axisLabel: { formatter: (value) => `${String(value).padStart(2, "0")}:00` } },
@@ -797,7 +797,7 @@ const ModernQualityPage = {
             modelChartInstance ||= echarts.init(modelChart.value);
             const modelKeys = models.value.ranking;
             modelChartInstance.setOption({
-                tooltip: { trigger: "axis" }, legend: {},
+                tooltip: { trigger: "axis", confine: true }, legend: {},
                 grid: { left: 18, right: 20, top: 48, bottom: 28, containLabel: true },
                 xAxis: { type: "category", data: models.value.daily_results.map((day) => day.date.slice(5)) },
                 yAxis: { type: "value", name: "MAE kWh", min: 0 },
@@ -809,7 +809,7 @@ const ModernQualityPage = {
             if (!trendChart.value || !trends.value?.points?.length) return;
             trendChartInstance ||= echarts.init(trendChart.value);
             trendChartInstance.setOption({
-                tooltip: { trigger: "axis" }, legend: {},
+                tooltip: { trigger: "axis", confine: true }, legend: {},
                 grid: { left: 18, right: 24, top: 48, bottom: 30, containLabel: true },
                 xAxis: { type: "category", data: trends.value.points.map((point) => point.period.replace(/^\d{4}-/, "")) },
                 yAxis: [{ type: "value", min: 0, max: 100, name: "%" }, { type: "value", min: 0, name: "MAE kWh" }],
@@ -859,7 +859,7 @@ const ModernQualityPage = {
             const forecastColor = window.sfmlThemeColor?.("--grid") || "#8cb9dc";
             const actualColor = window.sfmlThemeColor?.("--solar") || "#ffca7a";
             publicChartInstance.setOption({
-                tooltip: { trigger: "axis" },
+                tooltip: { trigger: "axis", confine: true },
                 legend: {},
                 grid: { left: 18, right: 20, top: 48, bottom: 28, containLabel: true },
                 xAxis: { type: "category", data: rows.map((row) => String(row.date || "").slice(5)) },

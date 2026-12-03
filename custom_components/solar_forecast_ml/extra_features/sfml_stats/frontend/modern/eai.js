@@ -102,15 +102,15 @@ const ModernEAIPage = {
                 <div class="eai-state-badges"><span class="eai-badge" :class="status.data_mode">{{ modeLabel }}</span><span v-if="sampleReason !== 'feature_off'" class="eai-badge neutral">{{ capabilityLabel }}</span></div>
             </div>
 
-            <div v-if="sampleReason === 'no_license'" class="eai-demo-banner" role="status">
+            <div v-if="sampleReason === 'no_license'" class="eai-demo-banner demo-banner" role="status">
                 <div><strong>Interaktive Premium-Demo</strong><span>Alle gezeigten Werte sind realistische Mock-Daten und keine Messwerte deiner Anlage.</span></div>
                 <div class="demo-cta"><span>Mit EAI werden dieselben Ansichten aus deinen Sensoren berechnet.</span><strong>Lizenz beim Anbieter anfordern</strong></div>
             </div>
-            <div v-else-if="sampleReason === 'feature_off'" class="eai-demo-banner" role="status">
+            <div v-else-if="sampleReason === 'feature_off'" class="eai-demo-banner demo-banner" role="status">
                 <div><strong>Beispieldaten</strong><span>Beispieldaten – die Wärmepumpe ist in EAI noch nicht eingerichtet.</span></div>
                 <div class="demo-cta"><button type="button" @click="selectTab('setup')">Einrichtung</button></div>
             </div>
-            <div v-else-if="sampleReason === 'learning'" class="eai-demo-banner" role="status">
+            <div v-else-if="sampleReason === 'learning'" class="eai-demo-banner demo-banner" role="status">
                 <div><strong>Lernphase</strong><span>Noch keine Historie – die Werte sind Beispiele.</span></div>
             </div>
             <div v-else-if="notice" class="eai-notice" :class="status.data_mode" role="status"><strong>{{ notice.title }}</strong><span>{{ notice.text }}</span></div>

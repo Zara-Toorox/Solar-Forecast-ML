@@ -102,12 +102,15 @@
 .premium-dashboard-error {
     position: relative;
     z-index: 30;
+    width: min(1740px, calc(100% - 36px));
+    margin: 76px auto -68px;
+}
+
+.premium-dashboard-error {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 18px;
-    width: min(1740px, calc(100% - 36px));
-    margin: 76px auto -68px;
     padding: 12px 18px;
     color: var(--text-primary);
     border: 1px solid color-mix(in srgb, var(--orbit-solar) 42%, var(--border-default));
@@ -115,17 +118,10 @@
     background: color-mix(in srgb, var(--orbit-solar) 14%, var(--bg-card));
 }
 
-.premium-demo-banner div {
-    display: grid;
-    gap: 2px;
+.premium-demo-chip {
+    width: max-content;
 }
 
-.premium-demo-banner span {
-    color: var(--text-secondary);
-    font-size: 0.82rem;
-}
-
-.premium-demo-chip,
 .premium-mode-chip {
     display: inline-flex;
     align-items: center;
@@ -167,7 +163,7 @@
 .premium-dashboard-error button {
     padding: 8px 12px;
     color: inherit;
-    border: 1px solid rgba(255, 255, 255, 0.2);
+    border: 1px solid color-mix(in srgb, var(--text-primary) 20%, transparent);
     border-radius: 10px;
     background: transparent;
 }
@@ -183,7 +179,7 @@
 .premium-dashboard-loading .loading-indicator {
     width: 58px;
     height: 58px;
-    border: 2px solid rgba(255, 255, 255, 0.1);
+    border: 2px solid color-mix(in srgb, var(--text-primary) 10%, transparent);
     border-top-color: var(--orbit-solar);
     border-radius: 50%;
     animation: orbit-spin 1s linear infinite;
@@ -1163,7 +1159,7 @@
 
 .orbit-anchor:hover,
 .orbit-anchor:focus-visible {
-    background: rgba(255, 255, 255, 0.035);
+    background: color-mix(in srgb, var(--text-primary) 3.5%, transparent);
 }
 
 .orbit-core:hover,

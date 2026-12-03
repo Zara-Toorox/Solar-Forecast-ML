@@ -191,7 +191,7 @@ const _EnergyPage = {
                         <span>{{ $t('energy.dayOf', { current: billing.period.days_elapsed, total: billing.period.days_total }) }}</span>
                         <span>{{ $t('energy.periodProgress', { pct: billing.period.progress_percent != null ? $n(billing.period.progress_percent, 0) : 0 }) }}</span>
                     </div>
-                    <div style="height: 6px; background: rgba(255,255,255,0.08); border-radius: 3px; overflow: hidden;">
+                    <div style="height: 6px; background: color-mix(in srgb, var(--text-primary) 8%, transparent); border-radius: 3px; overflow: hidden;">
                         <div :style="{width: billing.period.progress_percent + '%', height: '100%', background: 'linear-gradient(90deg, var(--success, #22c55e), var(--accent, #06b6d4))', borderRadius: '3px', transition: 'width 0.6s'}"></div>
                     </div>
                 </div>
@@ -274,7 +274,7 @@ const _EnergyPage = {
                     <div class="eb-item" style="display: flex; align-items: center; justify-content: center;">
                         <div class="autarkie-donut-wrap">
                             <svg width="100" height="100" viewBox="0 0 120 120">
-                                <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="10"/>
+                                <circle cx="60" cy="60" r="50" fill="none" style="stroke: color-mix(in srgb, var(--text-primary) 6%, transparent)" stroke-width="10"/>
                                 <circle cx="60" cy="60" r="50" fill="none"
                                     :stroke="autarkieColor"
                                     stroke-width="10" stroke-linecap="round"
@@ -1213,7 +1213,7 @@ const _EnergyPage = {
         const billingOriginChips = computed(() => originChips(billing.value?.provenance));
 
         const amortizationRingStyle = computed(() => ({
-            background: `conic-gradient(var(--success, #22c55e) ${amortizationProgressValue.value ?? 0}%, rgba(255,255,255,0.08) 0)`,
+            background: `conic-gradient(var(--success, #22c55e) ${amortizationProgressValue.value ?? 0}%, color-mix(in srgb, var(--text-primary) 8%, transparent) 0)`,
         }));
 
         function formatBreakEvenPoint(monthKey, yearOnly) {
@@ -1507,9 +1507,9 @@ const _EnergyPage = {
             priceChart.setOption({
                 backgroundColor: 'transparent',
                 tooltip: {
-                    trigger: 'axis',
+                    trigger: 'axis', confine: true,
                     backgroundColor: getThemeColor('--bg-card', 'rgba(10,14,20,0.95)'),
-                    borderColor: getThemeColor('--border-default', 'rgba(255,255,255,0.1)'),
+                    borderColor: getThemeColor('--border-default', window.sfmlThemeColor?.("--text-primary", 0.1) || "rgba(245, 238, 227, 0.1)"),
                     textStyle: { color: getThemeColor('--text-primary', '#f0f6fc'), fontFamily: 'var(--font-mono)', fontSize: 12 },
                     formatter: function(params) {
                         let html = '<b>' + params[0].axisValue + '</b>';
@@ -1534,13 +1534,13 @@ const _EnergyPage = {
                     type: 'category',
                     data: labels,
                     boundaryGap: false,
-                    axisLine: { lineStyle: { color: getThemeColor('--border-default', 'rgba(255,255,255,0.15)') } },
+                    axisLine: { lineStyle: { color: getThemeColor('--border-default', window.sfmlThemeColor?.("--text-primary", 0.15) || "rgba(245, 238, 227, 0.15)") } },
                     axisLabel: { color: getThemeColor('--text-muted', '#6e7681'), fontSize: 12, interval: 3 },
                     axisTick: { show: false },
                 },
                 yAxis: {
                     type: 'value',
-                    splitLine: { lineStyle: { color: getThemeColor('--border-default', 'rgba(255,255,255,0.06)') } },
+                    splitLine: { lineStyle: { color: getThemeColor('--border-default', window.sfmlThemeColor?.("--text-primary", 0.06) || "rgba(245, 238, 227, 0.06)") } },
                     axisLabel: { color: getThemeColor('--text-muted', '#6e7681'), fontSize: 12, formatter: '{value} ct' },
                 },
                 series: [
@@ -1586,11 +1586,11 @@ const _EnergyPage = {
 
             sourcesChart.setOption({
                 backgroundColor: 'transparent',
-                tooltip: { trigger: 'axis', backgroundColor: getThemeColor('--bg-card', 'rgba(10,14,20,0.95)'), borderColor: getThemeColor('--border-default', 'rgba(255,255,255,0.1)'), textStyle: { color: getThemeColor('--text-primary', '#f0f6fc'), fontSize: 12 } },
+                tooltip: { trigger: 'axis', confine: true, backgroundColor: getThemeColor('--bg-card', 'rgba(10,14,20,0.95)'), borderColor: getThemeColor('--border-default', window.sfmlThemeColor?.("--text-primary", 0.1) || "rgba(245, 238, 227, 0.1)"), textStyle: { color: getThemeColor('--text-primary', '#f0f6fc'), fontSize: 12 } },
                 legend: { bottom: 0, textStyle: { color: getThemeColor('--text-secondary', '#8b949e'), fontSize: 12 } },
                 grid: { left: 50, right: 20, top: 10, bottom: 45 },
-                xAxis: { type: 'category', data: times, axisLabel: { color: getThemeColor('--text-muted', '#6e7681'), fontSize: 12, interval: Math.floor(times.length / 12) }, axisLine: { lineStyle: { color: getThemeColor('--border-default', 'rgba(255,255,255,0.1)') } } },
-                yAxis: { type: 'value', name: 'W', nameTextStyle: { color: getThemeColor('--text-secondary', '#6e7681') }, splitLine: { lineStyle: { color: getThemeColor('--border-default', 'rgba(255,255,255,0.05)') } }, axisLabel: { color: getThemeColor('--text-muted', '#6e7681') } },
+                xAxis: { type: 'category', data: times, axisLabel: { color: getThemeColor('--text-muted', '#6e7681'), fontSize: 12, hideOverlap: true }, axisLine: { lineStyle: { color: getThemeColor('--border-default', window.sfmlThemeColor?.("--text-primary", 0.1) || "rgba(245, 238, 227, 0.1)") } } },
+                yAxis: { type: 'value', name: 'W', nameTextStyle: { color: getThemeColor('--text-secondary', '#6e7681') }, splitLine: { lineStyle: { color: getThemeColor('--border-default', window.sfmlThemeColor?.("--text-primary", 0.05) || "rgba(245, 238, 227, 0.05)") } }, axisLabel: { color: getThemeColor('--text-muted', '#6e7681') } },
                 series: [
                     { name: t('flow.stat.solarToHouse'), type: 'line', stack: 'pos', areaStyle: { color: (window.sfmlThemeColor?.("--solar", 0.3) || 'rgba(251,191,36,0.3)') }, lineStyle: { color: (window.sfmlThemeColor?.("--solar") || "#fbbf24"), width: 1.5 }, itemStyle: { color: (window.sfmlThemeColor?.("--solar") || "#fbbf24") }, symbol: 'none', smooth: true, data: data.map(d => d.solar_to_house ?? 0) },
                     { name: t('flow.stat.batteryToHouse'), type: 'line', stack: 'pos', areaStyle: { color: (window.sfmlThemeColor?.("--success", 0.2) || 'rgba(34,197,94,0.2)') }, lineStyle: { color: (window.sfmlThemeColor?.("--success") || "#22c55e"), width: 1.5 }, itemStyle: { color: (window.sfmlThemeColor?.("--success") || "#22c55e") }, symbol: 'none', smooth: true, data: data.map(d => d.battery_to_house ?? 0) },
@@ -1728,11 +1728,11 @@ const _EnergyPage = {
             amortizationChart.setOption({
                 backgroundColor: 'transparent',
                 tooltip: {
-                    trigger: 'axis',
+                    trigger: 'axis', confine: true,
                     enterable: true,
                     confine: true,
                     backgroundColor: getThemeColor('--bg-card', 'rgba(10,14,20,0.95)'),
-                    borderColor: getThemeColor('--border-default', 'rgba(255,255,255,0.1)'),
+                    borderColor: getThemeColor('--border-default', window.sfmlThemeColor?.("--text-primary", 0.1) || "rgba(245, 238, 227, 0.1)"),
                     textStyle: { color: getThemeColor('--text-primary', '#f0f6fc'), fontSize: 12 },
                     formatter: function(params) {
                         let html = '<b>' + params[0].axisValue + '</b>';
@@ -1767,12 +1767,12 @@ const _EnergyPage = {
                     data: labels,
                     boundaryGap: false,
                     axisLabel: { color: getThemeColor('--text-muted', '#6e7681'), fontSize: 12, interval: Math.max(0, Math.floor(labels.length / 8)) },
-                    axisLine: { lineStyle: { color: getThemeColor('--border-default', 'rgba(255,255,255,0.15)') } },
+                    axisLine: { lineStyle: { color: getThemeColor('--border-default', window.sfmlThemeColor?.("--text-primary", 0.15) || "rgba(245, 238, 227, 0.15)") } },
                     axisTick: { show: false },
                 },
                 yAxis: {
                     type: 'value',
-                    splitLine: { lineStyle: { color: getThemeColor('--border-default', 'rgba(255,255,255,0.06)') } },
+                    splitLine: { lineStyle: { color: getThemeColor('--border-default', window.sfmlThemeColor?.("--text-primary", 0.06) || "rgba(245, 238, 227, 0.06)") } },
                     axisLabel: { color: getThemeColor('--text-muted', '#6e7681'), fontSize: 12, formatter: value => formatEuro(value) + ' €' },
                 },
                 series: [
@@ -1785,7 +1785,7 @@ const _EnergyPage = {
                         lineStyle: { color: (window.sfmlThemeColor?.("--success") || "#22c55e"), width: 2.5 },
                         itemStyle: { color: (window.sfmlThemeColor?.("--success") || "#22c55e") },
                         areaStyle: { color: (window.sfmlThemeColor?.("--success", 0.12) || 'rgba(34,197,94,0.12)') },
-                        markLine: { silent: true, symbol: 'none', lineStyle: { color: 'rgba(255,255,255,0.25)', type: 'dashed' }, data: [{ yAxis: 0 }] },
+                        markLine: { silent: true, symbol: 'none', lineStyle: { color: window.sfmlThemeColor?.("--text-primary", 0.25) || "rgba(245, 238, 227, 0.25)", type: 'dashed' }, data: [{ yAxis: 0 }] },
                         data: historyValues,
                     },
                     {
@@ -2456,7 +2456,7 @@ const _EnergyPage = {
         }
         .amortization-scenario {
             align-items: center;
-            background: rgba(255,255,255,0.035);
+            background: color-mix(in srgb, var(--text-primary) 3.5%, transparent);
             border: 1px solid var(--border-default);
             border-radius: var(--radius-sm);
             display: flex;
@@ -2528,9 +2528,9 @@ const _EnergyPage = {
             align-items: center;
             min-height: 22px;
             padding: 2px 8px;
-            border: 1px solid rgba(255, 255, 255, 0.08);
+            border: 1px solid color-mix(in srgb, var(--text-primary) 8%, transparent);
             border-radius: var(--radius-sm);
-            background: rgba(255, 255, 255, 0.03);
+            background: color-mix(in srgb, var(--text-primary) 3%, transparent);
             color: var(--text-muted);
             font-size: 0.75rem;
         }

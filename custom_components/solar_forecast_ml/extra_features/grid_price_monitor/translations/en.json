@@ -157,6 +157,36 @@
           "feed_in_tariff_ct": "Feed-in remuneration in ct/kWh",
           "base_fee_eur_month": "Monthly standing charge in EUR"
         }
+      },
+      "tariff_sensor": {
+        "title": "Own price sensor",
+        "description": "Select a numeric Home Assistant sensor with your current electricity price. GPM uses its value as the live price only; forecasts, day ranking and hourly history need a price series and stay empty.",
+        "data": {
+          "sensor_entity": "Price sensor",
+          "sensor_unit": "Unit of the sensor",
+          "sensor_price_type": "Price type"
+        },
+        "data_description": {
+          "sensor_entity": "Numeric sensor with the current price, e.g. the Tibber electricity price sensor",
+          "sensor_unit": "EUR/kWh or ct/kWh; must match the sensor's unit when it reports one",
+          "sensor_price_type": "Net energy price: VAT and fees are added in the next step. Final working price: the value already includes fees and VAT (e.g. Tibber)."
+        }
+      },
+      "sensor_pricing": {
+        "title": "Fees for the net sensor price",
+        "description": "Total price = sensor price × (1 + VAT) + grid fee + taxes and fees + provider markup. The monthly base fee is set in the next step.",
+        "data": {
+          "vat_rate": "VAT rate",
+          "grid_fee": "Grid fee",
+          "taxes_fees": "Taxes and fees",
+          "provider_markup": "Provider markup"
+        },
+        "data_description": {
+          "vat_rate": "VAT rate in percent applied to the sensor price",
+          "grid_fee": "Network charges from your grid operator (ct/kWh, gross)",
+          "taxes_fees": "Electricity tax and levies (ct/kWh, gross)",
+          "provider_markup": "Your provider's margin (ct/kWh, gross)"
+        }
       }
     },
     "error": {
@@ -196,7 +226,13 @@
       "correction_low_coverage": "Coverage is {coverage}%. Enable force to apply below 50%.",
       "correction_verify_failed": "Corrected prices missed the billed target by {deviation} ct/kWh.",
       "correction_not_found": "This correction was not found.",
-      "correction_not_applied": "Only applied corrections can be reverted."
+      "correction_not_applied": "Only applied corrections can be reverted.",
+      "sensor_entity_invalid": "Select a sensor entity, a unit, and a price type.",
+      "sensor_not_found": "The selected sensor does not exist.",
+      "sensor_unit_unsupported": "The sensor reports a unit that is not a EUR price per kWh (e.g. another currency, EUR/MWh or W).",
+      "sensor_unit_mismatch": "The selected unit does not match the unit the sensor reports.",
+      "sensor_not_numeric": "The sensor state is not a number.",
+      "vat_not_integer": "Enter a whole VAT percentage from 0 to 30."
     },
     "abort": {
       "already_configured": "Solar Forecast GPM is already configured",
@@ -459,6 +495,36 @@
           "correction_id": "Only applied corrections can be reverted",
           "confirm_revert": "Restores total_price from total_price_raw and clears the correction id"
         }
+      },
+      "tariff_sensor": {
+        "title": "Own price sensor",
+        "description": "Select a numeric Home Assistant sensor with your current electricity price. GPM uses its value as the live price only; forecasts, day ranking and hourly history need a price series and stay empty.",
+        "data": {
+          "sensor_entity": "Price sensor",
+          "sensor_unit": "Unit of the sensor",
+          "sensor_price_type": "Price type"
+        },
+        "data_description": {
+          "sensor_entity": "Numeric sensor with the current price, e.g. the Tibber electricity price sensor",
+          "sensor_unit": "EUR/kWh or ct/kWh; must match the sensor's unit when it reports one",
+          "sensor_price_type": "Net energy price: VAT and fees are added in the next step. Final working price: the value already includes fees and VAT (e.g. Tibber)."
+        }
+      },
+      "sensor_pricing": {
+        "title": "Fees for the net sensor price",
+        "description": "Total price = sensor price × (1 + VAT) + grid fee + taxes and fees + provider markup. The monthly base fee is set in the next step.",
+        "data": {
+          "vat_rate": "VAT rate",
+          "grid_fee": "Grid fee",
+          "taxes_fees": "Taxes and fees",
+          "provider_markup": "Provider markup"
+        },
+        "data_description": {
+          "vat_rate": "VAT rate in percent applied to the sensor price",
+          "grid_fee": "Network charges from your grid operator (ct/kWh, gross)",
+          "taxes_fees": "Electricity tax and levies (ct/kWh, gross)",
+          "provider_markup": "Your provider's margin (ct/kWh, gross)"
+        }
       }
     },
     "error": {
@@ -503,7 +569,13 @@
       "fee_history_invalid_number": "Enter a number that is zero or greater, or leave the field empty.",
       "fee_history_demo": "Demo mode does not save fees.",
       "fee_history_not_ready": "Fee history is not ready yet.",
-      "fee_history_failed": "The fee entry could not be saved."
+      "fee_history_failed": "The fee entry could not be saved.",
+      "sensor_entity_invalid": "Select a sensor entity, a unit, and a price type.",
+      "sensor_not_found": "The selected sensor does not exist.",
+      "sensor_unit_unsupported": "The sensor reports a unit that is not a EUR price per kWh (e.g. another currency, EUR/MWh or W).",
+      "sensor_unit_mismatch": "The selected unit does not match the unit the sensor reports.",
+      "sensor_not_numeric": "The sensor state is not a number.",
+      "vat_not_integer": "Enter a whole VAT percentage from 0 to 30."
     },
     "abort": {
       "license_required": "This function requires a license.",
@@ -604,7 +676,8 @@
         "fixed": "Fixed price",
         "time_of_use": "Time of use (HT/NT)",
         "time_windows": "Time windows",
-        "csv_community": "Community CSV + base tariff"
+        "csv_community": "Community CSV + base tariff",
+        "sensor": "Own price sensor"
       }
     },
     "csv_base_mode": {
@@ -650,6 +723,18 @@
       "options": {
         "consumption": "Consumption",
         "uniform": "Uniform"
+      }
+    },
+    "sensor_unit": {
+      "options": {
+        "eur_kwh": "EUR/kWh",
+        "ct_kwh": "ct/kWh"
+      }
+    },
+    "sensor_price_type": {
+      "options": {
+        "net": "Net energy price (fees and VAT are added)",
+        "total": "Final working price incl. fees and VAT"
       }
     }
   },

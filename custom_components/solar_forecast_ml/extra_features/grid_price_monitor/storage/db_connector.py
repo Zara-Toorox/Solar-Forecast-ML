@@ -228,6 +228,47 @@ class GPMDatabaseConnector:
             self._release_transaction()
             return
 
+    async def run_isolated(self, work, *, after_commit=None):
+        """Run ``work(db)`` as one write transaction on a private connection.
+
+        The shared connection is used by several writers that commit on their
+        own; any of them could commit a transaction opened there halfway. A
+        private connection to the same file takes the SQLite write lock with
+        ``BEGIN IMMEDIATE``, so its statements become visible together or, after
+        any failure, not at all.
+
+        The commit is awaited to its end even when the caller is cancelled
+        meanwhile: a committed result still reaches ``after_commit`` before the
+        cancellation is passed on, so its follow-up (e.g. a revision signal) is
+        never lost.
+        """
+        db = await aiosqlite.connect(self.db_path, timeout=60.0, isolation_level=None)
+        try:
+            db.row_factory = aiosqlite.Row
+            await db.execute("PRAGMA foreign_keys = ON")
+            await db.execute("PRAGMA busy_timeout = 30000")
+            await db.execute("BEGIN IMMEDIATE")
+            try:
+                result = await work(db)
+            except BaseException:
+                _task, cancelled = await _await_to_end(self._rollback_quietly(db))
+                if cancelled:
+                    raise asyncio.CancelledError
+                raise
+            commit, cancelled = await _await_to_end(db.execute("COMMIT"))
+            if commit.exception() is not None:
+                await _await_to_end(self._rollback_quietly(db))
+                raise commit.exception()
+            if after_commit is not None:
+                after_commit(result)
+            if cancelled:
+                raise asyncio.CancelledError
+            return result
+        finally:
+            _closed, close_cancelled = await _await_to_end(db.close())
+            if close_cancelled:
+                raise asyncio.CancelledError
+
     async def commit(self) -> None:
         """Commit current transaction; a failed commit is rolled back @zara"""
         if self._db is None:

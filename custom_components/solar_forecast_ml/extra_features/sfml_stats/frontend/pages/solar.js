@@ -724,7 +724,7 @@ const _SolarPage = {
                     renderMode: 'richText',
                     confine: true,
                     backgroundColor: getThemeColor('--bg-app', 'rgba(10,14,20,0.95)'),
-                    borderColor: getThemeColor('--border-default', 'rgba(255,255,255,0.1)'),
+                    borderColor: getThemeColor('--border-default', window.sfmlThemeColor?.("--text-primary", 0.1) || "rgba(245, 238, 227, 0.1)"),
                     textStyle: { color: getThemeColor('--text-primary', '#f0f6fc') },
                     formatter: (p) => {
                         const d = metaMap[`${p.data[0]}-${p.data[1]}`] || {};
@@ -1176,9 +1176,9 @@ const _SolarPage = {
                 backgroundColor: 'transparent',
                 grid: { left: 30, right: 10, top: 5, bottom: 20 },
                 tooltip: {
-                    trigger: 'axis',
+                    trigger: 'axis', confine: true,
                     backgroundColor: getThemeColor('--bg-app', 'rgba(10,14,20,0.95)'),
-                    borderColor: getThemeColor('--border-default', 'rgba(255,255,255,0.1)'),
+                    borderColor: getThemeColor('--border-default', window.sfmlThemeColor?.("--text-primary", 0.1) || "rgba(245, 238, 227, 0.1)"),
                     textStyle: { color: getThemeColor('--text-primary', '#f0f6fc'), fontSize: 12 },
                     formatter: function(p) {
                         return p[0].axisValue + '<br/>' + t('solar.movement.timelineShadow') + ': <b>' + p[0].value + '%</b>';
@@ -1188,7 +1188,7 @@ const _SolarPage = {
                     type: 'category',
                     data: smHourRange.map(h => h + ':00'),
                     axisLabel: { color: getThemeColor('--text-secondary', '#6e7681'), fontSize: 12 },
-                    axisLine: { lineStyle: { color: getThemeColor('--border-default', 'rgba(255,255,255,0.1)') } },
+                    axisLine: { lineStyle: { color: getThemeColor('--border-default', window.sfmlThemeColor?.("--text-primary", 0.1) || "rgba(245, 238, 227, 0.1)") } },
                 },
                 yAxis: { type: 'value', max: 100, show: false },
                 series: [{
@@ -1472,6 +1472,7 @@ const _SolarPage = {
             const yearColors = { '2025': (window.sfmlThemeColor?.("--grid") || "#6366f1"), '2026': (window.sfmlThemeColor?.("--solar") || "#fbbf24"), '2027': (window.sfmlThemeColor?.("--success") || "#22c55e") };
 
             const series = yearKeys.map(year => {
+                const color = yearColors[year] || '#8b949e';
                 const data = [];
                 for (let m = 1; m <= 12; m++) {
                     const entry = years[year]?.[m];
@@ -1479,7 +1480,7 @@ const _SolarPage = {
                         data.push({
                             value: entry.kwh,
                             itemStyle: {
-                                color: yearColors[year] || '#8b949e',
+                                color: color,
                                 opacity: entry.measured ? 1.0 : 0.3,
                                 borderRadius: [3, 3, 0, 0],
                             },
@@ -1491,6 +1492,7 @@ const _SolarPage = {
                 return {
                     name: year,
                     type: 'bar',
+                    itemStyle: { color: color },
                     data: data,
                     barMaxWidth: 32,
                     barGap: '20%',
@@ -1500,9 +1502,9 @@ const _SolarPage = {
             monthlyChart.setOption({
                 backgroundColor: 'transparent',
                 tooltip: {
-                    trigger: 'axis',
+                    trigger: 'axis', confine: true,
                     backgroundColor: getThemeColor('--bg-app', 'rgba(10, 14, 20, 0.95)'),
-                    borderColor: getThemeColor('--border-default', 'rgba(255,255,255,0.1)'),
+                    borderColor: getThemeColor('--border-default', window.sfmlThemeColor?.("--text-primary", 0.1) || "rgba(245, 238, 227, 0.1)"),
                     textStyle: { color: getThemeColor('--text-primary', '#f0f6fc'), fontSize: 12, fontFamily: 'var(--font-mono)' },
                     formatter: function(params) {
                         let s = '<b>' + params[0].axisValue + '</b><br/>';
@@ -1525,14 +1527,14 @@ const _SolarPage = {
                 xAxis: {
                     type: 'category',
                     data: MONTH_NAMES,
-                    axisLine: { lineStyle: { color: getThemeColor('--border-default', 'rgba(255,255,255,0.1)') } },
+                    axisLine: { lineStyle: { color: getThemeColor('--border-default', window.sfmlThemeColor?.("--text-primary", 0.1) || "rgba(245, 238, 227, 0.1)") } },
                     axisLabel: { color: getThemeColor('--text-secondary', '#8b949e'), fontSize: 12 },
                 },
                 yAxis: {
                     type: 'value',
                     name: 'kWh',
                     nameTextStyle: { color: getThemeColor('--text-secondary', '#6e7681'), fontSize: 12 },
-                    splitLine: { lineStyle: { color: getThemeColor('--border-default', 'rgba(255,255,255,0.05)') } },
+                    splitLine: { lineStyle: { color: getThemeColor('--border-default', window.sfmlThemeColor?.("--text-primary", 0.05) || "rgba(245, 238, 227, 0.05)") } },
                     axisLabel: { color: getThemeColor('--text-secondary', '#8b949e'), fontSize: 12 },
                 },
                 series: series,
@@ -1581,7 +1583,7 @@ const _SolarPage = {
                 backgroundColor: 'transparent',
                 tooltip: {
                     backgroundColor: getThemeColor('--bg-app', 'rgba(10,14,20,0.95)'),
-                    borderColor: getThemeColor('--border-default', 'rgba(255,255,255,0.1)'),
+                    borderColor: getThemeColor('--border-default', window.sfmlThemeColor?.("--text-primary", 0.1) || "rgba(245, 238, 227, 0.1)"),
                     textStyle: { color: getThemeColor('--text-primary', '#f0f6fc'), fontSize: 12, fontFamily: 'var(--font-mono)' },
                     formatter: p => {
                         const date = dateLabels[p.data[0]] || '';
@@ -1594,14 +1596,14 @@ const _SolarPage = {
                 xAxis: {
                     type: 'category',
                     data: dateLabels,
-                    axisLine: { lineStyle: { color: getThemeColor('--border-default', 'rgba(255,255,255,0.1)') } },
+                    axisLine: { lineStyle: { color: getThemeColor('--border-default', window.sfmlThemeColor?.("--text-primary", 0.1) || "rgba(245, 238, 227, 0.1)") } },
                     axisLabel: { color: getThemeColor('--text-secondary', '#8b949e'), fontSize: 12 },
                     splitArea: { show: false },
                 },
                 yAxis: {
                     type: 'category',
                     data: hours,
-                    axisLine: { lineStyle: { color: getThemeColor('--border-default', 'rgba(255,255,255,0.1)') } },
+                    axisLine: { lineStyle: { color: getThemeColor('--border-default', window.sfmlThemeColor?.("--text-primary", 0.1) || "rgba(245, 238, 227, 0.1)") } },
                     axisLabel: { color: getThemeColor('--text-secondary', '#8b949e'), fontSize: 12 },
                     splitArea: { show: false },
                 },
@@ -1650,7 +1652,7 @@ const _SolarPage = {
                         type: 'pie', radius: ['40%', '72%'],
                         data: pieData,
                         label: { show: true, color: getThemeColor('--text-secondary', '#8b949e'), fontSize: 12, formatter: '{b}\n{d}%' },
-                        labelLine: { lineStyle: { color: getThemeColor('--border-default', 'rgba(255,255,255,0.15)') } },
+                        labelLine: { lineStyle: { color: getThemeColor('--border-default', window.sfmlThemeColor?.("--text-primary", 0.15) || "rgba(245, 238, 227, 0.15)") } },
                         emphasis: { itemStyle: { shadowBlur: 10, shadowColor: 'rgba(0,0,0,0.3)' } },
                     }],
                     animationDuration: 1000,
@@ -1665,10 +1667,10 @@ const _SolarPage = {
                 const losses = sh.daily_loss.map(d => d.loss_kwh || 0);
                 lossChart.setOption({
                     backgroundColor: 'transparent',
-                    tooltip: { trigger: 'axis', backgroundColor: getThemeColor('--bg-app', 'rgba(10,14,20,0.95)'), textStyle: { color: getThemeColor('--text-primary', '#f0f6fc'), fontSize: 12 }, formatter: p => p[0].axisValue + '<br/>' + t('solar.shadow.referenceGap') + ': <b>' + window.SFMLI18n.formatNumber(p[0].value, 2) + ' kWh</b>' },
+                    tooltip: { trigger: 'axis', confine: true, backgroundColor: getThemeColor('--bg-app', 'rgba(10,14,20,0.95)'), textStyle: { color: getThemeColor('--text-primary', '#f0f6fc'), fontSize: 12 }, formatter: p => p[0].axisValue + '<br/>' + t('solar.shadow.referenceGap') + ': <b>' + window.SFMLI18n.formatNumber(p[0].value, 2) + ' kWh</b>' },
                     grid: { left: 45, right: 15, top: 10, bottom: 40 },
-                    xAxis: { type: 'category', data: dates, axisLabel: { color: getThemeColor('--text-secondary', '#6e7681'), fontSize: 12, rotate: 45 }, axisLine: { lineStyle: { color: getThemeColor('--border-default', 'rgba(255,255,255,0.1)') } } },
-                    yAxis: { type: 'value', name: 'kWh', nameTextStyle: { color: getThemeColor('--text-secondary', '#6e7681'), fontSize: 12 }, splitLine: { lineStyle: { color: getThemeColor('--border-default', 'rgba(255,255,255,0.05)') } }, axisLabel: { color: getThemeColor('--text-secondary', '#6e7681'), fontSize: 12 } },
+                    xAxis: { type: 'category', data: dates, axisLabel: { color: getThemeColor('--text-secondary', '#6e7681'), fontSize: 12, rotate: 45 }, axisLine: { lineStyle: { color: getThemeColor('--border-default', window.sfmlThemeColor?.("--text-primary", 0.1) || "rgba(245, 238, 227, 0.1)") } } },
+                    yAxis: { type: 'value', name: 'kWh', nameTextStyle: { color: getThemeColor('--text-secondary', '#6e7681'), fontSize: 12 }, splitLine: { lineStyle: { color: getThemeColor('--border-default', window.sfmlThemeColor?.("--text-primary", 0.05) || "rgba(245, 238, 227, 0.05)") } }, axisLabel: { color: getThemeColor('--text-secondary', '#6e7681'), fontSize: 12 } },
                     series: [{ type: 'bar', data: losses, itemStyle: { color: { type: 'linear', x: 0, y: 0, x2: 0, y2: 1, colorStops: [{ offset: 0, color: (window.sfmlThemeColor?.("--danger") || "#ef4444") }, { offset: 1, color: (window.sfmlThemeColor?.("--danger") || "#991b1b") }] }, borderRadius: [3,3,0,0] }, barMaxWidth: 16 }],
                     animationDuration: 800,
                 }, true);
@@ -1755,9 +1757,9 @@ const _SolarPage = {
             comparisonChart.setOption({
                 backgroundColor: 'transparent',
                 tooltip: {
-                    trigger: 'axis',
+                    trigger: 'axis', confine: true,
                     backgroundColor: getThemeColor('--bg-app', 'rgba(10,14,20,0.95)'),
-                    borderColor: getThemeColor('--border-default', 'rgba(255,255,255,0.1)'),
+                    borderColor: getThemeColor('--border-default', window.sfmlThemeColor?.("--text-primary", 0.1) || "rgba(245, 238, 227, 0.1)"),
                     textStyle: { color: getThemeColor('--text-primary', '#f0f6fc'), fontSize: 12, fontFamily: 'var(--font-mono)' },
                     formatter: function(params) {
                         let s = '<b>' + params[0].axisValue + '</b><br/>';
@@ -1791,14 +1793,14 @@ const _SolarPage = {
                 xAxis: {
                     type: 'category',
                     data: dates,
-                    axisLine: { lineStyle: { color: getThemeColor('--border-default', 'rgba(255,255,255,0.1)') } },
+                    axisLine: { lineStyle: { color: getThemeColor('--border-default', window.sfmlThemeColor?.("--text-primary", 0.1) || "rgba(245, 238, 227, 0.1)") } },
                     axisLabel: { color: getThemeColor('--text-secondary', '#8b949e'), fontSize: 12 }
                 },
                 yAxis: {
                     type: 'value',
                     name: 'kWh',
                     nameTextStyle: { color: getThemeColor('--text-secondary', '#6e7681'), fontSize: 12 },
-                    splitLine: { lineStyle: { color: getThemeColor('--border-default', 'rgba(255,255,255,0.05)') } },
+                    splitLine: { lineStyle: { color: getThemeColor('--border-default', window.sfmlThemeColor?.("--text-primary", 0.05) || "rgba(245, 238, 227, 0.05)") } },
                     axisLabel: { color: getThemeColor('--text-secondary', '#8b949e'), fontSize: 12 }
                 },
                 series: series,
@@ -1980,13 +1982,13 @@ const _SolarPage = {
         }
 
         .zebra-odd td {
-            background: rgba(255, 255, 255, 0.02);
+            background: color-mix(in srgb, var(--text-primary) 2%, transparent);
         }
 
         .shadow-insights {
             margin-top: var(--space-md);
             padding-top: var(--space-md);
-            border-top: 1px solid rgba(255,255,255,0.06);
+            border-top: 1px solid color-mix(in srgb, var(--text-primary) 6%, transparent);
         }
         .shadow-insights-title {
             font-size: 0.85rem;
@@ -2006,7 +2008,7 @@ const _SolarPage = {
             align-items: center;
             padding: 6px 10px;
             border-radius: 6px;
-            background: rgba(255,255,255,0.03);
+            background: color-mix(in srgb, var(--text-primary) 3%, transparent);
             font-size: 0.85rem;
         }
         .shadow-insight-item.insight-high {
@@ -2138,8 +2140,8 @@ const _SolarPage = {
             gap: 6px;
             padding: 6px 10px;
             border-radius: 999px;
-            border: 1px solid rgba(255,255,255,0.08);
-            background: rgba(255,255,255,0.05);
+            border: 1px solid color-mix(in srgb, var(--text-primary) 8%, transparent);
+            background: color-mix(in srgb, var(--text-primary) 5%, transparent);
             color: var(--text-secondary);
             font-size: 0.75rem;
             font-weight: 700;
@@ -2155,7 +2157,7 @@ const _SolarPage = {
             left: 0;
             right: 0;
             top: 20px;
-            border-bottom: 1px dashed rgba(255,255,255,0.12);
+            border-bottom: 1px dashed color-mix(in srgb, var(--text-primary) 12%, transparent);
         }
         .sm-sun-glow {
             position: absolute;
@@ -2193,7 +2195,7 @@ const _SolarPage = {
             flex-direction: column;
             justify-content: flex-start;
             gap: var(--space-sm);
-            background: rgba(255,255,255,0.02);
+            background: color-mix(in srgb, var(--text-primary) 2%, transparent);
         }
         .sm-panel-top {
             display: flex;
@@ -2282,7 +2284,7 @@ const _SolarPage = {
             position: relative;
             height: 8px;
             width: 100%;
-            background: rgba(255,255,255,0.08);
+            background: color-mix(in srgb, var(--text-primary) 8%, transparent);
             border-radius: 999px;
             overflow: hidden;
             z-index: 1;
@@ -2329,7 +2331,7 @@ const _SolarPage = {
             gap: var(--space-md);
         }
         .sm-play-btn {
-            background: rgba(255,255,255,0.08);
+            background: color-mix(in srgb, var(--text-primary) 8%, transparent);
             border: 1px solid var(--border-default);
             border-radius: 50%;
             width: 36px;
@@ -2341,7 +2343,7 @@ const _SolarPage = {
             flex-shrink: 0;
         }
         .sm-play-btn:hover {
-            background: rgba(255,255,255,0.15);
+            background: color-mix(in srgb, var(--text-primary) 15%, transparent);
             transform: scale(1.1);
         }
         .sm-slider {
@@ -2350,7 +2352,7 @@ const _SolarPage = {
             appearance: none;
             height: 6px;
             border-radius: 3px;
-            background: rgba(255,255,255,0.1);
+            background: color-mix(in srgb, var(--text-primary) 10%, transparent);
             outline: none;
         }
         .sm-slider::-webkit-slider-thumb {
@@ -2388,7 +2390,7 @@ const _SolarPage = {
             flex-wrap: wrap;
         }
         .sm-mode-btn {
-            background: rgba(255,255,255,0.05);
+            background: color-mix(in srgb, var(--text-primary) 5%, transparent);
             border: 1px solid var(--border-default);
             border-radius: 6px;
             padding: 4px 12px;
@@ -2422,7 +2424,7 @@ const _SolarPage = {
         [data-theme="light"] .sm-panel-container {
             background:
                 radial-gradient(circle at top, color-mix(in srgb, var(--grid, rgb(2, 132, 199)) 5%, transparent), transparent 40%),
-                linear-gradient(180deg, rgba(255, 255, 255, 0.65), rgba(241, 245, 249, 0.5));
+                linear-gradient(180deg, color-mix(in srgb, var(--bg-card) 65%, transparent), rgba(241, 245, 249, 0.5));
             border-color: rgba(15, 23, 42, 0.08);
         }
         [data-theme="light"] .sm-badge {
@@ -2449,7 +2451,7 @@ const _SolarPage = {
             background: rgba(15, 23, 42, 0.06);
         }
         [data-theme="light"] .sm-panel-shadow-overlay {
-            background: linear-gradient(135deg, rgba(255,255,255,0.92), rgba(241,245,249,0.72));
+            background: linear-gradient(135deg, color-mix(in srgb, var(--bg-card) 92%, transparent), rgba(241,245,249,0.72));
         }
         [data-theme="light"] .sm-panel-status.severity-heavy,
         [data-theme="light"] .sm-badge.severity-heavy {
@@ -2542,9 +2544,9 @@ const _SolarPage = {
             align-items: center;
             min-height: 22px;
             padding: 2px 8px;
-            border: 1px solid rgba(255, 255, 255, 0.08);
+            border: 1px solid color-mix(in srgb, var(--text-primary) 8%, transparent);
             border-radius: var(--radius-sm);
-            background: rgba(255, 255, 255, 0.03);
+            background: color-mix(in srgb, var(--text-primary) 3%, transparent);
             color: var(--text-muted);
             font-size: 0.75rem;
         }

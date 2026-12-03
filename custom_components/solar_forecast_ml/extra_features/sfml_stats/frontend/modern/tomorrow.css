@@ -410,21 +410,6 @@
 
 .tomorrow-day-facts b { color: #f5fbff; font-size: 1rem; }
 
-.tomorrow-demo-banner {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 18px;
-    padding: 13px 17px;
-    border: 1px solid color-mix(in srgb, var(--warning) 35%, var(--border-default));
-    border-radius: 16px;
-    background: color-mix(in srgb, var(--warning) 9%, var(--bg-card));
-}
-
-.tomorrow-demo-banner > div { display: grid; gap: 2px; }
-.tomorrow-demo-banner span { color: var(--text-secondary); font-size: .75rem; }
-.tomorrow-demo-banner a { color: var(--warning); font-weight: 850; }
-
 .tomorrow-kpi-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));

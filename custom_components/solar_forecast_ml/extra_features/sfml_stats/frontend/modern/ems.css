@@ -6,14 +6,13 @@
 .ems-status-bar h2 { margin: 6px 0 6px; font-size: clamp(28px, 4vw, 38px); letter-spacing: -.04em; }
 .ems-status-bar p { margin: 0; max-width: 52rem; color: var(--text-secondary, #9db1c1); line-height: 1.45; }
 .ems-status-pills { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
-.ems-pill { display: inline-flex; align-items: center; min-height: 34px; padding: 6px 12px; border: 1px solid rgba(255,255,255,.14); border-radius: 999px; background: rgba(0,0,0,.16); font-size: 12px; font-weight: 800; letter-spacing: .04em; }
+.ems-pill { display: inline-flex; align-items: center; min-height: 34px; padding: 6px 12px; border: 1px solid color-mix(in srgb, var(--text-primary) 14%, transparent); border-radius: 999px; background: rgba(0,0,0,.16); font-size: 12px; font-weight: 800; letter-spacing: .04em; }
 .ems-pill.live { color: var(--success); border-color: color-mix(in srgb, var(--success) 35%, transparent); }
 .ems-pill.mock { color: var(--amber); border-color: color-mix(in srgb, var(--amber) 35%, transparent); }
 .ems-pill.quiet { color: var(--text-secondary, #9db1c1); }
 
 .ems-kicker, .ems-eyebrow { display: block; color: var(--success); font-size: 12px; font-weight: 850; letter-spacing: .13em; text-transform: uppercase; }
-.ems-demo, .ems-message { display: flex; gap: 12px; align-items: center; padding: 14px 17px; border: 1px solid color-mix(in srgb, var(--amber) 32%, transparent); border-radius: 15px; color: var(--text-primary, #edf6fc); background: color-mix(in srgb, var(--amber) 9%, transparent); }
-.ems-demo { flex-wrap: wrap; } .ems-demo strong { color: var(--amber); } .ems-demo span { color: var(--text-secondary, #9db1c1); }
+.ems-message { display: flex; gap: 12px; align-items: center; padding: 14px 17px; border: 1px solid color-mix(in srgb, var(--amber) 32%, transparent); border-radius: 15px; color: var(--text-primary, #edf6fc); background: color-mix(in srgb, var(--amber) 9%, transparent); }
 .ems-message.error { border-color: color-mix(in srgb, var(--danger) 40%, transparent); background: color-mix(in srgb, var(--danger) 10%, transparent); }
 .ems-message.ok { border-color: color-mix(in srgb, var(--success) 35%, transparent); background: color-mix(in srgb, var(--success) 8%, transparent); }
 .ems-loading { display: flex; gap: 12px; align-items: center; min-height: 140px; justify-content: center; color: var(--text-secondary, #9db1c1); }
