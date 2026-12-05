@@ -356,7 +356,8 @@
           "forecast_entity_1_name": "Name Prognose 1",
           "forecast_entity_2": "Vergleichs-Prognose 2",
           "forecast_entity_2_name": "Name Prognose 2",
-          "cost_tracking_enabled": "Stromkosten erfassen"
+          "cost_tracking_enabled": "Stromkosten erfassen",
+          "register_cards": "STATS-Karten als Dashboard-Ressourcen eintragen"
         },
         "data_description": {
           "billing_start_month": "Monat, in dem dein Abrechnungsjahr beginnt.",
@@ -367,7 +368,8 @@
           "forecast_entity_1_name": "Anzeigename im Vergleichsdiagramm (z.B. 'Solcast'). (Optional)",
           "forecast_entity_2": "Sensor mit täglicher Solarprognose in kWh. (Optional)",
           "forecast_entity_2_name": "Anzeigename im Vergleichsdiagramm. (Optional)",
-          "cost_tracking_enabled": "Wenn aus, zeigt STATS nur Energiemengen und berechnet keine Kosten."
+          "cost_tracking_enabled": "Wenn aus, zeigt STATS nur Energiemengen und berechnet keine Kosten.",
+          "register_cards": "Wenn aus, trägt STATS seine 9 Karten-Ressourcen nicht ein und entfernt die bereits eingetragenen. Dashboards mit einer STATS-Karte brauchen die Ressource dann von Hand."
         }
       }
     },

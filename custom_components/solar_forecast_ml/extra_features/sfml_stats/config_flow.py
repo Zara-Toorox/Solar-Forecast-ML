@@ -93,6 +93,7 @@ from .const import (
     WB_DETAIL_SENSORS,
     LEGACY_POWER_ENERGY_SENSOR_KEYS,
 )
+from . import CONF_REGISTER_CARDS
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -881,6 +882,8 @@ class SFMLStatsOptionsFlow(config_entries.OptionsFlow):
                 new_data[CONF_COST_TRACKING_ENABLED] = bool(
                     user_input[CONF_COST_TRACKING_ENABLED]
                 )
+            if CONF_REGISTER_CARDS in user_input:
+                new_data[CONF_REGISTER_CARDS] = bool(user_input[CONF_REGISTER_CARDS])
             # Billing start (convert string dropdown values back to int)
             for key in [CONF_BILLING_START_MONTH, CONF_BILLING_START_DAY]:
                 if key in user_input:
@@ -943,6 +946,10 @@ class SFMLStatsOptionsFlow(config_entries.OptionsFlow):
                 vol.Optional(
                     CONF_COST_TRACKING_ENABLED,
                     default=self._current(CONF_COST_TRACKING_ENABLED, True),
+                ): selector.BooleanSelector(),
+                vol.Optional(
+                    CONF_REGISTER_CARDS,
+                    default=self._current(CONF_REGISTER_CARDS, True),
                 ): selector.BooleanSelector(),
 
                 # --- Panel Groups ---

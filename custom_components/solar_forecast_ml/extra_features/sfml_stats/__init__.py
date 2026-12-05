@@ -115,6 +115,10 @@ LOVELACE_CARD_URLS = (
     "/api/sfml_stats/static/sfml-shadow-card.js",
     "/api/sfml_stats/static/sfml-trust-card.js",
 )
+# Options flow ("advanced"): add the cards above to the dashboard resources.
+# Default on.
+# Defined here because const.py is shipped compiled.
+CONF_REGISTER_CARDS = "register_cards"
 # Retired card resources: the v9 energy flow card from early SFML releases and the removed STATS card
 LEGACY_LOVELACE_CARD_URLS = frozenset({
     "/local/community/solar-forecast-ml/solar-forecast-ml-card.js",
@@ -572,8 +576,21 @@ class GPMProviderView:
         return getattr(provider, name)
 
 
-async def _async_register_lovelace_card(hass: HomeAssistant) -> None:
-    """Register the SFML Lovelace cards and drop retired card resources (storage mode only)."""
+def _cards_enabled(hass: HomeAssistant) -> bool:
+    """Return True if any STATS entry wants the card resources."""
+    return any(
+        entry.data.get(CONF_REGISTER_CARDS, True)
+        for entry in hass.config_entries.async_entries(DOMAIN)
+    )
+
+
+async def _async_register_lovelace_card(
+    hass: HomeAssistant, enabled: bool = True
+) -> None:
+    """Register the SFML Lovelace cards, drop retired ones (storage mode only).
+
+    With enabled=False the own card resources are removed instead of registered.
+    """
     try:
         lovelace = hass.data.get("lovelace")
         resources = (
@@ -591,12 +608,15 @@ async def _async_register_lovelace_card(hass: HomeAssistant) -> None:
             if not isinstance(item, dict):
                 continue
             base_url = str(item.get("url", "")).split("?", 1)[0]
-            if base_url in LEGACY_LOVELACE_CARD_URLS and item.get("id"):
+            remove = base_url in LEGACY_LOVELACE_CARD_URLS or (
+                not enabled and base_url in LOVELACE_CARD_URLS
+            )
+            if remove and item.get("id"):
                 await resources.async_delete_item(item["id"])
-                _LOGGER.info("Removed retired Lovelace card resource %s", base_url)
+                _LOGGER.info("Removed SFML Lovelace card resource %s", base_url)
                 continue
             registered.add(base_url)
-        for url in LOVELACE_CARD_URLS:
+        for url in LOVELACE_CARD_URLS if enabled else ():
             if url not in registered:
                 await resources.async_create_item({"res_type": "module", "url": url})
                 _LOGGER.info("Registered SFML Lovelace card resource %s", url)
@@ -1003,7 +1023,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     # --- Forward sensor platforms ---
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
-    await _async_register_lovelace_card(hass)
+    await _async_register_lovelace_card(hass, _cards_enabled(hass))
     await _async_register_api_bridge_panel(hass)
     await _async_register_corrections_panel(hass)
     await _async_register_ems_bridge_panel(hass)
@@ -1384,6 +1404,15 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     return unload_ok
 
 
+async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Remove the card resources when the last STATS entry is deleted."""
+    if not any(
+        other.entry_id != entry.entry_id
+        for other in hass.config_entries.async_entries(DOMAIN)
+    ):
+        await _async_register_lovelace_card(hass, enabled=False)
+
+
 def _make_sfml_state_listener(hass: HomeAssistant, sfml_entry: ConfigEntry):
     """Reload STATS smart charging only after SFML has finished loading."""
 
@@ -1416,6 +1445,7 @@ async def _async_update_listener(hass: HomeAssistant, entry: ConfigEntry) -> Non
     entry_data = hass.data[DOMAIN][entry.entry_id]
     new_config = {**entry.data, **entry.options}
     entry_data["config"] = new_config
+    await _async_register_lovelace_card(hass, _cards_enabled(hass))
     ems_manager = entry_data.get("ems_manager")
     if ems_manager is not None:
         await ems_manager.async_update_config(new_config)

@@ -356,7 +356,8 @@
           "forecast_entity_1_name": "Name for Forecast 1",
           "forecast_entity_2": "Forecast 2 (Entity ID)",
           "forecast_entity_2_name": "Name for Forecast 2",
-          "cost_tracking_enabled": "Track electricity costs"
+          "cost_tracking_enabled": "Track electricity costs",
+          "register_cards": "Add the STATS cards to the dashboard resources"
         },
         "data_description": {
           "billing_start_month": "Month when your billing year starts.",
@@ -367,7 +368,8 @@
           "forecast_entity_1_name": "Display name in comparison chart (e.g. 'Solcast'). (Optional)",
           "forecast_entity_2": "Sensor with daily yield forecast in kWh. (Optional)",
           "forecast_entity_2_name": "Display name in comparison chart. (Optional)",
-          "cost_tracking_enabled": "When off, STATS shows energy only and does not calculate costs."
+          "cost_tracking_enabled": "When off, STATS shows energy only and does not calculate costs.",
+          "register_cards": "When off, STATS does not add its 9 card resources and removes the ones it added before. Dashboards that use a STATS card then need the resource added by hand."
         }
       }
     },
