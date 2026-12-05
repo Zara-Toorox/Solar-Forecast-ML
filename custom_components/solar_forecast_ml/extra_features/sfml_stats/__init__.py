@@ -576,22 +576,38 @@ class GPMProviderView:
         return getattr(provider, name)
 
 
-def _cards_enabled(hass: HomeAssistant, exclude_entry_id: str | None = None) -> bool:
-    """Return True if any active STATS entry wants the card resources."""
+_CARD_RESOURCES_LOCK = asyncio.Lock()
+
+
+def _cards_enabled(hass: HomeAssistant, exclude_entry_id: str | None) -> bool:
+    """Return True if any enabled STATS entry wants the card resources."""
     return any(
         entry.data.get(CONF_REGISTER_CARDS, True)
-        for entry in hass.config_entries.async_entries(DOMAIN)
-        if entry.entry_id != exclude_entry_id and not entry.disabled_by
+        for entry in hass.config_entries.async_entries(
+            DOMAIN, include_ignore=False, include_disabled=False
+        )
+        if entry.entry_id != exclude_entry_id
     )
 
 
 async def _async_register_lovelace_card(
-    hass: HomeAssistant, *, enabled: bool
+    hass: HomeAssistant, exclude_entry_id: str | None = None
 ) -> None:
-    """Register the SFML Lovelace cards, drop retired ones (storage mode only).
+    """Add or remove the SFML card resources, drop retired ones (storage mode only).
 
-    With enabled=False the own card resources are removed instead of registered.
+    The cards are registered while any enabled entry has register_cards on
+    (default), otherwise the own card resources are removed. The decision is
+    made inside the lock so overlapping calls cannot apply a stale state.
     """
+    async with _CARD_RESOURCES_LOCK:
+        await _async_sync_card_resources(hass, exclude_entry_id)
+
+
+async def _async_sync_card_resources(
+    hass: HomeAssistant, exclude_entry_id: str | None
+) -> None:
+    """Bring the card resources in line with the register_cards option."""
+    enabled = _cards_enabled(hass, exclude_entry_id)
     try:
         lovelace = hass.data.get("lovelace")
         resources = (
@@ -1024,7 +1040,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     # --- Forward sensor platforms ---
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
-    await _async_register_lovelace_card(hass, enabled=_cards_enabled(hass))
+    await _async_register_lovelace_card(hass)
     await _async_register_api_bridge_panel(hass)
     await _async_register_corrections_panel(hass)
     await _async_register_ems_bridge_panel(hass)
@@ -1402,14 +1418,15 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         frontend.async_remove_panel(hass, API_BRIDGE_PANEL_PATH, warn_if_unknown=False)
         frontend.async_remove_panel(hass, EMS_BRIDGE_PANEL_PATH, warn_if_unknown=False)
         frontend.async_remove_panel(hass, HEATING_BRIDGE_PANEL_PATH, warn_if_unknown=False)
+    if entry.disabled_by:
+        # Disabling unloads without setup or update: apply the option here.
+        await _async_register_lovelace_card(hass, exclude_entry_id=entry.entry_id)
     return unload_ok
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Remove the card resources if no remaining STATS entry wants them."""
-    await _async_register_lovelace_card(
-        hass, enabled=_cards_enabled(hass, exclude_entry_id=entry.entry_id)
-    )
+    await _async_register_lovelace_card(hass, exclude_entry_id=entry.entry_id)
 
 
 def _make_sfml_state_listener(hass: HomeAssistant, sfml_entry: ConfigEntry):
@@ -1444,7 +1461,7 @@ async def _async_update_listener(hass: HomeAssistant, entry: ConfigEntry) -> Non
     entry_data = hass.data[DOMAIN][entry.entry_id]
     new_config = {**entry.data, **entry.options}
     entry_data["config"] = new_config
-    await _async_register_lovelace_card(hass, enabled=_cards_enabled(hass))
+    await _async_register_lovelace_card(hass)
     ems_manager = entry_data.get("ems_manager")
     if ems_manager is not None:
         await ems_manager.async_update_config(new_config)
