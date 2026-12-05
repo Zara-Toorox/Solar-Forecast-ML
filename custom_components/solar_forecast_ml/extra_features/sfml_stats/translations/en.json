@@ -369,7 +369,7 @@
           "forecast_entity_2": "Sensor with daily yield forecast in kWh. (Optional)",
           "forecast_entity_2_name": "Display name in comparison chart. (Optional)",
           "cost_tracking_enabled": "When off, STATS shows energy only and does not calculate costs.",
-          "register_cards": "When off, STATS does not add its 9 card resources and removes the ones it added before. Dashboards that use a STATS card then need the resource added by hand."
+          "register_cards": "When off, STATS does not add its 9 card resources and removes UI-managed resources with these URLs. Keep it on if a dashboard uses a STATS card."
         }
       }
     },

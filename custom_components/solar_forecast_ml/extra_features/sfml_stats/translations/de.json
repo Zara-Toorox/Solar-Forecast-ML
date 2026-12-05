@@ -369,7 +369,7 @@
           "forecast_entity_2": "Sensor mit täglicher Solarprognose in kWh. (Optional)",
           "forecast_entity_2_name": "Anzeigename im Vergleichsdiagramm. (Optional)",
           "cost_tracking_enabled": "Wenn aus, zeigt STATS nur Energiemengen und berechnet keine Kosten.",
-          "register_cards": "Wenn aus, trägt STATS seine 9 Karten-Ressourcen nicht ein und entfernt die bereits eingetragenen. Dashboards mit einer STATS-Karte brauchen die Ressource dann von Hand."
+          "register_cards": "Wenn aus, trägt STATS seine 9 Karten-Ressourcen nicht ein und entfernt in der UI verwaltete Ressourcen mit diesen Adressen. Anlassen, wenn ein Dashboard eine STATS-Karte nutzt."
         }
       }
     },

@@ -576,16 +576,17 @@ class GPMProviderView:
         return getattr(provider, name)
 
 
-def _cards_enabled(hass: HomeAssistant) -> bool:
-    """Return True if any STATS entry wants the card resources."""
+def _cards_enabled(hass: HomeAssistant, exclude_entry_id: str | None = None) -> bool:
+    """Return True if any active STATS entry wants the card resources."""
     return any(
         entry.data.get(CONF_REGISTER_CARDS, True)
         for entry in hass.config_entries.async_entries(DOMAIN)
+        if entry.entry_id != exclude_entry_id and not entry.disabled_by
     )
 
 
 async def _async_register_lovelace_card(
-    hass: HomeAssistant, enabled: bool = True
+    hass: HomeAssistant, *, enabled: bool
 ) -> None:
     """Register the SFML Lovelace cards, drop retired ones (storage mode only).
 
@@ -1023,7 +1024,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     # --- Forward sensor platforms ---
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
-    await _async_register_lovelace_card(hass, _cards_enabled(hass))
+    await _async_register_lovelace_card(hass, enabled=_cards_enabled(hass))
     await _async_register_api_bridge_panel(hass)
     await _async_register_corrections_panel(hass)
     await _async_register_ems_bridge_panel(hass)
@@ -1405,12 +1406,10 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Remove the card resources when the last STATS entry is deleted."""
-    if not any(
-        other.entry_id != entry.entry_id
-        for other in hass.config_entries.async_entries(DOMAIN)
-    ):
-        await _async_register_lovelace_card(hass, enabled=False)
+    """Remove the card resources if no remaining STATS entry wants them."""
+    await _async_register_lovelace_card(
+        hass, enabled=_cards_enabled(hass, exclude_entry_id=entry.entry_id)
+    )
 
 
 def _make_sfml_state_listener(hass: HomeAssistant, sfml_entry: ConfigEntry):
@@ -1445,7 +1444,7 @@ async def _async_update_listener(hass: HomeAssistant, entry: ConfigEntry) -> Non
     entry_data = hass.data[DOMAIN][entry.entry_id]
     new_config = {**entry.data, **entry.options}
     entry_data["config"] = new_config
-    await _async_register_lovelace_card(hass, _cards_enabled(hass))
+    await _async_register_lovelace_card(hass, enabled=_cards_enabled(hass))
     ems_manager = entry_data.get("ems_manager")
     if ems_manager is not None:
         await ems_manager.async_update_config(new_config)
