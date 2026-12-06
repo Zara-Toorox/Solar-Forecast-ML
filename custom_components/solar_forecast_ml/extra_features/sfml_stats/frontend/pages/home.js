@@ -3043,23 +3043,33 @@ const _HomePage = {
 
             const expectedClouds = Number(expected.clouds ?? expected.cloud_cover_percent ?? expected.cloud_cover ?? NaN);
             const actualClouds = Number(actual.clouds ?? actual.cloud_cover_percent ?? actual.cloud_cover ?? NaN);
-            const expectedRain = Number(expected.precipitation ?? expected.precipitation_mm ?? 0);
-            const actualRain = Number(actual.precipitation ?? actual.precipitation_mm ?? 0);
+            // A missing value is no dry hour: rain is only compared when both sides exist.
+            const expectedRain = Number(expected.precipitation ?? expected.precipitation_mm ?? NaN);
+            const actualRain = Number(actual.precipitation ?? actual.precipitation_mm ?? NaN);
 
             let score = 0;
+            let compared = 0;
             const details = [];
             if (!Number.isNaN(expectedClouds) && !Number.isNaN(actualClouds)) {
+                compared += 1;
                 const cloudDelta = Math.abs(expectedClouds - actualClouds);
                 details.push(t('home.weatherTrace.cloudsDelta', { value: window.SFMLI18n.formatNumber(cloudDelta, 0) }));
                 score += cloudDelta <= 20 ? 0 : cloudDelta <= 40 ? 1 : 2;
             }
 
-            const rainDelta = Math.abs(expectedRain - actualRain);
-            if (expectedRain > 0 || actualRain > 0) {
-                details.push(t('home.weatherTrace.rainDelta', { value: window.SFMLI18n.formatNumber(rainDelta, 1) }));
+            if (!Number.isNaN(expectedRain) && !Number.isNaN(actualRain)) {
+                compared += 1;
+                const rainDelta = Math.abs(expectedRain - actualRain);
+                if (expectedRain > 0 || actualRain > 0) {
+                    details.push(t('home.weatherTrace.rainDelta', { value: window.SFMLI18n.formatNumber(rainDelta, 1) }));
+                }
+                score += rainDelta <= 0.3 ? 0 : rainDelta <= 1.5 ? 1 : 2;
             }
-            score += rainDelta <= 0.3 ? 0 : rainDelta <= 1.5 ? 1 : 2;
 
+            // Nothing comparable is no match: show it as missing, not as a hit
+            if (compared === 0) {
+                return { state: 'missing', icon: '·', title: t('home.noActualWeather') };
+            }
             const detailSuffix = details.length ? ' · ' + details.join(' · ') : '';
             if (score <= 0) return { state: 'good', icon: '✓', title: t('home.weatherTrace.matchGood') + detailSuffix };
             if (score <= 2) return { state: 'mixed', icon: '~', title: t('home.weatherTrace.matchMixed') + detailSuffix };

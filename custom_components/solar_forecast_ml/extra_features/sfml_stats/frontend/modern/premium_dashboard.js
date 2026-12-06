@@ -132,6 +132,9 @@ const PremiumDashboardPage = ((Vue) => {
             progressPending: "Tagesfortschritt wird ermittelt.",
             progressRemaining: "Noch {value} kWh bis zur Tagesprognose.",
             progressAbove: "{value} kWh über der Tagesprognose.",
+            progressReached: "Tagesprognose erreicht.",
+            accuracyYesterday: "Gestern {value}",
+            accuracyPrevious: "Am {date}: {value}",
             reasons: {
                 demand_limited_zero_export: "Nullexport/Basislast",
                 suspected_battery_curtailment: "Vermutete Akku-Abregelung",
@@ -274,6 +277,9 @@ const PremiumDashboardPage = ((Vue) => {
             progressPending: "Determining daily progress.",
             progressRemaining: "{value} kWh remaining to the daily forecast.",
             progressAbove: "{value} kWh above the daily forecast.",
+            progressReached: "Daily forecast reached.",
+            accuracyYesterday: "Yesterday {value}",
+            accuracyPrevious: "On {date}: {value}",
             reasons: {
                 demand_limited_zero_export: "Zero export/base load",
                 suspected_battery_curtailment: "Suspected battery curtailment",
@@ -416,6 +422,9 @@ const PremiumDashboardPage = ((Vue) => {
             progressPending: "Trwa ustalanie postępu dnia.",
             progressRemaining: "Jeszcze {value} kWh do prognozy dziennej.",
             progressAbove: "{value} kWh powyżej prognozy dziennej.",
+            progressReached: "Prognoza dzienna osiągnięta.",
+            accuracyYesterday: "Wczoraj {value}",
+            accuracyPrevious: "{date}: {value}",
             reasons: {
                 demand_limited_zero_export: "Zerowy eksport/obciążenie bazowe",
                 suspected_battery_curtailment: "Podejrzenie ograniczenia przez akumulator",
@@ -673,8 +682,9 @@ const PremiumDashboardPage = ((Vue) => {
                                             <span>{{ fill(copy.ofDayForecast, { value: energyValue(forecast.forecast_kwh) }) }}</span>
                                         </div>
                                         <div class="orbit-forecast-quality">
-                                            <strong>{{ percent(overviewAccuracy, 1) }}</strong>
+                                            <strong>{{ percent(forecast.accuracy_percent, 1) }}</strong>
                                             <small>{{ copy.accuracy }}</small>
+                                            <span v-if="previousAccuracyText">{{ previousAccuracyText }}</span>
                                         </div>
                                     </div>
                                     <div v-if="hasForecastProgress" class="orbit-solar-progress" aria-hidden="true">
@@ -1048,6 +1058,7 @@ const PremiumDashboardPage = ((Vue) => {
             const progressText = computed(() => {
                 const value = numeric(forecast.deviation_kwh);
                 if (value === null) return copy.progressPending;
+                if (Math.abs(value) < 0.05) return copy.progressReached;
                 return value < 0
                     ? fill(copy.progressRemaining, { value: formatNumber(Math.abs(value)) })
                     : fill(copy.progressAbove, { value: formatNumber(value) });
@@ -1114,7 +1125,17 @@ const PremiumDashboardPage = ((Vue) => {
             const additionalWarningText = computed(() => warnings.value.length > 1
                 ? ` · ${fill(copy.moreWarnings, { count: warnings.value.length - 1 })}`
                 : "");
-            const overviewAccuracy = computed(() => numeric(forecast.last_completed_accuracy_percent));
+            const previousAccuracyText = computed(() => {
+                const value = numeric(forecast.last_completed_accuracy_percent);
+                if (value === null) return "";
+                const shown = percent(value, 1);
+                if (forecast.last_completed_is_yesterday) return fill(copy.accuracyYesterday, { value: shown });
+                const parsed = Date.parse(`${forecast.last_completed_date}T12:00:00Z`);
+                const date = Number.isFinite(parsed)
+                    ? new Intl.DateTimeFormat(locale, { day: "2-digit", month: "2-digit", timeZone: "UTC" }).format(new Date(parsed))
+                    : "";
+                return date ? fill(copy.accuracyPrevious, { date, value: shown }) : "";
+            });
             const hasForecastProgress = computed(() => {
                 const actual = numeric(forecast.actual_kwh);
                 const target = numeric(forecast.forecast_kwh);
@@ -1245,7 +1266,7 @@ const PremiumDashboardPage = ((Vue) => {
                 weatherSymbol, weatherText, weatherConditionText, temperatureSourceLabel, heatPumpMode, wallboxState,
                 progressPercent, progressText, dayArc,
                 dataState, dataStateLabel,
-                chartModel, primaryWarning, additionalWarningText, overviewAccuracy, hasForecastProgress,
+                chartModel, primaryWarning, additionalWarningText, previousAccuracyText, hasForecastProgress,
                 load, navigate, power, powerKw,
                 energyValue, percent, temperature, speed, radiation, priceValue, signed, positive,
                 reasonLabel, warningLabel, warningIcon, warningPeriod, warningSourceLabel, warningKey, flowStyle,

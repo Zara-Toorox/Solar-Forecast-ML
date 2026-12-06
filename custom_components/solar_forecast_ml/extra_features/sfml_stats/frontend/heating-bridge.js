@@ -62,6 +62,16 @@ const HEATING_OPERATIONS = Object.freeze({
     path: (value) => `rooms/${heatingRoomId(value)}/boost`,
     payload: () => undefined,
   },
+  setVentilation: {
+    method: "POST",
+    path: (value) => `rooms/${heatingRoomId(value)}/ventilation`,
+    payload: (value) => heatingPick(value, ["minutes"]),
+  },
+  clearVentilation: {
+    method: "DELETE",
+    path: (value) => `rooms/${heatingRoomId(value)}/ventilation`,
+    payload: () => undefined,
+  },
 });
 
 function heatingMessageSize(value) {

@@ -1470,6 +1470,11 @@ const _SolarPage = {
 
             // Colors per year
             const yearColors = { '2025': (window.sfmlThemeColor?.("--grid") || "#6366f1"), '2026': (window.sfmlThemeColor?.("--solar") || "#fbbf24"), '2027': (window.sfmlThemeColor?.("--success") || "#22c55e") };
+            // Older years (historical backfill) get their own muted tones instead of one shared grey.
+            const olderYearPalette = ["#94a3b8", "#64748b", "#a78bfa", "#38bdf8", "#f472b6"];
+            Object.keys(years).sort().reverse().filter((year) => !yearColors[year]).forEach((year, index) => {
+                yearColors[year] = olderYearPalette[index % olderYearPalette.length];
+            });
 
             const series = yearKeys.map(year => {
                 const color = yearColors[year] || '#8b949e';

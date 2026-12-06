@@ -107,7 +107,13 @@
 .heating-days { display: flex; flex-wrap: wrap; gap: 4px; }
 .heating-days button { min-width: 44px; min-height: 44px; padding: 4px 6px; }
 .heating-days button.on { background: var(--accent); color: var(--bg-app); }
-.heating-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.heating-actions { display: grid; gap: 10px; }
+/* Three equal columns per row; every control is 44 px high and bottom aligned */
+.heating-action-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: end; }
+.heating-action-row > button { width: 100%; height: 44px; }
+.heating-action-row > label:only-of-type { grid-column: span 2; }
+.heating-action-row > label + button { grid-column: 3; }
+.heating-page button.heating-ventilate { border-color: color-mix(in srgb, var(--accent) 45%, var(--border-default)); }
 .heating-page label { display: grid; gap: 4px; min-width: 0; color: var(--text-secondary); }
 .heating-page label.heating-tile { display: flex; align-items: center; color: var(--text-primary); }
 .heating-page label.heating-switch { display: grid; grid-template-columns: auto minmax(0, 1fr); color: var(--text-primary); }
@@ -141,4 +147,6 @@
     .heating-ring { margin: 0 auto; }
     .heating-manage-head, .heating-form-actions, .heating-card-actions { align-items: stretch; flex-direction: column; }
     .heating-manage-head button, .heating-form-actions button, .heating-card-actions button, .heating-empty button, .heating-actions button { width: 100%; }
+    .heating-action-row { grid-template-columns: minmax(0, 1fr); }
+    .heating-action-row > label:only-of-type, .heating-action-row > label + button { grid-column: auto; }
 }

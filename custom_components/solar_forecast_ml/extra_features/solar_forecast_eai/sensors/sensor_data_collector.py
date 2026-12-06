@@ -70,11 +70,15 @@ class SensorDataCollector:
         entity_id_raw = self.entry.data.get(config_key)
         return self.strip_entity_id(entity_id_raw)
 
-    def get_sensor_value(self, entity_id: Optional[str]) -> Optional[float]:
+    def get_sensor_value(
+        self, entity_id: Optional[str], internal_key: Optional[str] = None
+    ) -> Optional[float]:
         """Gets the current state of the specified entity ID. @zara
 
         Args:
             entity_id: Home Assistant entity ID
+            internal_key: Internal sensor key; weather values are converted to
+                °C, hPa and m/s by the unit of the state
 
         Returns:
             Float value or None if unavailable
@@ -95,12 +99,30 @@ class SensorDataCollector:
             # Clean state value and convert to float
             cleaned_state = str(state.state).split(" ")[0].replace(",", ".")
             value = float(cleaned_state)
-            return value
         except (ValueError, TypeError):
             _LOGGER.warning(
                 f"Could not parse sensor value for '{entity_id}' to float: '{state.state}'"
             )
             return None
+
+        if internal_key in ("temperature", "indoor_temp", "target_temp"):
+            from ..data.data_weather_unit import weather_state_to_base
+
+            return weather_state_to_base("temperature", state, value, entity_id)
+        if internal_key == "pressure":
+            from ..data.data_weather_unit import weather_state_to_base
+
+            return weather_state_to_base("pressure", state, value, entity_id)
+        if internal_key == "wind_speed":
+            from ..data.data_wind_unit import wind_state_to_ms
+
+            return wind_state_to_ms(state, value, entity_id)
+        if internal_key == "rain":
+            # Only a rain rate is an hourly value; counters and daily totals are not
+            from ..data.data_rain_unit import rain_state_to_hourly_mm
+
+            return rain_state_to_hourly_mm(state, value, entity_id)
+        return value
 
     def get_sensor_value_by_key(self, internal_key: str) -> Optional[float]:
         """Get sensor value by internal key. @zara
@@ -112,7 +134,7 @@ class SensorDataCollector:
             Float value or None if unavailable
         """
         entity_id = self.get_sensor_entity_id(internal_key)
-        return self.get_sensor_value(entity_id)
+        return self.get_sensor_value(entity_id, internal_key)
 
     def collect_all_sensor_data_dict(self) -> Dict[str, Optional[float]]:
         """Collects the current values of all configured external sensors. @zara
@@ -124,7 +146,7 @@ class SensorDataCollector:
 
         for internal_key in self._sensor_configs.keys():
             entity_id = self.get_sensor_entity_id(internal_key)
-            sensor_data_dict[internal_key] = self.get_sensor_value(entity_id)
+            sensor_data_dict[internal_key] = self.get_sensor_value(entity_id, internal_key)
 
         _LOGGER.debug(f"Collected external sensor data: {sensor_data_dict}")
         return sensor_data_dict

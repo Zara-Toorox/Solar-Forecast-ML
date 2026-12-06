@@ -763,6 +763,12 @@
     letter-spacing: 0.08em;
 }
 
+.orbit-forecast-quality > span {
+    color: var(--orbit-muted);
+    font-size: .75rem;
+    font-variant-numeric: tabular-nums;
+}
+
 .orbit-solar-progress {
     height: 6px;
     overflow: hidden;

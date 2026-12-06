@@ -1,9 +1,10 @@
 (() => {
     const PROTOCOL = "sfml-heating-bridge-v1";
     const BRIDGE_PATH = "/sfml-stats-heating-bridge";
-    const OPERATIONS = new Set(["status", "saveSettings", "addRoom", "updateRoom", "deleteRoom", "setActive", "resume", "setBoost", "clearBoost"]);
-    const REASONS = ["locked", "disabled", "no_persons", "presence_home", "presence_unknown", "presence_pending", "presence_away", "window_open", "window_detected", "away_setback", "schedule_setback", "comfort", "preheat", "boost", "vacation", "pv_lift", "price_lift", "room_inactive", "thermostat_unavailable", "hvac_off", "hvac_switched", "mixed_reasons", "range_setpoint", "setpoint_unreadable", "within_band", "same_value", "decrease_limited", "increase_limited", "manual_override", "startup_hold", "write_failed", "awaiting_device", "device_not_responding", "outdoor_unavailable", "outdoor_missing", "forecast_unavailable"];
+    const OPERATIONS = new Set(["status", "saveSettings", "addRoom", "updateRoom", "deleteRoom", "setActive", "resume", "setBoost", "clearBoost", "setVentilation", "clearVentilation"]);
+    const REASONS = ["locked", "disabled", "no_persons", "presence_home", "presence_unknown", "presence_pending", "presence_away", "window_open", "window_detected", "ventilation", "away_setback", "schedule_setback", "comfort", "preheat", "boost", "vacation", "pv_lift", "price_lift", "room_inactive", "thermostat_unavailable", "hvac_off", "hvac_switched", "mixed_reasons", "range_setpoint", "setpoint_unreadable", "within_band", "same_value", "decrease_limited", "increase_limited", "manual_override", "startup_hold", "write_failed", "awaiting_device", "device_not_responding", "outdoor_unavailable", "outdoor_missing", "forecast_unavailable"];
     const BOOST_MINUTES = [30, 60, 120, 240, 480, 1440];
+    const VENTILATION_MINUTES = [15, 30, 60];
     const HIDDEN_REASONS = ["same_value", "within_band", "startup_hold"];
     const WEEKDAYS = [0, 1, 2, 3, 4, 5, 6];
     const UI_PHRASE = {
@@ -136,6 +137,8 @@
                 resume: ["POST", `rooms/${payload.id}/resume`],
                 setBoost: ["POST", `rooms/${payload.id}/boost`],
                 clearBoost: ["DELETE", `rooms/${payload.id}/boost`],
+                setVentilation: ["POST", `rooms/${payload.id}/ventilation`],
+                clearVentilation: ["DELETE", `rooms/${payload.id}/ventilation`],
             };
             const route = routes[operation];
             const body = heatingWriteBody(operation, payload);
@@ -180,7 +183,8 @@
     function heatingWriteBody(operation, payload) {
         if (operation === "setActive") return { active: payload.active === true };
         if (operation === "setBoost") return { temp_c: payload.temp_c, minutes: payload.minutes };
-        if (operation === "status" || operation === "deleteRoom" || operation === "resume" || operation === "clearBoost") return undefined;
+        if (operation === "setVentilation") return { minutes: payload.minutes };
+        if (operation === "status" || operation === "deleteRoom" || operation === "resume" || operation === "clearBoost" || operation === "clearVentilation") return undefined;
         const fields = operation === "saveSettings" ? SETTINGS_FIELDS : ROOM_FIELDS;
         const body = {};
         for (const key of fields) {
@@ -402,6 +406,7 @@
                                     <div>
                                         <p v-if="showReason(room.reason)" class="heating-reason" :class="reasonTone(room.reason)">{{ room.reason === 'preheat' ? text('heating.preheatFor', { time: formatTime(room.preheat_for) }) : reasonText(room.reason) }}</p>
                                         <ul class="heating-facts">
+                                            <li v-if="room.ventilation_until">{{ text('heating.ventilateUntil', { time: formatTime(room.ventilation_until) }) }}</li>
                                             <li v-if="room.boost_until">{{ text('heating.boostUntil', { temp: formatNumber(room.boost_temp_c, 1), time: formatTime(room.boost_until) }) }}</li>
                                             <li v-if="vacationActive() || room.reason === 'vacation'">{{ text('heating.vacationActive') }}</li>
                                             <li v-if="room.window_detected">{{ text('heating.windowDetected') }}</li>
@@ -443,20 +448,37 @@
                                 </div>
                                 <p v-if="room.next_change" class="heating-next"><ui-icon name="calendar" :size="16"></ui-icon>{{ formatTime(room.next_change.at) }} → {{ formatNumber(room.next_change.target_c) }}°</p>
                                 <div class="heating-actions">
-                                    <button type="button" @click="toggleRoom(room)">{{ room.active ? text('heating.switchObserve') : text('heating.switchActive') }}</button>
-                                    <button v-if="room.reason === 'manual_override'" type="button" @click="resumeRoom(room)">{{ text('heating.resume') }}</button>
-                                    <template v-if="room.boost_until">
-                                        <button type="button" @click="clearBoost(room)">{{ text('heating.boostStop') }}</button>
-                                    </template>
-                                    <template v-else>
-                                        <label>{{ text('heating.boostTemp') }}<input v-model.number="boostDraft(room).temp_c" type="number" min="5" max="30" step="0.5"></label>
-                                        <label>{{ text('heating.boostMinutes') }}
-                                            <select v-model.number="boostDraft(room).minutes">
-                                                <option v-for="minutes in boostChoices" :key="minutes" :value="minutes">{{ text('heating.boost' + minutes) }}</option>
-                                            </select>
-                                        </label>
-                                        <button type="button" @click="startBoost(room)">{{ text('heating.boostStart') }}</button>
-                                    </template>
+                                    <div class="heating-action-row">
+                                        <button type="button" @click="toggleRoom(room)">{{ room.active ? text('heating.switchObserve') : text('heating.switchActive') }}</button>
+                                        <button v-if="room.reason === 'manual_override'" type="button" @click="resumeRoom(room)">{{ text('heating.resume') }}</button>
+                                    </div>
+                                    <div class="heating-action-row">
+                                        <template v-if="room.ventilation_until">
+                                            <button type="button" class="heating-ventilate" @click="clearVentilation(room)">{{ text('heating.ventilateStop') }}</button>
+                                        </template>
+                                        <template v-else-if="room.active">
+                                            <label>{{ text('heating.ventilateMinutes') }}
+                                                <select v-model.number="ventilationDraft(room).minutes">
+                                                    <option v-for="minutes in ventilationChoices" :key="minutes" :value="minutes">{{ text('heating.ventilate' + minutes) }}</option>
+                                                </select>
+                                            </label>
+                                            <button type="button" class="heating-ventilate" @click="startVentilation(room)">{{ text('heating.ventilateStart') }}</button>
+                                        </template>
+                                    </div>
+                                    <div class="heating-action-row">
+                                        <template v-if="room.boost_until">
+                                            <button type="button" @click="clearBoost(room)">{{ text('heating.boostStop') }}</button>
+                                        </template>
+                                        <template v-else>
+                                            <label>{{ text('heating.boostTemp') }}<input v-model.number="boostDraft(room).temp_c" type="number" min="5" max="30" step="0.5"></label>
+                                            <label>{{ text('heating.boostMinutes') }}
+                                                <select v-model.number="boostDraft(room).minutes">
+                                                    <option v-for="minutes in boostChoices" :key="minutes" :value="minutes">{{ text('heating.boost' + minutes) }}</option>
+                                                </select>
+                                            </label>
+                                            <button type="button" @click="startBoost(room)">{{ text('heating.boostStart') }}</button>
+                                        </template>
+                                    </div>
                                 </div>
                             </article>
                         </div>
@@ -691,6 +713,8 @@
             const guideParts = ["watching", "temps", "schedule", "presence", "order", "boost", "vacation", "window", "lift", "season", "preheat", "manual"];
             const adviceParts = ["watching", "comfort", "setback", "frost", "schedule", "presence", "delay", "boost", "vacation", "window", "lift", "limit"];
             const boostChoices = BOOST_MINUTES;
+            const ventilationChoices = VENTILATION_MINUTES;
+            const ventilationDrafts = Vue.reactive({});
             const pendingDelete = Vue.ref(null);
             const editorOpen = Vue.ref(false);
             const climateQuery = Vue.ref("");
@@ -778,7 +802,7 @@
             const outdoors = Vue.computed(() => namedEntities(entities.value.filter((item) => {
                 const id = String(item.entity_id);
                 if (id.startsWith("weather.")) return true;
-                return id.startsWith("sensor.") && (item.attributes?.unit_of_measurement === "°C" || item.attributes?.device_class === "temperature");
+                return id.startsWith("sensor.") && (["°C", "°F", "K"].includes(item.attributes?.unit_of_measurement) || item.attributes?.device_class === "temperature");
             })));
 
             function unwrap(payload) {
@@ -1023,6 +1047,32 @@
                 }
             }
 
+            function ventilationDraft(room) {
+                if (!ventilationDrafts[room.id]) ventilationDrafts[room.id] = { minutes: 60 };
+                return ventilationDrafts[room.id];
+            }
+
+            async function startVentilation(room) {
+                try {
+                    await bridge.request("setVentilation", {
+                        id: room.id,
+                        minutes: Number(ventilationDraft(room).minutes),
+                    });
+                    await refresh();
+                } catch (error) {
+                    message.value = failureText(error);
+                }
+            }
+
+            async function clearVentilation(room) {
+                try {
+                    await bridge.request("clearVentilation", { id: room.id });
+                    await refresh();
+                } catch (error) {
+                    message.value = failureText(error);
+                }
+            }
+
             async function clearBoost(room) {
                 try {
                     await bridge.request("clearBoost", { id: room.id });
@@ -1209,8 +1259,9 @@
             }
 
             function roomActual(room) {
-                if (Number.isFinite(Number(room.temp_sensor_c))) return Number(room.temp_sensor_c);
-                const values = (room.thermostats || []).map((item) => Number(item.current_c)).filter(Number.isFinite);
+                // Number(null) is 0: only real values count
+                if (room.temp_sensor_c != null && Number.isFinite(Number(room.temp_sensor_c))) return Number(room.temp_sensor_c);
+                const values = (room.thermostats || []).filter((item) => item.current_c != null).map((item) => Number(item.current_c)).filter(Number.isFinite);
                 if (!values.length) return null;
                 return values.reduce((sum, value) => sum + value, 0) / values.length;
             }
@@ -1337,7 +1388,8 @@
                 climates, visibleClimates, climateChoices, climateOnlyMissing, climateQuery, sensors, windows, persons, roomPersonChoices, settingsPersonChoices, outdoors, weekdays: WEEKDAYS, pendingDelete, editorOpen, editorTitle, bridgeHost,
                 labelOf, entityLabels, displayName, uiPhrase, roomModeChip,
                 editRoom, beginAdd, beginEdit, cancelEditor, openManageAdd, saveRoom, askDelete, confirmDelete, saveSettings, discardSettings, toggleRoom, resumeRoom,
-                boostDraft, startBoost, clearBoost, clearVacation, vacationActive,
+                boostDraft, startBoost, clearBoost,
+                ventilationChoices, ventilationDraft, startVentilation, clearVentilation, clearVacation, vacationActive,
                 actualOf, setpointOf, lastWriteOf, formatTemp, formatNumber, formatTime, reasonText, onTabKey,
                 addWindow, toggleDay, seasonText, seasonTone, hvacText, presenceText, presenceKind,
                 initials, personTitle, modePill, reasonTone, ringOf, ringPath, sparkOf, weekBand, lowBattery, activeOffset, batteryGlyph, effectiveSetback,
