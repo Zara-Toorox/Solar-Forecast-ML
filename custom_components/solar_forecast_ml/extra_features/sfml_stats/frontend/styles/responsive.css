@@ -58,9 +58,6 @@
         margin-bottom: var(--space-sm);
     }
 
-    .isometric-energy-flow {
-        max-height: 35vh !important;
-    }
     .energy-flow-container {
         min-height: 35vh !important;
     }
@@ -119,9 +116,6 @@
         height: 200px !important;
     }
 
-    .isometric-energy-flow {
-        max-height: 28vh !important;
-    }
     .energy-flow-container {
         min-height: 28vh !important;
     }

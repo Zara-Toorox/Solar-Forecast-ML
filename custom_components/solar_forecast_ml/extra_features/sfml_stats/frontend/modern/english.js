@@ -360,6 +360,7 @@
         ["Ø Temperatur je vollständigem Jahr", "Ø temperature per complete year"],
         ["Jahresmittel", "Annual mean"],
         ["Spanne Tiefst–Höchst", "Low–high range"],
+        ["wärmer als Ø", "warmer than Ø"], ["kälter als Ø", "colder than Ø"], ["Ø aller Jahre", "Ø of all years"],
         ["Vollständig: mindestens 347 Messtage im Kalenderjahr.", "Complete: at least 347 measured days in the calendar year."],
         ["Wetterjahr an deinem Standort", "Weather year at your location"], ["Dieses Jahr im Vergleich", "This year in comparison"],
         ["gesamt", "overall"], ["Aktuell", "Current"], ["Vor einem Jahr", "One year ago"], ["Daten seit", "Data since"],
@@ -931,6 +932,12 @@
     ]);
 
     const dynamicTranslations = [
+        [/^Balken: Abweichung vom Ø aller vollständigen Jahre(?: \((.+)\))?\. Unter der Jahreszahl: Jahresmittel in °C\.$/, "Bars: deviation from the Ø of all complete years ($1). Below the year: annual mean in °C."],
+        [/^kältester bis wärmster Monat seit (\d{4})$/, "coldest to warmest month since $1"],
+        [/^(\d{4}) \(offen: Monat läuft noch\)$/, "$1 (open: month in progress)"],
+        [/^(\d{4}): (.+) · (\d+) T\.$/, "$1: $2 · $3 d"],
+        [/^(\d{4}): Ø (.+) \((.+)\)(?: · Tiefst (.+) · Höchst (.+))? · (\d+) Tage$/, "$1: Ø $2 ($3) · low $4 · high $5 · $6 days"],
+        [/^Ø (.+) aus (\d+) Jahren · kältester (\d{4}): (.+) · wärmster (\d{4}): (.+?)(?: · (\d{4}): (.+?)(?: \((\d+) Tage\))?)?$/, "Ø $1 from $2 years · coldest $3: $4 · warmest $5: $6 · $7: $8"],
         [/^Ø aller vollständigen Jahre: (.+)$/, "Ø of all complete years: $1"],
         [/^Ø aller vollständigen Jahre$/, "Ø of all complete years"],
         [/^Der Jahresvergleich erscheint ab zwei vollständig gemessenen Kalenderjahren(?: \(bisher (\d+)\))?\.$/, "The year comparison appears once two calendar years are fully measured."],

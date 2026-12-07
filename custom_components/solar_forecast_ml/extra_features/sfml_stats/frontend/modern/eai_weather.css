@@ -591,36 +591,6 @@
     min-width: 650px;
 }
 
-.eai-weather-months {
-    display: grid;
-    gap: 8px;
-}
-
-.eai-weather-months > div {
-    display: grid;
-    grid-template-columns: 58px minmax(100px, 1fr) auto;
-    align-items: center;
-    gap: 8px;
-    font-size: .76rem;
-}
-
-.eai-weather-months i {
-    position: relative;
-    height: 9px;
-    border-radius: 99px;
-    background: linear-gradient(90deg, #66b8fa, var(--weather-accent), var(--copper));
-}
-
-.eai-weather-months i b {
-    position: absolute;
-    top: 50%;
-    width: 3px;
-    height: 17px;
-    border-radius: 2px;
-    transform: translate(-50%, -50%);
-    background: var(--text-primary);
-}
-
 .eai-weather-rain-summary {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -957,16 +927,6 @@
     }
 }
 
-.eai-weather-months > div.partial {
-    opacity: .7;
-}
-
-.eai-weather-months span small {
-    display: block;
-    color: var(--text-muted);
-    font-size: .68rem;
-}
-
 .eai-weather-record-badge {
     margin-left: 8px;
     padding: 1px 7px;
@@ -991,4 +951,153 @@
         text-align: left;
     }
 
+}
+
+/* Year comparison: deviation bars around the long-term mean. */
+.weather-year-zero {
+    stroke: var(--text-muted);
+    stroke-width: 1.5;
+}
+
+.weather-year-bar.warmer {
+    fill: color-mix(in srgb, var(--copper) 78%, transparent);
+}
+
+.weather-year-bar.colder {
+    fill: color-mix(in srgb, var(--steel) 78%, transparent);
+}
+
+.weather-year-bar:hover {
+    fill-opacity: .7;
+}
+
+.weather-year-delta {
+    font-weight: 750;
+}
+
+.weather-axis-label.weather-year-delta.warmer {
+    fill: var(--copper);
+}
+
+.weather-axis-label.weather-year-delta.colder {
+    fill: var(--steel);
+}
+
+.weather-axis-label.weather-year-mean {
+    fill: var(--text-secondary);
+    font-weight: 500;
+}
+
+.eai-weather-legend.warmer::before {
+    height: 9px;
+    background: var(--copper);
+}
+
+.eai-weather-legend.colder::before {
+    height: 9px;
+    background: var(--steel);
+}
+
+/* Month climate: one row per calendar month across all years. */
+.eai-weather-climate {
+    display: grid;
+    grid-template-columns: 44px minmax(120px, 1fr) max-content;
+    align-items: center;
+    gap: var(--space-sm) var(--space-sm);
+    font-size: var(--fs-label);
+}
+
+.eai-weather-climate-row,
+.eai-weather-climate-scale {
+    display: contents;
+}
+
+.eai-weather-climate-month {
+    color: var(--text-secondary);
+    font-weight: 650;
+}
+
+.eai-weather-climate-track {
+    position: relative;
+    height: 18px;
+    border-radius: 999px;
+    background: var(--surface-data);
+}
+
+.eai-weather-climate-band {
+    position: absolute;
+    top: 5px;
+    height: 8px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--steel), var(--copper));
+    opacity: .55;
+}
+
+.eai-weather-climate-mean {
+    position: absolute;
+    top: 1px;
+    width: 3px;
+    height: 16px;
+    border-radius: 2px;
+    transform: translateX(-50%);
+    background: var(--text-primary);
+}
+
+.eai-weather-climate-current {
+    position: absolute;
+    top: 50%;
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    border: 2px solid var(--bg-card);
+    background: var(--weather-actual);
+}
+
+.eai-weather-climate-current.partial {
+    border-color: var(--weather-actual);
+    background: var(--bg-card);
+}
+
+.eai-weather-climate-values {
+    display: grid;
+    justify-items: end;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+}
+
+.eai-weather-climate-values small {
+    font-size: .75rem;
+    white-space: nowrap;
+}
+
+.eai-weather-climate-values small.warmer {
+    color: var(--copper);
+}
+
+.eai-weather-climate-values small.colder {
+    color: var(--steel);
+}
+
+.eai-weather-climate-axis {
+    display: flex;
+    justify-content: space-between;
+    color: var(--text-muted);
+}
+
+.eai-weather-legend.climate::before {
+    height: 8px;
+    background: linear-gradient(90deg, var(--steel), var(--copper));
+}
+
+.eai-weather-legend.mean::before {
+    width: 3px;
+    height: 12px;
+    background: var(--text-primary);
+}
+
+.eai-weather-legend.dot::before {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
 }

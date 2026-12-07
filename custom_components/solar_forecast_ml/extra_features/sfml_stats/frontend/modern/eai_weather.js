@@ -297,27 +297,42 @@ const buildYearTrendModel = (monthly = []) => {
         .map((entry) => ({ year: entry.year, avg: entry.weighted / entry.days, min: entry.min, max: entry.max, days: entry.days }));
     if (complete.length < 2) return { ...empty, completeYears: complete.length };
     const reference = complete.reduce((total, entry) => total + entry.avg, 0) / complete.length;
-    const range = weatherNiceRange(complete.flatMap((entry) => [entry.avg, entry.min, entry.max].filter(Number.isFinite)));
-    const { left, right, top, bottom } = WEATHER_PLOT;
+    // Bars show the deviation from the mean of all complete years (symmetric scale around zero).
+    const spread = Math.max(0.5, ...complete.map((entry) => Math.abs(entry.avg - reference)));
+    const unit = spread <= 1 ? 0.5 : spread <= 2 ? 1 : 2;
+    const limit = Math.ceil(spread / unit) * unit;
+    const { left, right, top } = WEATHER_PLOT;
+    const bottom = WEATHER_PLOT.bottom - 34;
     const slot = (right - left) / complete.length;
     const x = (index) => left + slot * (index + 0.5);
-    const y = (value) => bottom - ((value - range.low) / (range.high - range.low)) * (bottom - top);
-    const points = complete.map((entry, index) => ({
-        key: `year-${entry.year}`,
-        index,
-        year: entry.year,
-        x: x(index),
-        y: y(entry.avg),
-        value: entry.avg,
-        delta: entry.avg - reference,
-        days: entry.days,
-    }));
-    const banded = complete.filter((entry) => Number.isFinite(entry.min) && Number.isFinite(entry.max));
-    const bandPath = banded.length === complete.length
-        ? `M${complete.map((entry, index) => `${x(index).toFixed(1)} ${y(entry.max).toFixed(1)}`).join(" L")} L${[...complete].map((entry, index) => [entry, index]).reverse().map(([entry, index]) => `${x(index).toFixed(1)} ${y(entry.min).toFixed(1)}`).join(" L")} Z`
-        : "";
+    const y = (value) => bottom - ((value + limit) / (2 * limit)) * (bottom - top);
+    const zeroY = y(0);
+    const barWidth = Math.min(56, slot * 0.62);
+    const points = complete.map((entry, index) => {
+        const delta = entry.avg - reference;
+        const valueY = y(delta);
+        const barHeight = Math.max(1.5, Math.abs(zeroY - valueY));
+        return {
+            key: `year-${entry.year}`,
+            index,
+            year: entry.year,
+            x: x(index),
+            y: valueY,
+            value: entry.avg,
+            delta,
+            days: entry.days,
+            min: Number.isFinite(entry.min) ? entry.min : null,
+            max: Number.isFinite(entry.max) ? entry.max : null,
+            warmer: delta >= 0,
+            barX: x(index) - barWidth / 2,
+            barY: delta >= 0 ? zeroY - barHeight : zeroY,
+            barWidth,
+            barHeight,
+            labelY: delta >= 0 ? valueY - 10 : valueY + 24,
+        };
+    });
     const yTicks = [];
-    for (let value = range.low; value <= range.high + 1e-9; value += range.unit) {
+    for (let value = -limit; value <= limit + 1e-9; value += unit) {
         yTicks.push({ value: Math.round(value * 10) / 10, y: y(value) });
     }
     return {
@@ -326,13 +341,64 @@ const buildYearTrendModel = (monthly = []) => {
         left,
         right,
         points,
-        path: weatherLinePath(points),
-        bandPath,
         reference,
-        referenceY: y(reference),
+        zeroY,
         yTicks,
         xTicks: points.map((point) => ({ year: point.year, x: point.x })),
+        compactLabels: slot < 70,
     };
+};
+
+// Climate per calendar month across all years: range of the monthly means, long-term mean, current year.
+const WEATHER_CLIMATE_MIN_SHARE = 0.8;
+const buildMonthClimateModel = (monthly = []) => {
+    const rows = new Map();
+    let latestYear = null;
+    for (const item of Array.isArray(monthly) ? monthly : []) {
+        const key = String(item?.month || "");
+        if (!/^\d{4}-\d{2}$/.test(key)) continue;
+        const year = Number(key.slice(0, 4));
+        const month = Number(key.slice(5, 7));
+        const avg = Number(item?.values?.temperature?.avg ?? item?.temperature_avg_c);
+        const days = Number(item?.days);
+        const daysInMonth = Number(item?.days_in_month);
+        if (!Number.isFinite(avg) || !Number.isFinite(days) || days <= 0) continue;
+        latestYear = latestYear === null ? year : Math.max(latestYear, year);
+        const entry = rows.get(month) || { month, years: [] };
+        entry.years.push({ year, avg, days, complete: !Number.isFinite(daysInMonth) || days >= daysInMonth * WEATHER_CLIMATE_MIN_SHARE, partial: Number.isFinite(daysInMonth) && days < daysInMonth });
+        rows.set(month, entry);
+    }
+    const result = [];
+    for (let month = 1; month <= 12; month += 1) {
+        const entry = rows.get(month);
+        const usable = entry ? entry.years.filter((item) => item.complete) : [];
+        if (!usable.length) continue;
+        const coldest = usable.reduce((best, item) => (item.avg < best.avg ? item : best));
+        const warmest = usable.reduce((best, item) => (item.avg > best.avg ? item : best));
+        const mean = usable.reduce((total, item) => total + item.avg, 0) / usable.length;
+        const current = entry.years.find((item) => item.year === latestYear) || null;
+        result.push({
+            month,
+            years: usable.length,
+            mean,
+            coldest: { year: coldest.year, value: coldest.avg },
+            warmest: { year: warmest.year, value: warmest.avg },
+            current: current ? { year: current.year, value: current.avg, delta: current.avg - mean, partial: current.partial, days: current.days } : null,
+        });
+    }
+    if (!result.length) return { available: false, rows: [], latestYear, firstYear: null, low: 0, high: 1 };
+    const values = result.flatMap((row) => [row.coldest.value, row.warmest.value, row.current ? row.current.value : row.mean]);
+    const low = Math.floor(Math.min(...values) / 5) * 5;
+    const high = Math.ceil(Math.max(...values) / 5) * 5;
+    const firstYear = Math.min(...[...rows.values()].flatMap((entry) => entry.years.filter((item) => item.complete).map((item) => item.year)));
+    const position = (value) => ((value - low) / Math.max(1, high - low)) * 100;
+    for (const row of result) {
+        row.bandLeft = position(row.coldest.value);
+        row.bandWidth = Math.max(1.5, position(row.warmest.value) - row.bandLeft);
+        row.meanLeft = position(row.mean);
+        row.currentLeft = row.current ? position(row.current.value) : null;
+    }
+    return { available: true, rows: result, latestYear, firstYear, low, high };
 };
 
 const weatherAddDays = (isoDate, days) => {
@@ -706,22 +772,23 @@ const ModernEAIWeatherPage = {
                     <div v-if="yearTrend.available" class="eai-weather-chart-wrap" role="region" tabindex="0" :aria-label="yearTrendAria">
                         <svg class="eai-weather-chart eai-weather-compact-chart" viewBox="0 0 1000 320" role="img" :aria-label="yearTrendAria">
                             <line v-for="tick in yearTrend.yTicks" :key="'yy' + tick.value" :x1="yearTrend.left" :x2="yearTrend.right" :y1="tick.y" :y2="tick.y" class="weather-grid-line" />
-                            <text v-for="tick in yearTrend.yTicks" :key="'yyl' + tick.value" :x="yearTrend.left - 8" :y="tick.y + 4" text-anchor="end" class="weather-axis-label value">{{ number(tick.value, 0) }} °C</text>
-                            <path v-if="yearTrend.bandPath" :d="yearTrend.bandPath" class="weather-month-band" />
-                            <line :x1="yearTrend.left" :x2="yearTrend.right" :y1="yearTrend.referenceY" :y2="yearTrend.referenceY" class="weather-path previous" />
-                            <path :d="yearTrend.path" class="weather-path actual" />
+                            <text v-for="tick in yearTrend.yTicks" :key="'yyl' + tick.value" :x="yearTrend.left - 8" :y="tick.y + 4" text-anchor="end" class="weather-axis-label value">{{ tick.value === 0 ? temperature(yearTrend.reference) : signedNumber(tick.value, 1) }}</text>
+                            <line :x1="yearTrend.left" :x2="yearTrend.right" :y1="yearTrend.zeroY" :y2="yearTrend.zeroY" class="weather-year-zero" />
                             <g v-for="point in yearTrend.points" :key="point.key">
-                                <circle :cx="point.x" :cy="point.y" r="6" class="weather-point current"><title>{{ point.year }}: {{ number(point.value, 2) }} °C · {{ integer(point.days) }} Tage</title></circle>
-                                <text :x="point.x" :y="point.y - 16" text-anchor="middle" class="weather-axis-label value">{{ number(point.value, 1) }} °C ({{ signedTemperature(Math.round(point.delta * 10) / 10) }})</text>
+                                <rect :x="point.barX" :y="point.barY" :width="point.barWidth" :height="point.barHeight" rx="4" :class="['weather-year-bar', point.warmer ? 'warmer' : 'colder']"><title>{{ yearBarTitle(point) }}</title></rect>
+                                <text :x="point.x" :y="point.labelY" text-anchor="middle" :class="['weather-axis-label', 'value', 'weather-year-delta', point.warmer ? 'warmer' : 'colder']">{{ signedNumber(Math.round(point.delta * 10) / 10, 1) }}</text>
                             </g>
-                            <text v-for="tick in yearTrend.xTicks" :key="'yx' + tick.year" :x="tick.x" y="308" text-anchor="middle" class="weather-axis-label time">{{ tick.year }}</text>
+                            <g v-for="point in yearTrend.points" :key="'yx' + point.year">
+                                <text :x="point.x" y="282" text-anchor="middle" class="weather-axis-label time">{{ yearTrend.compactLabels ? "’" + String(point.year).slice(2) : point.year }}</text>
+                                <text :x="point.x" y="308" text-anchor="middle" class="weather-axis-label value weather-year-mean">{{ number(point.value, 1) }}</text>
+                            </g>
                         </svg>
                     </div>
                     <p v-else>Der Jahresvergleich erscheint ab zwei vollständig gemessenen Kalenderjahren{{ yearTrend.completeYears ? " (bisher " + yearTrend.completeYears + ")" : "" }}.</p>
                     <footer>
-                        <span class="eai-weather-legend current">Jahresmittel</span>
-                        <span class="eai-weather-legend previous">Ø aller vollständigen Jahre{{ yearTrend.available ? ": " + temperature(yearTrend.reference) : "" }}</span>
-                        <span class="eai-weather-legend band">Spanne Tiefst–Höchst</span>
+                        <span class="eai-weather-legend warmer">wärmer als Ø</span>
+                        <span class="eai-weather-legend colder">kälter als Ø</span>
+                        <span>Balken: Abweichung vom Ø aller vollständigen Jahre{{ yearTrend.available ? " (" + temperature(yearTrend.reference) + ")" : "" }}. Unter der Jahreszahl: Jahresmittel in °C.</span>
                         <span>Vollständig: mindestens 347 Messtage im Kalenderjahr.</span>
                     </footer>
                 </article>
@@ -729,10 +796,27 @@ const ModernEAIWeatherPage = {
                 <div class="eai-weather-grid">
                     <article class="eai-weather-card">
                         <span class="eai-weather-eyebrow">Monatsklima</span><h3>Bandbreite und Mittelwert</h3>
-                        <div v-if="monthly.length" class="eai-weather-months">
-                            <div v-for="month in monthly" :key="month.month" :class="{ partial: monthIsPartial(month) }"><span>{{ monthLabel(month.month) }}<small v-if="monthIsPartial(month)">{{ integer(month.days) }} Tage</small></span><i :style="monthStyle(month)"><b :style="monthAverageStyle(month)"></b></i><strong>{{ temperature(month.temperature_avg_c) }}</strong></div>
+                        <div v-if="monthClimate.available" class="eai-weather-climate">
+                            <div v-for="row in monthClimate.rows" :key="row.month" class="eai-weather-climate-row">
+                                <span class="eai-weather-climate-month">{{ calendarMonthLabel(row.month) }}</span>
+                                <span class="eai-weather-climate-track" :title="climateRowTitle(row)">
+                                    <i class="eai-weather-climate-band" :style="{ left: row.bandLeft + '%', width: row.bandWidth + '%' }"></i>
+                                    <b class="eai-weather-climate-mean" :style="{ left: row.meanLeft + '%' }"></b>
+                                    <em v-if="row.current" :class="['eai-weather-climate-current', { partial: row.current.partial }]" :style="{ left: row.currentLeft + '%' }"></em>
+                                </span>
+                                <span class="eai-weather-climate-values">
+                                    <strong>{{ temperature(row.mean) }}</strong>
+                                    <small v-if="row.current" :class="row.current.delta >= 0 ? 'warmer' : 'colder'">{{ row.current.year }}: {{ signedNumber(Math.round(row.current.delta * 10) / 10, 1) }} °C<template v-if="row.current.partial"> · {{ integer(row.current.days) }} T.</template></small>
+                                </span>
+                            </div>
+                            <div class="eai-weather-climate-scale"><span></span><span class="eai-weather-climate-axis"><small>{{ number(monthClimate.low, 0) }} °C</small><small>{{ number(monthClimate.high, 0) }} °C</small></span><span></span></div>
                         </div>
                         <p v-else>Noch nicht genügend lokale Monatswerte.</p>
+                        <footer v-if="monthClimate.available">
+                            <span class="eai-weather-legend climate">kältester bis wärmster Monat seit {{ monthClimate.firstYear }}</span>
+                            <span class="eai-weather-legend mean">Ø aller Jahre</span>
+                            <span class="eai-weather-legend dot">{{ monthClimate.latestYear }} (offen: Monat läuft noch)</span>
+                        </footer>
                     </article>
                     <article class="eai-weather-card">
                         <header>
@@ -1114,6 +1198,12 @@ const ModernEAIWeatherPage = {
             return { ...model, xTicks: model.xTicks.map((tick) => ({ ...tick, label: formatDate(`2001-${String(tick.month).padStart(2, "0")}`, { month: "short" }, String(tick.month)) })) };
         });
         const yearTrend = computed(() => buildYearTrendModel(history.value.monthly_series));
+        const monthClimate = computed(() => buildMonthClimateModel(history.value.monthly_series));
+        const yearBarTitle = (point) => `${point.year}: Ø ${temperature(point.value)} (${signedNumber(Math.round(point.delta * 10) / 10, 1, "°C")})`
+            + (isFiniteValue(point.min) && isFiniteValue(point.max) ? ` · Tiefst ${temperature(point.min)} · Höchst ${temperature(point.max)}` : "")
+            + ` · ${integer(point.days)} Tage`;
+        const climateRowTitle = (row) => `Ø ${temperature(row.mean)} aus ${integer(row.years)} Jahren · kältester ${row.coldest.year}: ${temperature(row.coldest.value)} · wärmster ${row.warmest.year}: ${temperature(row.warmest.value)}`
+            + (row.current ? ` · ${row.current.year}: ${temperature(row.current.value)}${row.current.partial ? ` (${integer(row.current.days)} Tage)` : ""}` : "");
         const yearTrendAria = computed(() => yearTrend.value.available
             ? `Jahresmittel der Temperatur je vollständigem Jahr, Bezug ${temperature(yearTrend.value.reference)}.`
             : "Jahresvergleich noch nicht verfügbar.");
@@ -1348,8 +1438,7 @@ const ModernEAIWeatherPage = {
                 : `${warningDate(startValue)} · ${time(startValue)} Uhr bis ${warningDate(warning.end)} · ${time(warning.end)} Uhr`;
         };
         const monthLabel = (value) => formatDate(value, { month: "short", year: "2-digit" }, value || "—");
-        const monthStyle = (month) => ({ left: `${Math.max(0, Math.min(100, ((Number(month.temperature_min_c) + 15) / 55) * 100))}%`, width: `${Math.max(4, Math.min(100, ((Number(month.temperature_max_c) - Number(month.temperature_min_c)) / 55) * 100))}%` });
-        const monthAverageStyle = (month) => ({ left: `${Math.max(0, Math.min(100, ((Number(month.temperature_avg_c) - Number(month.temperature_min_c)) / Math.max(1, Number(month.temperature_max_c) - Number(month.temperature_min_c))) * 100))}%` });
+        const calendarMonthLabel = (month) => new Intl.DateTimeFormat(displayLocale, { month: "short", timeZone: "UTC" }).format(new Date(Date.UTC(2000, month - 1, 15)));
         const recordLabel = (type) => ({
             coldest_temperature: "Tiefste Temperatur",
             hottest_temperature: "Höchste Temperatur",
@@ -1410,9 +1499,9 @@ const ModernEAIWeatherPage = {
             aggregates, monthly, records, warnings, hasOfficialWarnings, hasModelWarnings, warningSummary, rainfall, rainDays, rainRateDays, rainfallAvailable, rainfallRateAvailable, rainfallTitle, historySince, historyQualityLabel,
             yearComparison, sourceCards, sourceComparisonRows, missingSourceLabels, sourceAvailabilityLabel,
             coverageLabel, forecastRain, narrative, qualityRows, trendLabel, qualityEyebrow, qualityTitle, qualityProvenance, accuracyProvenance, number, integer, percent, temperature,
-            precipitation, precipitationRate, irradiance, signedTemperature, precipitationProbability, precipitationOutlook, dateTime, dateOnly, shortDate, time, dayName, daySummary, weatherSymbol, weatherDescription, precipitationInconsistent, dayIcon,
-            warningTitle, warningIcon, warningSourceLabel, severityLabel, impactLabel, warningEvidence, warningAction, warningPeriod, monthLabel, monthStyle,
-            monthAverageStyle, recordLabel, recordValue, rainBar,
+            precipitation, precipitationRate, irradiance, signedTemperature, signedNumber, precipitationProbability, precipitationOutlook, dateTime, dateOnly, shortDate, time, dayName, daySummary, weatherSymbol, weatherDescription, precipitationInconsistent, dayIcon,
+            warningTitle, warningIcon, warningSourceLabel, severityLabel, impactLabel, warningEvidence, warningAction, warningPeriod, monthLabel, calendarMonthLabel,
+            monthClimate, climateRowTitle, yearBarTitle, recordLabel, recordValue, rainBar,
             cumulativeMetric, recordScope, historyRefresh, yearWindow, yearCurrentLabel, yearPreviousLabel, yearHeadline, yearComparisonFrom, yearRows, sameDayText,
             monthChart, monthChartAria, yearTrend, yearTrendAria, cumulativeOptions, cumulativeConfig, cumulativeChart, cumulativeEndValue, cumulativeAria, shownRecords, recordDate, monthIsPartial,
             historyRefreshLabel, refreshHistory, chartValue, chartPointLabel, chartAxisValue, chartAxisTime,
@@ -1421,4 +1510,4 @@ const ModernEAIWeatherPage = {
 };
 
 if (typeof window !== "undefined") window.ModernEAIWeatherPage = ModernEAIWeatherPage;
-if (typeof module !== "undefined") module.exports = { assessAccuracyProvenance, buildCumulativeModel, buildMonthComparisonModel, buildYearTrendModel, buildWeatherChartModel, matchingPoint };
+if (typeof module !== "undefined") module.exports = { assessAccuracyProvenance, buildCumulativeModel, buildMonthClimateModel, buildMonthComparisonModel, buildYearTrendModel, buildWeatherChartModel, matchingPoint };

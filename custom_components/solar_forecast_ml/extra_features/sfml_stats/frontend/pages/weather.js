@@ -28,7 +28,7 @@ const _WeatherPage = {
     template: `
         <div class="page page-weather">
             <div class="section-header">
-                <h2 class="section-title">{{ $t('nav.weather') }}</h2>
+                <h2 class="section-title">{{ $t('nav.solarWeather') }}</h2>
                 <span v-if="lastUpdated" class="weather-updated">{{ $t('common.status') }}: {{ lastUpdated }}</span>
             </div>
 

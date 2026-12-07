@@ -69,6 +69,25 @@ const STATUS_TRANSLATIONS = {
         car: 'AUTO',
         peakToday: 'PEAK HEUTE',
         alltime: 'ALLTIME',
+        house: 'Haus',
+        storage: 'Speicher',
+        heatpump: 'Wärmepumpe',
+        wallbox: 'Wallbox',
+        solarLabel: 'Solar',
+        gridLabel: 'Netz',
+        chargingCar: 'lädt das Auto',
+        ready: 'bereit',
+        heating: 'heizt',
+        off: 'aus',
+        rod: 'Heizstab',
+        fromGrid: 'davon aus dem Netz',
+        peakTodayLabel: 'Peak heute',
+        record: 'Rekord',
+        ownSupply: 'Eigenversorgung',
+        ownSupplyHint: 'Hausbedarf ohne Netzbezug',
+        production: 'Produktion',
+        productionHint: 'Erzeugungszeit heute',
+        sceneAria: 'Energiefluss am Haus',
     },
     en: {
         producing: 'Active',
@@ -87,6 +106,25 @@ const STATUS_TRANSLATIONS = {
         car: 'CAR',
         peakToday: 'PEAK TODAY',
         alltime: 'ALLTIME',
+        house: 'Home',
+        storage: 'Storage',
+        heatpump: 'Heat pump',
+        wallbox: 'Wallbox',
+        solarLabel: 'Solar',
+        gridLabel: 'Grid',
+        chargingCar: 'charging the car',
+        ready: 'ready',
+        heating: 'heating',
+        off: 'off',
+        rod: 'Heating rod',
+        fromGrid: 'from the grid',
+        peakTodayLabel: 'Peak today',
+        record: 'Record',
+        ownSupply: 'Self-supply',
+        ownSupplyHint: 'Home demand without grid import',
+        production: 'Production',
+        productionHint: 'Generation time today',
+        sceneAria: 'Energy flow at the house',
     },
     pl: {
         producing: 'Aktywna',
@@ -105,31 +143,69 @@ const STATUS_TRANSLATIONS = {
         car: 'AUTO',
         peakToday: 'SZCZYT DZIŚ',
         alltime: 'ALLTIME',
+        house: 'Dom',
+        storage: 'Magazyn',
+        heatpump: 'Pompa ciepła',
+        wallbox: 'Wallbox',
+        solarLabel: 'Solar',
+        gridLabel: 'Sieć',
+        chargingCar: 'ładuje auto',
+        ready: 'gotowy',
+        heating: 'grzeje',
+        off: 'wył.',
+        rod: 'Grzałka',
+        fromGrid: 'z sieci',
+        peakTodayLabel: 'Szczyt dziś',
+        record: 'Rekord',
+        ownSupply: 'Samowystarczalność',
+        ownSupplyHint: 'Zużycie domu bez poboru z sieci',
+        production: 'Produkcja',
+        productionHint: 'Czas produkcji dziś',
+        sceneAria: 'Przepływ energii w domu',
     }
 };
 
-function pathWidth(power) {
-    const p = Math.max(0, Number(power) || 0);
-    if (p <= 0) return 2.5;
-    return 2.5 + Math.min(3.5, Math.sqrt(p) * 0.08);
+// Live flow on the photo: anchors measured in the noon image (1672 x 941 px).
+const LIVE_FLOW_IMAGES = {
+    dawn: '/api/sfml_stats/static/modern/assets/tomorrow-dawn-v1.webp',
+    morning: '/api/sfml_stats/static/modern/assets/tomorrow-morning-v1.webp',
+    noon: '/api/sfml_stats/static/modern/assets/tomorrow-noon-v1.webp',
+    afternoon: '/api/sfml_stats/static/modern/assets/tomorrow-afternoon-v1.webp',
+    evening: '/api/sfml_stats/static/modern/assets/tomorrow-evening-v1.webp',
+    night: '/api/sfml_stats/static/modern/assets/tomorrow-night-v1.webp',
+};
+// Pixel offset of each variant against the noon image, measured by edge correlation.
+const LIVE_FLOW_OFFSETS = { dawn: [2, -3], morning: [1, 0], noon: [0, 0], afternoon: [-1, 1], evening: [1, -3], night: [2, -3] };
+const LIVE_FLOW_ROUTES = {
+    solar: [[1044, 418], [1119, 478], [1119, 569]],
+    house: [[1094, 636], [998, 631]],
+    heatpump: [[1141, 688], [1290, 683]],
+    wallbox: [[1094, 692], [860, 698], [852, 690], [505, 690], [505, 622]],
+    car: [[505, 650], [492, 672], [470, 668], [452, 652]],
+    grid: [[1238, 941], [1138, 716], [1119, 702]],
+};
+
+function liveFlowImage(hour) {
+    if (hour >= 5 && hour < 7) return 'dawn';
+    if (hour >= 7 && hour < 10) return 'morning';
+    if (hour >= 10 && hour < 14) return 'noon';
+    if (hour >= 14 && hour < 17) return 'afternoon';
+    if (hour >= 17 && hour < 20) return 'evening';
+    return 'night';
 }
 
-function particleCount(power) {
-    const p = Math.max(0, Number(power) || 0);
-    if (p <= 0) return 0;
-    if (p < 400) return 2;
-    if (p < 1200) return 3;
-    return 4;
+function liveFlowPath(points, reverse = false) {
+    const list = reverse ? [...points].reverse() : points;
+    return 'M ' + list.map((point) => point.join(' ')).join(' L ');
 }
 
-function particleDuration(power) {
-    const p = Math.max(0, Number(power) || 0);
-    if (p <= 0) return '5s';
-    if (p < 400) return '4s';
-    if (p < 1200) return '3s';
-    return '2s';
+function liveFlowWidth(power) {
+    return Math.max(4, Math.min(9, 3 + Math.sqrt(Math.abs(power)) / 14));
 }
 
+function liveFlowDuration(power) {
+    return `${Math.round(Math.max(0.9, 3.2 - Math.abs(power) / 2500) * 100) / 100}s`;
+}
 
 const _HomePage = {
     props: {
@@ -175,173 +251,54 @@ const _HomePage = {
                     <span class="flow-time">{{ currentTime }}</span>
                 </div>
             </div>
-            <div class="flow-layout">
-            <svg class="isometric-energy-flow" viewBox="0 0 1024 576" preserveAspectRatio="xMidYMid meet"
-                 style="width:100%; height:auto; display:block;">
-                <defs>
-                    <filter id="flowSoftGlow" x="-50%" y="-50%" width="200%" height="200%">
-                        <feGaussianBlur stdDeviation="6" result="blur"/>
-                        <feMerge>
-                            <feMergeNode in="blur"/>
-                            <feMergeNode in="SourceGraphic"/>
-                        </feMerge>
-                    </filter>
-                    <marker id="leaderDot" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6">
-                        <circle cx="5" cy="5" r="3" class="leader-dot-circle" />
-                    </marker>
-                </defs>
-
-                <!-- Background Rendered Image (Full Image, y=0) -->
-                <image href="/api/sfml_stats/static/solar_house_flow_bg.png" x="0" y="0" width="1024" height="576"/>
-
-                <!-- Active Flow Connections -->
-                <g v-for="route in routes" :key="route.id">
-                    <!-- Inactive/Background Path -->
-                    <path
-                        :d="route.d"
-                        class="flow-route-bg"
-                        :style="{ strokeWidth: route.width + 'px' }"
-                    ></path>
-                    <!-- Active Glowing Path -->
-                    <path
-                        v-if="route.active"
-                        :d="route.d"
-                        class="flow-route"
-                        :class="'route-' + route.theme"
-                        :style="{ strokeWidth: route.width + 'px' }"
-                    ></path>
-                    <path
-                        v-if="route.active"
-                        :d="route.d"
-                        class="flow-route-glow"
-                        :class="'route-' + route.theme"
-                        :style="{ strokeWidth: (route.width + 6) + 'px' }"
-                    ></path>
-                    <!-- Flow Particles -->
-                    <g v-if="route.active">
-                        <circle
-                            v-for="idx in route.particles"
-                            :key="route.id + '-' + idx"
-                            class="flow-particle"
-                            :class="'particle-' + route.theme"
-                            r="4"
-                        >
-                            <animateMotion
-                                :dur="route.duration"
-                                :begin="(idx - 1) * 0.7 + 's'"
-                                repeatCount="indefinite"
-                                :path="route.d"
-                            />
-                        </circle>
-                    </g>
-                </g>
-
-                <!-- Leader Lines for Annotation -->
-                <path d="M 589 174 L 589 80" class="leader-line" marker-start="url(#leaderDot)"></path>
-                <path d="M 752 320 L 752 80" class="leader-line" marker-start="url(#leaderDot)"></path>
-                <path d="M 874 40 L 874 90" class="leader-line-separator"></path>
-                <path d="M 150 40 L 150 90" class="leader-line-separator"></path>
-
-                <!-- 0. PEAK TODAY / ALLTIME -->
-                <g transform="translate(135, 44)" class="text-block-left">
-                    <text x="0" y="0" class="val-main solar">{{ infoData.peakTodayW != null ? $n(infoData.peakTodayW, 0) + ' W' : '--' }}</text>
-                    <text x="0" y="16" class="label-sub">{{ localText('peakToday') }}</text>
-                    <text x="0" y="32" class="status-sub neutral">{{ infoData.peakTodayTime || '--' }}</text>
-                </g>
-                <g transform="translate(165, 44)">
-                    <text x="0" y="0" class="val-main" style="filter: drop-shadow(0 0 1px color-mix(in srgb, var(--solar, rgb(253, 230, 138)) 30%, transparent));">{{ infoData.peakAlltimeW != null ? infoData.peakAlltimeW + ' W' : '--' }}</text>
-                    <text x="0" y="16" class="label-sub">{{ localText('alltime') }}</text>
-                    <text x="0" y="32" class="status-sub neutral">{{ infoData.peakAlltimeDate || '--' }}</text>
-                </g>
-                <path d="M 645 448 L 645 535" class="leader-line" marker-start="url(#leaderDot)"></path>
-                <path d="M 95 476 L 95 535" class="leader-line" marker-start="url(#leaderDot)"></path>
-                <path d="M 437 398 L 437 460 L 378 460 L 378 535" class="leader-line" marker-start="url(#leaderDot)"></path>
-
-                <!-- Text-Blöcke (transform="translate(x y)") -->
-                <!-- 1. SOLAR -->
-                <g transform="translate(859, 44)" class="text-block-left">
-                    <text x="0" y="0" class="val-main solar">{{ fmtW(flow.solar_power) }}</text>
-                    <text x="0" y="16" class="label-sub">{{ localText('solar') }}</text>
-                    <text x="0" y="32" class="status-sub" :class="flow.solar_power > 10 ? 'producing' : 'idle'">
-                        {{ flow.solar_power > 10 ? localText('producing') : localText('idle') }}
-                    </text>
-                </g>
-
-                <!-- 2. HOME -->
-                <g transform="translate(889, 44)">
-                    <text x="0" y="0" class="val-main home">{{ fmtW(flow.home_consumption) }}</text>
-                    <text x="0" y="16" class="label-sub">{{ localText('home') }}</text>
-                    <text x="0" y="32" class="status-sub neutral" v-if="!(consumers.heatpump?.power > 10 || consumers.heatingrod?.power > 10)">{{ localText('home_desc') }}</text>
-                    <text x="0" y="32" class="val-extra heatpump" v-if="consumers.heatpump?.power > 10">
-                        ♨️ HP: {{ fmtW(consumers.heatpump.power) }}
-                    </text>
-                    <text x="0" y="45" class="val-extra heatingrod" v-if="consumers.heatingrod?.power > 10">
-                        🔥 HS: {{ fmtW(consumers.heatingrod.power) }}
-                    </text>
-                </g>
-
-                <!-- 3. CAR -->
-                <g transform="translate(110, 520)" v-if="consumers.wallbox?.configured">
-                    <text x="0" y="0" class="val-main car">{{ fmtW(consumers.wallbox.power) }}</text>
-                    <text x="0" y="16" class="label-sub">{{ localText('car') }}</text>
-                    <text x="0" y="32" class="status-sub" :class="consumers.wallbox.power > 10 ? 'charging' : 'idle'">
-                        {{ consumers.wallbox.power > 10 ? localText('charging') : localText('idle') }}
-                    </text>
-                </g>
-
-                <!-- 4. GRID -->
-                <g transform="translate(434, 520)">
-                    <text x="0" y="0" class="val-main grid" :class="gridStateColorClass">{{ gridPowerAbsText }}</text>
-                    <text x="0" y="16" class="label-sub">{{ localText('grid') }}</text>
-                    <text x="0" y="32" class="status-sub" :class="gridStateColorClass">
-                        {{ gridStateTextLocal }}
-                    </text>
-                </g>
-
-                <!-- 5. BATTERY -->
-                <g transform="translate(623, 520)" v-if="flow.battery_soc != null">
-                    <text x="0" y="0" class="val-main battery">{{ batteryPowerText }}</text>
-                    <text x="0" y="16" class="label-sub">{{ localText('battery') }} · {{ flow.battery_soc != null ? $n(flow.battery_soc, 0) + '%' : '--' }}</text>
-                    <text x="0" y="32" class="status-sub" :class="batteryStateClass">
-                        {{ batteryStateTextLocal }}
-                    </text>
-                </g>
-            </svg>
-
-            <!-- INFO PANEL (rechts neben SVG) -->
-            <div class="flow-info-panel">
-                <div class="info-item">
-                    <span class="info-label">☀ {{ $t('home.panel.solar') }}</span>
-                    <span class="info-value" style="color: var(--solar)">{{ fmtW(flow.solar_power) }}</span>
+            <div class="live-flow">
+                <div class="live-flow-stage">
+                    <svg class="live-flow-scene" :viewBox="liveFlow.viewBox" preserveAspectRatio="xMidYMid slice" role="img" :aria-label="liveFlow.aria">
+                        <defs>
+                            <filter id="liveFlowGlow" x="-20%" y="-20%" width="140%" height="140%">
+                                <feGaussianBlur stdDeviation="6"/>
+                            </filter>
+                        </defs>
+                        <image :href="liveFlow.image" x="0" y="0" width="1672" height="941" preserveAspectRatio="none"/>
+                        <g :transform="liveFlow.offset">
+                            <g v-if="liveFlow.socHeight != null" class="live-flow-soc">
+                                <rect x="1101" :y="697 - liveFlow.socHeight" width="36" :height="liveFlow.socHeight" rx="3" class="live-flow-soc-fill"/>
+                                <rect x="1101" :y="697 - liveFlow.socHeight" width="36" height="3" class="live-flow-soc-edge"/>
+                            </g>
+                            <g v-for="cable in liveFlow.cables" :key="cable.id">
+                                <path :d="cable.d" class="live-flow-track"/>
+                                <template v-if="cable.active">
+                                    <path :d="cable.d" class="live-flow-glow" :class="'tone-' + cable.tone" :stroke-width="cable.width * 3.2"/>
+                                    <path :d="cable.d" class="live-flow-line" :class="'tone-' + cable.tone" :stroke-width="cable.width"/>
+                                    <path :d="cable.d" class="live-flow-pulse" :stroke-width="Math.max(2.5, cable.width * 0.55)" :style="{ animationDuration: cable.duration }"/>
+                                </template>
+                            </g>
+                            <circle v-for="port in liveFlow.ports" :key="port.id" :cx="port.x" :cy="port.y" r="7" class="live-flow-port" :class="'tone-' + port.tone"/>
+                            <g v-for="item in liveFlow.callouts" :key="item.id" class="live-flow-callout">
+                                <path :d="item.leader" class="live-flow-leader"/>
+                                <rect :x="item.x" :y="item.y" width="236" height="104" rx="18" class="live-flow-callout-bg"/>
+                                <circle :cx="item.x + 26" :cy="item.y + 30" r="8" class="live-flow-dot" :class="'tone-' + item.tone"/>
+                                <text :x="item.x + 42" :y="item.y + 36" class="live-flow-callout-label">{{ item.label }}</text>
+                                <text :x="item.x + 20" :y="item.y + 72" class="live-flow-callout-value">{{ item.value }}</text>
+                                <text :x="item.x + 20" :y="item.y + 95" class="live-flow-callout-sub">{{ item.sub }}</text>
+                            </g>
+                        </g>
+                    </svg>
                 </div>
-                <div class="info-item">
-                    <span class="info-label">🏠 {{ $t('home.panel.demand') }}</span>
-                    <span class="info-value">{{ fmtW(flow.home_consumption) }}</span>
+                <div class="live-flow-tiles">
+                    <div v-for="item in liveFlow.callouts" :key="'tile-' + item.id" class="live-flow-tile">
+                        <span><i :class="'tone-' + item.tone"></i>{{ item.label }}</span>
+                        <b>{{ item.value }}</b>
+                        <small>{{ item.sub }}</small>
+                    </div>
                 </div>
-                <div class="info-item">
-                    <span class="info-label">🔋 {{ $t('home.panel.battery') }}</span>
-                    <span class="info-value" :style="{color: flow.battery_power > 0 ? 'var(--price-cheap)' : flow.battery_power < 0 ? 'var(--house, #f97316)' : 'var(--text-secondary)'}">
-                        {{ flow.battery_power > 0 ? '+' : '' }}{{ fmtW(flow.battery_power) }}
-                    </span>
-                    <span v-if="flow.grid_to_battery > 10" class="info-value info-small" style="color: var(--price-expensive)">{{ $t('home.panel.batteryFromGrid', { value: fmtW(flow.grid_to_battery) }) }}</span>
+                <div class="live-flow-kpis">
+                    <div class="live-flow-kpi"><span>{{ localText('peakTodayLabel') }}</span><b>{{ infoData.peakTodayW != null ? fmtW(infoData.peakTodayW) : '--' }}</b><small>{{ infoData.peakTodayTime || '--' }}</small></div>
+                    <div class="live-flow-kpi"><span>{{ localText('record') }}</span><b>{{ infoData.peakAlltimeW != null ? fmtW(infoData.peakAlltimeW) : '--' }}</b><small>{{ infoData.peakAlltimeDate || '--' }}</small></div>
+                    <div class="live-flow-kpi"><span>{{ localText('ownSupply') }}</span><b>{{ liveFlow.ownSupply != null ? $n(liveFlow.ownSupply, 0) + ' %' : '--' }}</b><small>{{ localText('ownSupplyHint') }}</small></div>
+                    <div class="live-flow-kpi"><span>{{ localText('production') }}</span><b>{{ infoData.productionHours ? infoData.productionHours + ' h' : '--' }}</b><small>{{ localText('productionHint') }}</small></div>
                 </div>
-                <div class="info-item">
-                    <span class="info-label">⚡ {{ $t('home.panel.grid') }}</span>
-                    <span class="info-value" :style="{color: gridImportW > 10 ? 'var(--price-expensive)' : flow.house_to_grid > 10 ? 'var(--price-cheap)' : 'var(--text-secondary)'}">
-                        <template v-if="gridImportW > 10">{{ fmtW(gridImportW) }} ↓</template>
-                        <template v-else-if="flow.house_to_grid > 10">{{ fmtW(flow.house_to_grid) }} ↑</template>
-                        <template v-else-if="gridUnknown">--</template>
-                        <template v-else>0 W</template>
-                    </span>
-                </div>
-                <div class="info-divider"></div>
-                <div class="info-item">
-                    <span class="info-label">⏱ {{ $t('home.panel.production') }}</span>
-                    <span class="info-value info-small">{{ infoData.productionHours || '--' }}h</span>
-                </div>
-            </div>
-
-            </div><!-- /flow-layout -->
+            </div><!-- /live-flow -->
         </div>
 
         <section v-if="hubbleView" class="hubble-card" :aria-label="$t('home.hubble.title')">
@@ -1215,66 +1172,86 @@ const _HomePage = {
             return 'idle';
         });
 
-        const routes = computed(() => {
-            const routeImportW = flow.withheld.includes('grid_to_house')
-                ? Number(flow.smartmeter_import) || 0
-                : (Number(flow.grid_to_house) || 0) + (Number(flow.grid_to_battery) || 0);
-            const routeList = [
-                // 1. Solar to Inverter
-                {
-                    id: 'solar-inverter',
-                    d: 'M 414 171 L 437 185 L 437 354',
-                    power: flow.solar_power,
-                    theme: 'solar',
-                },
-                // 2. Inverter to Battery (charging/discharging)
-                {
-                    id: 'inverter-battery',
-                    d: flow.battery_power >= 0 
-                        ? 'M 437 398 L 437 448 L 645 448 L 645 415' 
-                        : 'M 645 415 L 645 448 L 437 448 L 437 398',
-                    power: Math.abs(flow.battery_power),
-                    theme: 'battery',
-                },
-                // 3. Inverter to EV Car (via wallbox)
-                {
-                    id: 'inverter-car',
-                    d: (consumers.wallbox?.power || 0) > 10
-                        ? 'M 430 376 L 276 376 L 276 400 L 235 400 L 235 415'
-                        : 'M 235 415 L 235 400 L 276 400 L 276 376 L 430 376',
-                    power: consumers.wallbox?.power || 0,
-                    theme: 'car',
-                },
-                // 4. Inverter to House Load
-                {
-                    id: 'inverter-house',
-                    d: 'M 475 376 L 515 376',
-                    power: flow.home_consumption,
-                    theme: 'house',
-                },
-                // 5. Grid Connections
-                {
-                    id: 'grid-inverter',
-                    d: routeImportW > 10
-                        ? 'M 378 492 L 378 460 L 437 460 L 437 398' 
-                        : 'M 437 398 L 437 460 L 378 460 L 378 492',
-                    power: routeImportW > 10
-                        ? routeImportW
-                        : flow.house_to_grid,
-                    theme: routeImportW > 10 ? 'grid' : 'export',
-                }
-            ];
+        const liveFlowNarrow = ref(false);
+        let liveFlowMedia = null;
+        const syncLiveFlowNarrow = () => { liveFlowNarrow.value = Boolean(liveFlowMedia?.matches); };
 
-            return routeList.map((route) => {
-                const power = Math.max(0, Number(route.power) || 0);
-                return {
-                    ...route,
-                    active: power > 10,
-                    width: pathWidth(power),
-                    particles: particleCount(power),
-                    duration: particleDuration(power),
-                };
+        const liveFlow = computed(() => {
+            const hour = Number(formatHaTime(new Date(workflowClockNow.value), { hour: '2-digit', hourCycle: 'h23' }));
+            const image = liveFlowImage(Number.isFinite(hour) ? hour : new Date(workflowClockNow.value).getHours());
+            const [dx, dy] = LIVE_FLOW_OFFSETS[image];
+            const solarW = Math.max(0, Number(flow.solar_power) || 0);
+            const homeW = Math.max(0, Number(flow.home_consumption) || 0);
+            const batteryW = Number(flow.battery_power) || 0;
+            const soc = flow.battery_soc != null && Number.isFinite(Number(flow.battery_soc)) ? Number(flow.battery_soc) : null;
+            const hasBattery = soc != null || Math.abs(batteryW) > 10;
+            const importW = Number(gridImportW.value) || 0;
+            const exportW = Number(flow.house_to_grid) || 0;
+            const gridKnown = !gridUnknown.value;
+            const heatpump = consumers.heatpump?.configured ? consumers.heatpump : null;
+            const wallbox = consumers.wallbox?.configured ? consumers.wallbox : null;
+            const rod = consumers.heatingrod?.configured ? consumers.heatingrod : null;
+            const heatpumpW = Math.max(0, Number(heatpump?.power) || 0);
+            const wallboxW = Math.max(0, Number(wallbox?.power) || 0);
+            const cable = (id, points, power, tone, reverse = false) => ({
+                id,
+                power,
+                d: liveFlowPath(points, reverse),
+                active: power > 10,
+                tone,
+                width: liveFlowWidth(power),
+                duration: liveFlowDuration(power),
             });
+            const gridTone = exportW > 10 ? 'export' : 'import';
+            const cables = [
+                cable('solar', LIVE_FLOW_ROUTES.solar, solarW, 'solar'),
+                cable('house', LIVE_FLOW_ROUTES.house, homeW, 'house'),
+                cable('grid', LIVE_FLOW_ROUTES.grid, exportW > 10 ? exportW : gridKnown ? importW : 0, gridTone, exportW > 10),
+            ];
+            const ports = [
+                { id: 'solar', x: 1044, y: 418, tone: 'solar' },
+                { id: 'house', x: 998, y: 631, tone: 'house' },
+                { id: 'grid', x: 1238, y: 941, tone: gridTone },
+            ];
+            const grid = gridPowerAbsText.value;
+            const callouts = [
+                { id: 'solar', tone: 'solar', label: localText('solarLabel'), value: fmtW(solarW), sub: solarW > 10 ? localText('producing') : localText('idle'), x: 1400, y: 200, leader: 'M 1400 252 L 1210 370' },
+                { id: 'house', tone: 'house', label: localText('house'), value: fmtW(homeW), sub: (rod && Number(rod.power) > 10) ? `${localText('rod')} ${fmtW(rod.power)}` : localText('home_desc'), x: 640, y: 770, leader: 'M 876 800 L 996 640' },
+            ];
+            if (hasBattery) {
+                const batteryState = batteryW > 10
+                    ? `${localText('charging')} ${fmtW(batteryW)}`
+                    : batteryW < -10 ? `${localText('discharging')} ${fmtW(Math.abs(batteryW))}` : localText('standby');
+                const fromGrid = Number(flow.grid_to_battery) > 10 ? ` · ${fmtW(flow.grid_to_battery)} ${localText('fromGrid')}` : '';
+                callouts.push({ id: 'storage', tone: 'battery', label: localText('storage'), value: soc != null ? `${Math.round(soc)} %` : fmtW(Math.abs(batteryW)), sub: batteryState + fromGrid, x: 1235, y: 470, leader: 'M 1235 560 L 1142 600' });
+            }
+            if (heatpump) {
+                cables.push(cable('heatpump', LIVE_FLOW_ROUTES.heatpump, heatpumpW, 'heat'));
+                ports.push({ id: 'heatpump', x: 1290, y: 683, tone: 'heat' });
+                callouts.push({ id: 'heatpump', tone: 'heat', label: localText('heatpump'), value: heatpump.power == null ? '--' : fmtW(heatpumpW), sub: heatpumpW > 10 ? localText('heating') : localText('off'), x: 1420, y: 560, leader: 'M 1420 640 L 1376 650' });
+            }
+            if (wallbox) {
+                cables.push(cable('wallbox', LIVE_FLOW_ROUTES.wallbox, wallboxW, 'car'));
+                cables.push(cable('car', LIVE_FLOW_ROUTES.car, wallboxW, 'car'));
+                ports.push({ id: 'wallbox', x: 505, y: 622, tone: 'car' }, { id: 'car', x: 452, y: 652, tone: 'car' });
+                callouts.push({ id: 'wallbox', tone: 'car', label: localText('wallbox'), value: wallbox.power == null ? '--' : fmtW(wallboxW), sub: wallboxW > 10 ? localText('chargingCar') : localText('ready'), x: 250, y: 330, leader: 'M 480 434 L 504 552' });
+            }
+            callouts.push({ id: 'grid', tone: gridTone, label: localText('gridLabel'), value: grid, sub: gridStateTextLocal.value, x: 1310, y: 800, leader: 'M 1310 850 L 1250 905' });
+            const houseImport = flow.withheld.includes('grid_to_house') ? null : Number(flow.grid_to_house);
+            const ownSupply = homeW > 10 && Number.isFinite(houseImport)
+                ? Math.max(0, Math.min(100, 100 * (1 - houseImport / homeW)))
+                : null;
+            return {
+                image: LIVE_FLOW_IMAGES[image],
+                offset: `translate(${dx} ${dy})`,
+                viewBox: liveFlowNarrow.value ? '300 250 1220 640' : '0 0 1672 941',
+                aria: localText('sceneAria'),
+                socHeight: hasBattery && soc != null ? Math.max(0, Math.min(100, soc)) * 1.22 : null,
+                cables,
+                ports,
+                callouts,
+                ownSupply,
+            };
         });
 
         const hubbleExpanded = ref(false);
@@ -3875,6 +3852,11 @@ const _HomePage = {
         let smartChargingTimer = null;
 
         onMounted(async () => {
+            if (window.matchMedia) {
+                liveFlowMedia = window.matchMedia('(max-width: 760px)');
+                syncLiveFlowNarrow();
+                liveFlowMedia.addEventListener?.('change', syncLiveFlowNarrow);
+            }
             updateClock();
             clockTimer = setInterval(updateClock, 1000);
             restoreForecastLegendSelected();
@@ -3943,6 +3925,7 @@ const _HomePage = {
         };
 
         onUnmounted(() => {
+            liveFlowMedia?.removeEventListener?.('change', syncLiveFlowNarrow);
             if (clockTimer) clearInterval(clockTimer);
             if (flowTimer) clearInterval(flowTimer);
             if (powerTimer) clearInterval(powerTimer);
@@ -4008,7 +3991,7 @@ const _HomePage = {
             forecastBandColor, forecastBandColorFromAccuracy, yieldDeviationColor,
             getSparklinePath, getSparklineAreaPath,
             getWeatherSymbol, statusChipClass, statusChipTitle,
-            consumers, routes, batteryPowerText, batteryStateTextLocal,
+            consumers, liveFlow, batteryPowerText, batteryStateTextLocal,
             batteryStateClass, gridPowerAbsText, gridStateTextLocal,
             gridStateColorClass, gridImportW, gridUnknown, localText,
             hasBatteryChart, batteryChartStats,
@@ -4961,118 +4944,176 @@ const _HomePage = {
                 text-align: center;
             }
         }
-        /* ===== Photorealistic Twilight Energy Flow ===== */
-        .flow-subtle-axis {
-            stroke: color-mix(in srgb, var(--text-primary) 4%, transparent);
-            stroke-width: 1px;
-            stroke-dasharray: 4 12;
+        /* ===== Live energy flow on the house photo ===== */
+        .live-flow {
+            display: grid;
+            gap: var(--space-sm);
+            /* design-ok: line and label colours sit on the photo and stay the same in both themes */
+            --lf-solar: #ffcf70; /* design-ok: on photo */
+            --lf-house: #f2a36b; /* design-ok: on photo */
+            --lf-import: #ff8b73; /* design-ok: on photo */
+            --lf-export: #8be0a8; /* design-ok: on photo */
+            --lf-battery: #8be0a8; /* design-ok: on photo */
+            --lf-car: #c3aaff; /* design-ok: on photo */
+            --lf-heat: #ffb347; /* design-ok: on photo */
+            --lf-ink: #f7f2ea; /* design-ok: text on photo */
+            --lf-ink-soft: #c9d4dc; /* design-ok: text on photo */
+            --lf-glass: rgba(8, 16, 24, 0.62); /* design-ok: label surface on photo */
+            --lf-edge: rgba(255, 255, 255, 0.16); /* design-ok: label edge on photo */
         }
-        [data-theme="light"] .flow-subtle-axis {
-            stroke: rgba(15, 23, 42, 0.04);
+        .live-flow-stage {
+            overflow: hidden;
+            border-radius: var(--radius-md);
+            background: var(--surface-inset);
         }
-
-        /* ===== Leader Lines for Annotation ===== */
-        .leader-line {
+        .live-flow-scene {
+            display: block;
+            width: 100%;
+            height: auto;
+            aspect-ratio: 1672 / 941;
+        }
+        .live-flow-track {
             fill: none;
-            stroke: color-mix(in srgb, var(--text-primary) 25%, transparent);
-            stroke-width: 1px;
-            stroke-dasharray: 2 3;
-        }
-        .leader-line-separator {
-            fill: none;
-            stroke: color-mix(in srgb, var(--text-primary) 15%, transparent);
-            stroke-width: 1px;
-        }
-        .leader-dot-circle {
-            fill: color-mix(in srgb, var(--text-primary) 40%, transparent);
-        }
-
-        /* Route Paths and Glow */
-        .flow-route-bg {
-            fill: none;
-            stroke: color-mix(in srgb, var(--text-primary) 8%, transparent);
+            stroke: var(--lf-edge);
+            stroke-width: 3;
             stroke-linecap: round;
+            stroke-linejoin: round;
         }
-        .flow-route {
+        .live-flow-line,
+        .live-flow-glow,
+        .live-flow-pulse {
             fill: none;
             stroke-linecap: round;
-            filter: drop-shadow(0 0 2px currentColor);
+            stroke-linejoin: round;
         }
-        .flow-route-glow {
-            fill: none;
-            stroke-linecap: round;
-            filter: url(#flowSoftGlow);
+        .live-flow-glow {
             opacity: 0.35;
+            filter: url(#liveFlowGlow);
         }
-
-        /* Route Theme Colors */
-        .route-solar { stroke: var(--solar, #fbbf24); color: var(--solar, #fbbf24); }
-        .route-battery { stroke: var(--success, #22c55e); color: var(--success, #22c55e); }
-        .route-grid { stroke: var(--chart-series-ai, #a855f7); color: var(--chart-series-ai, #a855f7); }
-        .route-export { stroke: var(--accent, #06b6d4); color: var(--accent, #06b6d4); }
-        .route-house { stroke: var(--accent, #22d3ee); color: var(--accent, #22d3ee); }
-        .route-car { stroke: var(--accent, #38bdf8); color: var(--accent, #38bdf8); }
-
-        /* Particles */
-        .flow-particle {
-            filter: url(#flowSoftGlow);
+        .live-flow-pulse {
+            stroke: var(--lf-ink);
+            stroke-dasharray: 34 120;
+            opacity: 0.9;
+            animation: live-flow-pulse 2s linear infinite;
         }
-        .particle-solar { fill: var(--solar, #fde047); }
-        .particle-battery { fill: var(--success, #4ade80); }
-        .particle-grid { fill: var(--chart-series-ai, #c084fc); }
-        .particle-export { fill: var(--accent, #22d3ee); }
-        .particle-house { fill: var(--accent, #67e8f9); }
-        .particle-car { fill: var(--accent, #7dd3fc); }
-
-        /* Text Blocks */
-        .val-main {
-            font-family: var(--font-family);
-            font-size: 24px;
+        @keyframes live-flow-pulse {
+            to { stroke-dashoffset: -154; }
+        }
+        .live-flow .tone-solar { stroke: var(--lf-solar); fill: var(--lf-solar); background: var(--lf-solar); }
+        .live-flow .tone-house { stroke: var(--lf-house); fill: var(--lf-house); background: var(--lf-house); }
+        .live-flow .tone-import { stroke: var(--lf-import); fill: var(--lf-import); background: var(--lf-import); }
+        .live-flow .tone-export { stroke: var(--lf-export); fill: var(--lf-export); background: var(--lf-export); }
+        .live-flow .tone-battery { stroke: var(--lf-battery); fill: var(--lf-battery); background: var(--lf-battery); }
+        .live-flow .tone-car { stroke: var(--lf-car); fill: var(--lf-car); background: var(--lf-car); }
+        .live-flow .tone-heat { stroke: var(--lf-heat); fill: var(--lf-heat); background: var(--lf-heat); }
+        .live-flow .live-flow-line.tone-solar,
+        .live-flow .live-flow-line.tone-house,
+        .live-flow .live-flow-line.tone-import,
+        .live-flow .live-flow-line.tone-export,
+        .live-flow .live-flow-line.tone-battery,
+        .live-flow .live-flow-line.tone-car,
+        .live-flow .live-flow-line.tone-heat,
+        .live-flow .live-flow-glow {
+            fill: none;
+        }
+        .live-flow-port {
+            stroke: var(--lf-glass);
+            stroke-width: 3;
+        }
+        .live-flow-soc-fill {
+            fill: var(--lf-battery);
+            opacity: 0.38;
+        }
+        .live-flow-soc-edge {
+            fill: var(--lf-battery);
+            opacity: 0.95;
+        }
+        .live-flow-leader {
+            fill: none;
+            stroke: var(--lf-ink-soft);
+            stroke-width: 1.5;
+            opacity: 0.6;
+        }
+        .live-flow-callout-bg {
+            fill: var(--lf-glass);
+            stroke: var(--lf-edge);
+            stroke-width: 1.5;
+        }
+        .live-flow-dot {
+            stroke: var(--lf-glass);
+            stroke-width: 2;
+        }
+        .live-flow-callout-label {
+            fill: var(--lf-ink-soft);
+            font: 700 17px var(--font-family);
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+        .live-flow-callout-value {
+            fill: var(--lf-ink);
+            font: 750 34px var(--font-family);
+            font-variant-numeric: tabular-nums;
+        }
+        .live-flow-callout-sub {
+            fill: var(--lf-ink-soft);
+            font: 500 19px var(--font-family);
+        }
+        .live-flow-tiles {
+            display: none;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: var(--space-sm);
+        }
+        .live-flow-tile,
+        .live-flow-kpi {
+            display: grid;
+            gap: 2px;
+            min-width: 0;
+            padding: var(--space-sm) 12px;
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-md);
+            background: var(--surface-data);
+        }
+        .live-flow-tile span,
+        .live-flow-kpi span {
+            color: var(--text-muted);
+            font-size: .75rem;
             font-weight: 700;
-            fill: #ffffff;
-            letter-spacing: -0.02em;
+            letter-spacing: .06em;
+            text-transform: uppercase;
         }
-        .label-sub {
-            font-family: var(--font-family);
-            font-size: 12px;
-            font-weight: 600;
-            fill: #94a3b8;
-            letter-spacing: 0.08em;
+        .live-flow-tile span i {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            margin-right: 6px;
+            border-radius: 50%;
+            vertical-align: middle;
         }
-        .status-sub {
-            font-family: var(--font-family);
-            font-size: 12px;
-            font-weight: 500;
+        .live-flow-tile b,
+        .live-flow-kpi b {
+            color: var(--text-primary);
+            font-size: 1.125rem;
+            font-variant-numeric: tabular-nums;
         }
-        .status-sub.producing { fill: var(--solar, #fbbf24); }
-        .status-sub.charging { fill: var(--success, #22c55e); }
-        .status-sub.discharging { fill: var(--accent, #38bdf8); }
-        .status-sub.export { fill: var(--accent, #06b6d4); }
-        .status-sub.import { fill: var(--chart-series-ai, #a855f7); }
-        .status-sub.idle { fill: #94a3b8; }
-        .status-sub.neutral { fill: #94a3b8; }
-
-        /* Extra Consumer info under home load */
-        .val-extra {
-            font-family: var(--font-family);
-            font-size: 12px;
-            font-weight: 500;
+        .live-flow-tile small,
+        .live-flow-kpi small {
+            color: var(--text-secondary);
+            font-size: .75rem;
         }
-        .val-extra.heatpump { fill: var(--danger, #fb7185); }
-        .val-extra.heatingrod { fill: var(--house, #f97316); }
-
-        /* Text Alignment Left Overrides */
-        .text-block-left text {
-            text-anchor: end;
+        .live-flow-kpis {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: var(--space-sm);
         }
-        
-        /* Subtle glow filters on text values */
-        .val-main.solar { filter: drop-shadow(0 0 1px color-mix(in srgb, var(--solar, rgb(251, 191, 36)) 30%, transparent)); }
-        .val-main.home { filter: drop-shadow(0 0 1px color-mix(in srgb, var(--accent, rgb(34, 211, 238)) 30%, transparent)); }
-        .val-main.battery { filter: drop-shadow(0 0 1px color-mix(in srgb, var(--success, rgb(34, 197, 94)) 30%, transparent)); }
-        .val-main.car { filter: drop-shadow(0 0 1px color-mix(in srgb, var(--accent, rgb(56, 189, 248)) 30%, transparent)); }
-        .val-main.grid.import { filter: drop-shadow(0 0 1px color-mix(in srgb, var(--chart-series-ai, rgb(168, 85, 247)) 30%, transparent)); }
-        .val-main.grid.export { filter: drop-shadow(0 0 1px color-mix(in srgb, var(--accent, rgb(6, 182, 212)) 30%, transparent)); }
+        @media (max-width: 760px) {
+            .live-flow-scene { aspect-ratio: 1220 / 640; }
+            .live-flow-callout { display: none; }
+            .live-flow-tiles { display: grid; }
+            .live-flow-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .live-flow-pulse { animation: none; opacity: 0; }
+        }
 
         /* ===== Panel Groups ===== */
         .panel-groups-grid {
@@ -5643,81 +5684,6 @@ const _HomePage = {
             .panel-groups-grid.count-2 {
                 grid-template-columns: minmax(0, 1fr);
             }
-        }
-
-        /* === FLOW LAYOUT (SVG + Info Panel under SVG) === */
-        .flow-layout {
-            display: flex;
-            flex-direction: column;
-            align-items: stretch;
-            background: var(--bg-card);
-            border-radius: var(--radius-lg);
-            border: 1px solid var(--border-default);
-            overflow: hidden;
-        }
-
-        .flow-layout > svg {
-            width: 100%;
-            height: auto;
-            max-height: 70vh;
-            display: block;
-        }
-
-        .flow-info-panel {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
-            gap: var(--space-md);
-            padding: var(--space-md);
-            background: color-mix(in srgb, var(--text-primary) 1.5%, transparent);
-            border-top: 1px solid var(--border-default);
-        }
-
-        [data-theme="light"] .flow-info-panel {
-            background: rgba(15, 23, 42, 0.01);
-        }
-
-        .info-item {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            text-align: center;
-            gap: 4px;
-        }
-
-        .info-label {
-            font-size: 0.75rem;
-            color: var(--text-muted);
-            text-transform: uppercase;
-            letter-spacing: 0.06em;
-            font-weight: 600;
-        }
-
-        .info-value {
-            font-size: 1.25rem;
-            font-weight: 700;
-            font-family: var(--font-mono);
-            color: var(--text-primary);
-        }
-
-        .info-value.info-small {
-            font-size: 0.85rem;
-            font-weight: 500;
-            margin-top: -2px;
-        }
-
-        .flow-inverter-box {
-            fill: color-mix(in srgb, var(--accent, rgb(34, 211, 238)) 10%, transparent);
-            stroke: var(--accent);
-            stroke-width: 1.5px;
-            backdrop-filter: blur(4px);
-        }
-
-        .inverter-text {
-            font-family: var(--font-family);
-            font-size: 12px;
-            font-weight: 700;
-            fill: var(--accent);
-            text-anchor: middle;
         }
 
         .weather-badges {

@@ -58,6 +58,20 @@ const TABLET_MODES = [
         preview: "/api/sfml_stats/static/modern/assets/tablet-zara-horizon-consumption.webp",
         previewSize: [1200, 750],
     },
+    {
+        id: "dietmar_duo_grid",
+        name: "Dietmar-Dynamic-Grid PV & Wetter",
+        href: "/api/sfml_stats/wall?theme=duo",
+        preview: "/api/sfml_stats/static/modern/assets/tablet-dietmar-duo-grid.webp",
+        previewSize: [1200, 750],
+    },
+    {
+        id: "dietmar_duo_consumption",
+        name: "Dietmar-Consumption PV & Wetter",
+        href: "/api/sfml_stats/wall?theme=duo&mode=consumption",
+        preview: "/api/sfml_stats/static/modern/assets/tablet-dietmar-duo-consumption.webp",
+        previewSize: [1200, 750],
+    },
 ];
 
 const TABLET_COPY = {
@@ -154,6 +168,26 @@ const TABLET_COPY = {
                     "Energiefluss zu Haus, Batterie und Netz",
                     "Hausverbrauch heute und zum Akku heute",
                     "Wetter, Uhrzeit und die nächsten Tage",
+                ],
+            },
+            dietmar_duo_grid: {
+                text: "Von Dietmar: zwei Seiten im Wechsel per Tipp, Energie live und das Wetter deiner Station.",
+                items: [
+                    "Aktuelle PV-Leistung gegen die Prognose der Stunde",
+                    "Energiefluss zu Haus, Batterie und Netz",
+                    "Strompreis jetzt und günstigste Stunde (mit GPM)",
+                    "Wetterseite: Messwerte, Tageskurve und vier Tage (mit Lizenz)",
+                    "Tageskurve, Uhrzeit und die nächsten Tage",
+                ],
+            },
+            dietmar_duo_consumption: {
+                text: "Von Dietmar: zwei Seiten im Wechsel per Tipp, aus Sicht des Hauses und ohne Strompreis.",
+                items: [
+                    "Aktuelle PV-Leistung gegen die Prognose der Stunde",
+                    "Energiefluss zu Haus, Batterie und Netz",
+                    "Hausverbrauch heute und zum Akku heute",
+                    "Wetterseite: Messwerte, Tageskurve und vier Tage (mit Lizenz)",
+                    "Tageskurve, Uhrzeit und die nächsten Tage",
                 ],
             },
         },
@@ -253,6 +287,26 @@ const TABLET_COPY = {
                     "Weather, time and the next days",
                 ],
             },
+            dietmar_duo_grid: {
+                text: "By Dietmar: two pages switched by a tap, live energy and the weather from your station.",
+                items: [
+                    "Current PV power against the forecast for the hour",
+                    "Energy flow to home, battery and grid",
+                    "Current price and cheapest hour (with GPM)",
+                    "Weather page: measurements, daily curve and four days (with licence)",
+                    "Daily curve, time and the next days",
+                ],
+            },
+            dietmar_duo_consumption: {
+                text: "By Dietmar: two pages switched by a tap, from the home's point of view and without any electricity price.",
+                items: [
+                    "Current PV power against the forecast for the hour",
+                    "Energy flow to home, battery and grid",
+                    "Home consumption today and into battery today",
+                    "Weather page: measurements, daily curve and four days (with licence)",
+                    "Daily curve, time and the next days",
+                ],
+            },
         },
     },
     pl: {
@@ -348,6 +402,26 @@ const TABLET_COPY = {
                     "Przepływ energii do domu, baterii i sieci",
                     "Zużycie domu dziś i do baterii dziś",
                     "Pogoda, godzina i kolejne dni",
+                ],
+            },
+            dietmar_duo_grid: {
+                text: "Od Dietmara: dwie strony przełączane dotknięciem, energia na żywo i pogoda z twojej stacji.",
+                items: [
+                    "Aktualna moc PV wobec prognozy na tę godzinę",
+                    "Przepływ energii do domu, baterii i sieci",
+                    "Aktualna cena i najtańsza godzina (z GPM)",
+                    "Strona pogody: pomiary, krzywa dnia i cztery dni (z licencją)",
+                    "Krzywa dnia, godzina i najbliższe dni",
+                ],
+            },
+            dietmar_duo_consumption: {
+                text: "Od Dietmara: dwie strony przełączane dotknięciem, z perspektywy domu i bez ceny energii.",
+                items: [
+                    "Aktualna moc PV wobec prognozy na tę godzinę",
+                    "Przepływ energii do domu, baterii i sieci",
+                    "Zużycie domu dziś i do baterii dziś",
+                    "Strona pogody: pomiary, krzywa dnia i cztery dni (z licencją)",
+                    "Krzywa dnia, godzina i najbliższe dni",
                 ],
             },
         },

@@ -4,7 +4,7 @@
     const SHADOW_YEAR_COPY = {
         de: {
             sayHead: "Wann bekommen deine Module Schatten?",
-            say: "Jede Karte zeigt eine Modulgruppe: Zeilen sind Monate, Spalten Uhrzeiten. Rot heißt: hier steht regelmäßig etwas im Weg. Tippe auf ein Feld für Details.",
+            say: "Oben steht der Steckbrief deiner Anlage. Darunter siehst du alle Gruppen für einen Monat und den Jahresverlauf einer Gruppe, die Legende jeweils direkt daneben. Rot heißt: Hier steht regelmäßig etwas im Weg. Tippe auf ein Feld für Details.",
             missingHead: "Noch keine Jahresdaten",
             missing: "Die Daten kommen mit dem nächsten SFML-Update.",
             noGroups: "Für die letzten 365 Tage liegen noch keine Stunden vor.",
@@ -14,9 +14,48 @@
             demoTitle: "Interaktive Demo",
             demoText: "Alle Werte sind Beispieldaten einer Anlage mit zwei Modulgruppen.",
             license: "Lizenz",
-            month: "Monat",
             monthsAria: "Monat auswählen",
             legendAria: "Legende",
+            monthEyebrow: "Alle Gruppen auf einen Blick",
+            monthTitle: (m) => `Schatten im ${m}`,
+            yearEyebrow: "Jahresverlauf einer Gruppe",
+            groupsAria: "Gruppe auswählen",
+            tapHead: "Feld antippen",
+            tapText: "Zu jeder Stunde steht hier, was beobachtet wurde und wie sicher es ist.",
+            short: { obst: "Schatten", part: "zeitweise Schatten", unclear: "unklar", frost: "Reif", snow: "Schnee", free: "frei", open: "noch nicht beobachtet" },
+            span: (a, b) => `${a}–${b + 1} Uhr`,
+            plant: {
+                eyebrow: "Steckbrief",
+                title: "Deine Anlage",
+                source: "aus der SFML- und STATS-Einrichtung",
+                location: "Standort",
+                kwp: "Kilowatt Peak",
+                installed: "Installiert",
+                tfs: "TFS-HA",
+                groups: "Modulgruppen",
+                orientation: "Ausrichtung(en)",
+                station: "Wetterstation",
+                zero: "Nulleinspeisung",
+                battery: "Akku",
+                throttle: "MPPT-Drosselung",
+                yes: "ja",
+                no: "nein",
+                active: "aktiv",
+                inactive: "nicht aktiv",
+                compass: ["N", "S", "O", "W"],
+                groupSum: (wp) => `Summe der Gruppen ${wp} Wp`,
+                installedHint: "Inbetriebnahme laut Amortisation",
+                installedMissing: "in den Amortisations-Einstellungen eintragen",
+                tfsOn: "Attention AI antwortet",
+                tfsOff: "Attention AI antwortet nicht",
+                tilt: (list) => `Neigung ${list}`,
+                and: " und ",
+                sensors: (n) => `${n} Sensor${n === 1 ? "" : "en"}`,
+                zeroMax: (w) => `max. ${w} W ins Netz`,
+                throttleSub: (d) => `in 12 Monaten · an ${d} der letzten 30 Tage`,
+                throttleNone: "keine in 12 Monaten",
+                unavailable: "Der Steckbrief konnte nicht geladen werden.",
+            },
             lg: {
                 obst: "festes Hindernis, oft",
                 part: "Hindernis, zeitweise",
@@ -35,7 +74,6 @@
             low: "flach",
             mid: "mittelhoch",
             high: "hoch",
-            tap: "Feld antippen oder darüberfahren für Details.",
             cover: (l, r, a, o) => `live: ${l} · rückwirkend: ${r} · abgeleitet: ${a} · offen: ${o} Monate`,
             range: (a, b) => (a === b ? `im ${a}` : `von ${a} bis ${b}`),
             gOpen: (name) => `${name}: noch nicht beobachtet.`,
@@ -71,7 +109,7 @@
         },
         en: {
             sayHead: "When do your panels get shade?",
-            say: "Each card shows one panel group: rows are months, columns are hours. Red means something regularly blocks the sun here. Tap a cell for details.",
+            say: "At the top is the profile of your system. Below you see all groups for one month and the year of one group, each with its legend right beside it. Red means something regularly blocks the sun here. Tap a cell for details.",
             missingHead: "No year data yet",
             missing: "The data arrives with the next SFML update.",
             noGroups: "No hours are available for the last 365 days yet.",
@@ -81,9 +119,48 @@
             demoTitle: "Interactive demo",
             demoText: "All values are example data of a system with two panel groups.",
             license: "License",
-            month: "Month",
             monthsAria: "Select month",
             legendAria: "Legend",
+            monthEyebrow: "All groups at a glance",
+            monthTitle: (m) => `Shade in ${m}`,
+            yearEyebrow: "Year of one group",
+            groupsAria: "Select group",
+            tapHead: "Tap a cell",
+            tapText: "For every hour this shows what was observed and how certain it is.",
+            short: { obst: "shade", part: "shade at times", unclear: "unclear", frost: "frost", snow: "snow", free: "clear", open: "not observed yet" },
+            span: (a, b) => `${a}:00–${b + 1}:00`,
+            plant: {
+                eyebrow: "Profile",
+                title: "Your system",
+                source: "from the SFML and STATS setup",
+                location: "Location",
+                kwp: "Kilowatt peak",
+                installed: "Installed",
+                tfs: "TFS-HA",
+                groups: "Panel groups",
+                orientation: "Orientation(s)",
+                station: "Weather station",
+                zero: "Zero export",
+                battery: "Battery",
+                throttle: "MPPT throttling",
+                yes: "yes",
+                no: "no",
+                active: "active",
+                inactive: "not active",
+                compass: ["N", "S", "E", "W"],
+                groupSum: (wp) => `sum of the groups ${wp} Wp`,
+                installedHint: "commissioning date from amortization",
+                installedMissing: "enter it in the amortization settings",
+                tfsOn: "Attention AI responds",
+                tfsOff: "Attention AI does not respond",
+                tilt: (list) => `tilt ${list}`,
+                and: " and ",
+                sensors: (n) => `${n} sensor${n === 1 ? "" : "s"}`,
+                zeroMax: (w) => `max. ${w} W to the grid`,
+                throttleSub: (d) => `in 12 months · on ${d} of the last 30 days`,
+                throttleNone: "none in 12 months",
+                unavailable: "The profile could not be loaded.",
+            },
             lg: {
                 obst: "fixed obstruction, often",
                 part: "obstruction, at times",
@@ -102,7 +179,6 @@
             low: "low",
             mid: "medium height",
             high: "high",
-            tap: "Tap or hover a cell for details.",
             cover: (l, r, a, o) => `live: ${l} · retroactive: ${r} · derived: ${a} · open: ${o} months`,
             range: (a, b) => (a === b ? `in ${a}` : `from ${a} to ${b}`),
             gOpen: (name) => `${name}: not observed yet.`,
@@ -138,7 +214,7 @@
         },
         pl: {
             sayHead: "Kiedy twoje moduły są zacienione?",
-            say: "Każda karta pokazuje jedną grupę modułów: wiersze to miesiące, kolumny to godziny. Czerwony oznacza, że coś regularnie zasłania tu słońce. Dotknij pola, aby zobaczyć szczegóły.",
+            say: "Na górze jest metryczka twojej instalacji. Poniżej widzisz wszystkie grupy dla jednego miesiąca i cały rok jednej grupy, z legendą zawsze obok. Czerwony oznacza, że coś regularnie zasłania tu słońce. Dotknij pola, aby zobaczyć szczegóły.",
             missingHead: "Brak danych rocznych",
             missing: "Dane pojawią się z następną aktualizacją SFML.",
             noGroups: "Brak jeszcze godzin z ostatnich 365 dni.",
@@ -148,9 +224,48 @@
             demoTitle: "Interaktywne demo",
             demoText: "Wszystkie wartości to dane przykładowej instalacji z dwiema grupami modułów.",
             license: "Licencja",
-            month: "Miesiąc",
             monthsAria: "Wybierz miesiąc",
             legendAria: "Legenda",
+            monthEyebrow: "Wszystkie grupy w skrócie",
+            monthTitle: (m) => `Cień: ${m}`,
+            yearEyebrow: "Rok jednej grupy",
+            groupsAria: "Wybierz grupę",
+            tapHead: "Dotknij pola",
+            tapText: "Dla każdej godziny widać tu, co zaobserwowano i na ile to pewne.",
+            short: { obst: "cień", part: "cień czasami", unclear: "niejasne", frost: "szron", snow: "śnieg", free: "wolne", open: "jeszcze nieobserwowane" },
+            span: (a, b) => `${a}:00–${b + 1}:00`,
+            plant: {
+                eyebrow: "Metryczka",
+                title: "Twoja instalacja",
+                source: "z konfiguracji SFML i STATS",
+                location: "Lokalizacja",
+                kwp: "Kilowat szczytowy",
+                installed: "Zainstalowano",
+                tfs: "TFS-HA",
+                groups: "Grupy modułów",
+                orientation: "Orientacja",
+                station: "Stacja pogodowa",
+                zero: "Zerowy eksport",
+                battery: "Magazyn energii",
+                throttle: "Dławienie MPPT",
+                yes: "tak",
+                no: "nie",
+                active: "aktywne",
+                inactive: "nieaktywne",
+                compass: ["N", "S", "E", "W"],
+                groupSum: (wp) => `suma grup ${wp} Wp`,
+                installedHint: "data uruchomienia z amortyzacji",
+                installedMissing: "wpisz ją w ustawieniach amortyzacji",
+                tfsOn: "Attention AI odpowiada",
+                tfsOff: "Attention AI nie odpowiada",
+                tilt: (list) => `nachylenie ${list}`,
+                and: " i ",
+                sensors: (n) => `czujniki: ${n}`,
+                zeroMax: (w) => `maks. ${w} W do sieci`,
+                throttleSub: (d) => `w 12 miesiącach · w ${d} z ostatnich 30 dni`,
+                throttleNone: "brak w 12 miesiącach",
+                unavailable: "Nie udało się wczytać metryczki.",
+            },
             lg: {
                 obst: "stała przeszkoda, często",
                 part: "przeszkoda, czasami",
@@ -169,7 +284,6 @@
             low: "nisko",
             mid: "średnio wysoko",
             high: "wysoko",
-            tap: "Dotknij pola lub najedź na nie, aby zobaczyć szczegóły.",
             cover: (l, r, a, o) => `na żywo: ${l} · wstecz: ${r} · wyprowadzone: ${a} · otwarte: ${o} mies.`,
             range: (a, b) => (a === b ? `miesiąc: ${a}` : `od: ${a} do: ${b}`),
             gOpen: (name) => `${name}: jeszcze nieobserwowane.`,
@@ -250,6 +364,125 @@
         return cell.class === "few" ? "open" : cell.class;
     }
 
+    const MARKED = ["obst", "part", "unclear", "frost", "snow"];
+
+    function formatValue(value, digits) {
+        if (value === null || value === undefined || !Number.isFinite(Number(value))) return null;
+        return window.SFMLI18n?.formatNumber ? window.SFMLI18n.formatNumber(Number(value), digits) : String(Number(value));
+    }
+
+    function formatDay(text) {
+        const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(text || ""));
+        if (!match) return null;
+        const day = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+        const locale = window.SFMLI18n?.numberLocale || "en-GB";
+        return day.toLocaleDateString(locale, { day: "2-digit", month: "2-digit", year: "numeric" });
+    }
+
+    function capitalize(text) {
+        return text ? text.charAt(0).toUpperCase() + text.slice(1) : text;
+    }
+
+    function hourSpans(list, span) {
+        const sorted = [...new Set(list)].sort((a, b) => a - b);
+        const spans = [];
+        for (const hour of sorted) {
+            const last = spans[spans.length - 1];
+            if (last && hour === last[1] + 1) last[1] = hour;
+            else spans.push([hour, hour]);
+        }
+        return spans.map(([a, b]) => span(a, b)).join(", ");
+    }
+
+    function plantProfileRows(profile, copy) {
+        const p = copy.plant;
+        const dash = "–";
+        const rows = [];
+        const location = profile.location || {};
+        const lat = Number(location.latitude);
+        const lon = Number(location.longitude);
+        const coords = location.latitude === null || location.latitude === undefined || location.longitude === null || location.longitude === undefined
+            ? null
+            : `${formatValue(Math.abs(lat), 1)}° ${lat < 0 ? p.compass[1] : p.compass[0]} · ${formatValue(Math.abs(lon), 1)}° ${lon < 0 ? p.compass[3] : p.compass[2]}`;
+        rows.push({ key: "location", label: p.location, value: location.name || coords || dash, sub: location.name ? coords : null });
+
+        const groups = Array.isArray(profile.groups) ? profile.groups : [];
+        const kwp = profile.kwp ?? (profile.groups_wp ? profile.groups_wp / 1000 : null);
+        rows.push({
+            key: "kwp",
+            label: p.kwp,
+            value: kwp === null || kwp === undefined ? dash : `${formatValue(kwp, 2)} kWp`,
+            sub: profile.groups_wp ? p.groupSum(formatValue(profile.groups_wp, 0)) : null,
+        });
+
+        const installed = formatDay(profile.commissioning_date);
+        rows.push({ key: "installed", label: p.installed, value: installed || dash, sub: installed ? p.installedHint : p.installedMissing });
+        rows.push({
+            key: "tfs",
+            label: p.tfs,
+            value: profile.tfs_active ? p.active : p.inactive,
+            pill: profile.tfs_active ? "on" : "off",
+            sub: profile.tfs_active ? p.tfsOn : p.tfsOff,
+        });
+
+        const sizes = {};
+        for (const group of groups) {
+            if (group.wp === null || group.wp === undefined) continue;
+            sizes[group.wp] = (sizes[group.wp] || 0) + 1;
+        }
+        const sizeText = Object.keys(sizes)
+            .sort((a, b) => sizes[b] - sizes[a] || Number(b) - Number(a))
+            .map((wp) => `${sizes[wp]} × ${formatValue(Number(wp), 0)} Wp`)
+            .join(" · ");
+        rows.push({ key: "groups", label: p.groups, value: groups.length ? String(groups.length) : dash, sub: sizeText || null });
+
+        const dirs = [...new Set(groups.filter((group) => group.azimuth !== null && group.azimuth !== undefined).map((group) => capitalize(directionOf(group.azimuth, copy))))];
+        const tilts = [...new Set(groups.filter((group) => group.tilt !== null && group.tilt !== undefined).map((group) => Math.round(Number(group.tilt))))].sort((a, b) => a - b);
+        rows.push({
+            key: "orientation",
+            label: p.orientation,
+            value: dirs.length ? dirs.join(" · ") : dash,
+            sub: tilts.length ? p.tilt(tilts.map((tilt) => `${tilt}°`).join(p.and)) : null,
+        });
+
+        const station = profile.weather_station || {};
+        rows.push({
+            key: "station",
+            label: p.station,
+            value: station.configured ? p.yes : p.no,
+            pill: station.configured ? "on" : "off",
+            sub: station.configured ? p.sensors(station.sensors) : null,
+        });
+
+        const zero = profile.zero_export || {};
+        rows.push({
+            key: "zero",
+            label: p.zero,
+            value: zero.active ? p.active : p.no,
+            pill: zero.active ? "warn" : "off",
+            sub: zero.active && zero.max_export_w !== null && zero.max_export_w !== undefined ? p.zeroMax(formatValue(zero.max_export_w, 0)) : null,
+        });
+
+        const battery = profile.battery || {};
+        rows.push({
+            key: "battery",
+            label: p.battery,
+            value: battery.present ? p.yes : p.no,
+            pill: battery.present ? "on" : "off",
+            sub: battery.present && battery.capacity_kwh ? `${formatValue(battery.capacity_kwh, 1)} kWh` : null,
+        });
+
+        const throttling = profile.throttling || {};
+        const hoursThrottled = throttling.hours_12m;
+        rows.push({
+            key: "throttle",
+            label: p.throttle,
+            value: hoursThrottled === null || hoursThrottled === undefined ? dash : hoursThrottled ? `${formatValue(hoursThrottled, 0)} h` : p.no,
+            sub: hoursThrottled ? p.throttleSub(formatValue(throttling.days_30d || 0, 0)) : hoursThrottled === 0 ? p.throttleNone : null,
+        });
+        return rows;
+    }
+
     window.ShadowYearPage = {
         props: {
             liveData: { type: Object, default: () => ({}) },
@@ -261,6 +494,26 @@
             <section class="shadow-year-page" aria-labelledby="shadow-year-heading">
                 <h2 id="shadow-year-heading" class="shadow-year-sr">{{ copy.sayHead }}</h2>
                 <hubble-say class="shadow-year-hubble" :tone="hubbleSay.tone" :headline="hubbleSay.headline" :detail="hubbleSay.detail"></hubble-say>
+
+                <section v-if="plantRows.length || plantError" class="glass-card shadow-year-plant" aria-labelledby="shadow-year-plant-title">
+                    <div class="shadow-year-card-head">
+                        <div>
+                            <span class="shadow-year-eyebrow">{{ copy.plant.eyebrow }}</span>
+                            <h3 id="shadow-year-plant-title" class="shadow-year-title">{{ copy.plant.title }}</h3>
+                        </div>
+                        <span class="shadow-year-note">{{ plantError ? copy.plant.unavailable : copy.plant.source }}</span>
+                    </div>
+                    <dl v-if="plantRows.length" class="shadow-year-spec">
+                        <div v-for="row in plantRows" :key="row.key" class="shadow-year-spec-row">
+                            <dt>{{ row.label }}</dt>
+                            <dd>
+                                <span v-if="row.pill" class="shadow-year-pill" :class="row.pill"><i aria-hidden="true"></i>{{ row.value }}</span>
+                                <template v-else>{{ row.value }}</template>
+                                <small v-if="row.sub">{{ row.sub }}</small>
+                            </dd>
+                        </div>
+                    </dl>
+                </section>
 
                 <div v-if="loading" class="glass-card empty-state" role="status">{{ copy.loading }}</div>
 
@@ -282,8 +535,13 @@
                     <div v-if="!groups.length" class="glass-card empty-state">{{ copy.noGroups }}</div>
 
                     <template v-else>
-                        <div class="glass-card shadow-year-toolbar">
-                            <span class="shadow-year-toolbar-label">{{ copy.month }}</span>
+                        <section class="glass-card shadow-year-month-card" aria-labelledby="shadow-year-month-title">
+                            <div class="shadow-year-card-head">
+                                <div>
+                                    <span class="shadow-year-eyebrow">{{ copy.monthEyebrow }}</span>
+                                    <h3 id="shadow-year-month-title" class="shadow-year-title">{{ copy.monthTitle(copy.monthsLong[selectedMonth - 1]) }}</h3>
+                                </div>
+                            </div>
                             <div class="shadow-year-months" role="group" :aria-label="copy.monthsAria">
                                 <button
                                     v-for="(label, index) in copy.months"
@@ -293,56 +551,101 @@
                                     :aria-pressed="index + 1 === selectedMonth ? 'true' : 'false'"
                                     @click="selectedMonth = index + 1">{{ label }}</button>
                             </div>
-                            <div class="shadow-year-legend" :aria-label="copy.legendAria">
-                                <span v-for="key in legend" :key="key"><i :class="'shadow-year-swatch ' + key"></i>{{ copy.lg[key] }}</span>
-                                <span><i class="shadow-year-swatch part derived"></i>{{ copy.lg.der }}</span>
-                            </div>
-                            <p class="shadow-year-tags">{{ copy.tags }}</p>
-                        </div>
-
-                        <article v-for="group in groups" :key="group.name" class="chart-card shadow-year-card" :aria-label="group.label">
-                            <div class="chart-header">
-                                <h3 class="chart-title">{{ group.label }}</h3>
-                                <span class="chart-subtitle">{{ coverLine(group) }}</span>
-                            </div>
-                            <p class="shadow-year-sentence">{{ groupSentence(group) }}</p>
-                            <p class="shadow-year-month-line">{{ monthLine(group, selectedMonth) }}</p>
                             <div class="shadow-year-scroll">
-                                <div class="shadow-year-grid" role="grid">
-                                    <div role="row" class="shadow-year-row">
-                                        <span class="shadow-year-corner" aria-hidden="true"></span>
-                                        <span v-for="hour in hours" :key="'h' + hour" class="shadow-year-hour" aria-hidden="true">{{ hour % 3 === 0 ? hour : "" }}</span>
+                                <div class="shadow-year-overview">
+                                    <span aria-hidden="true"></span>
+                                    <div class="shadow-year-hours" aria-hidden="true">
+                                        <span v-for="hour in hours" :key="'o' + hour" class="shadow-year-hour">{{ hour % 3 === 0 ? hour : "" }}</span>
                                     </div>
-                                    <div v-for="month in months" :key="month" role="row" class="shadow-year-row">
-                                        <span class="shadow-year-month" :class="{ selected: month === selectedMonth }" role="rowheader">
-                                            <b>{{ copy.months[month - 1] }}</b>
-                                            <em v-if="modeTag(group, month)">{{ modeTag(group, month) }}</em>
-                                        </span>
-                                        <button
-                                            v-for="cell in rowCells(group, month)"
-                                            :key="month + '-' + cell.hour"
-                                            type="button"
-                                            role="gridcell"
-                                            :class="cellClasses(group, cell)"
-                                            :aria-label="copy.cellAria(copy.monthsLong[month - 1], cell.hour)"
-                                            :aria-pressed="isSelected(group, cell) ? 'true' : 'false'"
-                                            @mouseenter="hover(group, cell)"
-                                            @mouseleave="hover(group, null)"
-                                            @focus="hover(group, cell)"
-                                            @blur="hover(group, null)"
-                                            @click="select(group, cell)">
-                                            <span v-for="mark in visibleMarks(cell)" :key="mark" class="shadow-year-mark" :class="mark" aria-hidden="true"></span>
-                                        </button>
-                                    </div>
+                                    <span class="shadow-year-overview-say" aria-hidden="true"></span>
+                                    <template v-for="group in groups" :key="'m-' + group.name">
+                                        <span class="shadow-year-overview-name">{{ group.label }}</span>
+                                        <div class="shadow-year-hours" role="group" :aria-label="group.label">
+                                            <button
+                                                v-for="cell in rowCells(group, selectedMonth)"
+                                                :key="group.name + '-' + cell.hour"
+                                                type="button"
+                                                :class="overviewClasses(group, cell)"
+                                                :aria-label="group.label + ', ' + copy.cellAria(copy.monthsLong[selectedMonth - 1], cell.hour) + ': ' + statusLabel(cell)"
+                                                @click="openInYear(group, cell)">
+                                                <span v-for="mark in visibleMarks(cell)" :key="mark" class="shadow-year-mark" :class="mark" aria-hidden="true"></span>
+                                            </button>
+                                        </div>
+                                        <span class="shadow-year-overview-say">{{ monthShort(group, selectedMonth) }}</span>
+                                    </template>
                                 </div>
                             </div>
-                            <p class="shadow-year-detail" aria-live="polite">
-                                <template v-if="activeCell(group)">
-                                    <strong>{{ slotLabel(activeCell(group)) }}</strong> · {{ cellDetail(group, activeCell(group)) }}
-                                </template>
-                                <template v-else>{{ copy.tap }}</template>
-                            </p>
-                        </article>
+                            <div class="shadow-year-legend" :aria-label="copy.legendAria">
+                                <span v-for="key in legend" :key="key"><i :class="'shadow-year-swatch ' + key" aria-hidden="true"></i>{{ copy.lg[key] }}</span>
+                                <span><i class="shadow-year-swatch part derived" aria-hidden="true"></i>{{ copy.lg.der }}</span>
+                            </div>
+                        </section>
+
+                        <section v-if="yearGroup" ref="yearCard" class="glass-card shadow-year-card" aria-labelledby="shadow-year-group-title">
+                            <div class="shadow-year-card-head">
+                                <div>
+                                    <span class="shadow-year-eyebrow">{{ copy.yearEyebrow }}</span>
+                                    <h3 id="shadow-year-group-title" class="shadow-year-title">{{ yearGroup.label }}</h3>
+                                </div>
+                                <div v-if="groups.length > 1" class="shadow-year-tabs" role="group" :aria-label="copy.groupsAria">
+                                    <button
+                                        v-for="group in groups"
+                                        :key="'t-' + group.name"
+                                        type="button"
+                                        :class="{ active: group.name === yearGroup.name }"
+                                        :aria-pressed="group.name === yearGroup.name ? 'true' : 'false'"
+                                        @click="selectedGroup = group.name">{{ group.label }}</button>
+                                </div>
+                            </div>
+                            <p class="shadow-year-sentence">{{ groupSentence(yearGroup) }}</p>
+                            <p class="shadow-year-month-line">{{ monthLine(yearGroup, selectedMonth) }} <span class="shadow-year-cover">{{ coverLine(yearGroup) }}</span></p>
+                            <div class="shadow-year-year">
+                                <div class="shadow-year-year-main">
+                                    <div class="shadow-year-scroll">
+                                        <div class="shadow-year-grid" role="grid">
+                                            <div role="row" class="shadow-year-row">
+                                                <span class="shadow-year-corner" aria-hidden="true"></span>
+                                                <span v-for="hour in hours" :key="'h' + hour" class="shadow-year-hour" aria-hidden="true">{{ hour % 3 === 0 ? hour : "" }}</span>
+                                            </div>
+                                            <div v-for="month in months" :key="month" role="row" class="shadow-year-row">
+                                                <span class="shadow-year-month" :class="{ selected: month === selectedMonth }" role="rowheader">
+                                                    <button type="button" :aria-pressed="month === selectedMonth ? 'true' : 'false'" @click="selectedMonth = month">{{ copy.months[month - 1] }}</button>
+                                                    <em v-if="modeTag(yearGroup, month)">{{ modeTag(yearGroup, month) }}</em>
+                                                </span>
+                                                <button
+                                                    v-for="cell in rowCells(yearGroup, month)"
+                                                    :key="month + '-' + cell.hour"
+                                                    type="button"
+                                                    role="gridcell"
+                                                    :class="cellClasses(yearGroup, cell)"
+                                                    :aria-label="copy.cellAria(copy.monthsLong[month - 1], cell.hour) + ': ' + statusLabel(cell)"
+                                                    :aria-pressed="isSelected(yearGroup, cell) ? 'true' : 'false'"
+                                                    @mouseenter="hover(yearGroup, cell)"
+                                                    @mouseleave="hover(yearGroup, null)"
+                                                    @focus="hover(yearGroup, cell)"
+                                                    @blur="hover(yearGroup, null)"
+                                                    @click="select(yearGroup, cell)">
+                                                    <span v-for="mark in visibleMarks(cell)" :key="mark" class="shadow-year-mark" :class="mark" aria-hidden="true"></span>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <p class="shadow-year-tags">{{ copy.tags }}</p>
+                                </div>
+                                <aside class="shadow-year-side">
+                                    <div class="shadow-year-legend column" :aria-label="copy.legendAria">
+                                        <span v-for="key in legend" :key="'y' + key"><i :class="'shadow-year-swatch ' + key" aria-hidden="true"></i>{{ copy.lg[key] }}</span>
+                                        <span><i class="shadow-year-swatch part derived" aria-hidden="true"></i>{{ copy.lg.der }}</span>
+                                    </div>
+                                    <p class="shadow-year-detail" aria-live="polite">
+                                        <template v-if="activeCell(yearGroup)">
+                                            <strong>{{ slotLabel(activeCell(yearGroup)) }}</strong>{{ cellDetail(yearGroup, activeCell(yearGroup)) }}
+                                        </template>
+                                        <template v-else><strong>{{ copy.tapHead }}</strong>{{ copy.tapText }}</template>
+                                    </p>
+                                </aside>
+                            </div>
+                        </section>
                     </template>
                 </template>
             </section>
@@ -353,6 +656,10 @@
             const error = Vue.ref("");
             const payload = Vue.reactive({ groups: [], hours: [], source_missing: false, is_demo: false });
             const selectedMonth = Vue.ref(new Date().getMonth() + 1);
+            const selectedGroup = Vue.ref("");
+            const yearCard = Vue.ref(null);
+            const profile = Vue.ref(null);
+            const plantError = Vue.ref(false);
             const selected = Vue.reactive({});
             const hovered = Vue.reactive({});
             const months = Array.from({ length: 12 }, (_, index) => index + 1);
@@ -373,6 +680,9 @@
                 }
                 return result;
             });
+
+            const yearGroup = Vue.computed(() => groups.value.find((group) => group.name === selectedGroup.value) || groups.value[0] || null);
+            const plantRows = Vue.computed(() => (profile.value ? plantProfileRows(profile.value, copy.value) : []));
 
             // Months in window order, oldest first, so ranges read chronologically.
             const windowMonths = Vue.computed(() => {
@@ -464,6 +774,41 @@
                 return classes;
             }
 
+            function overviewClasses(group, cell) {
+                const classes = ["shadow-year-cell", displayClass(cell)];
+                if (cell.derived) classes.push("derived");
+                if (isSelected(group, cell) && group.name === yearGroup.value?.name) classes.push("selected");
+                return classes;
+            }
+
+            function statusLabel(cell) {
+                const label = copy.value.lg[displayClass(cell)] || "";
+                return cell.derived ? `${label} (${copy.value.lg.der})` : label;
+            }
+
+            function monthShort(group, month) {
+                const byClass = {};
+                for (const cell of rowCells(group, month)) {
+                    const shown = displayClass(cell);
+                    if (shown === "night") continue;
+                    (byClass[shown] = byClass[shown] || []).push(cell.hour);
+                }
+                const found = MARKED.filter((key) => byClass[key]);
+                if (!found.length) return byClass.free ? copy.value.short.free : copy.value.short.open;
+                return found.map((key) => `${copy.value.short[key]} ${hourSpans(byClass[key], copy.value.span)}`).join(" · ");
+            }
+
+            function openInYear(group, cell) {
+                selectedGroup.value = group.name;
+                select(group, cell);
+                Vue.nextTick(() => {
+                    const card = yearCard.value;
+                    if (card && typeof card.scrollIntoView === "function" && card.getBoundingClientRect().top > window.innerHeight * 0.6) {
+                        card.scrollIntoView({ block: "start", behavior: "smooth" });
+                    }
+                });
+            }
+
             function visibleMarks(cell) {
                 return Array.isArray(cell.marks) ? cell.marks : [];
             }
@@ -550,12 +895,32 @@
                 }
             }
 
-            Vue.onMounted(load);
+            async function loadProfile() {
+                plantError.value = false;
+                try {
+                    const response = await SFMLApi.fetch(
+                        "/api/sfml_stats/modern/plant_profile",
+                        { forceRefresh: true, ttl: 0, authenticated: true }
+                    );
+                    const data = response?.data || response || null;
+                    profile.value = data && typeof data === "object" ? data : null;
+                    plantError.value = !profile.value;
+                } catch (requestError) {
+                    profile.value = null;
+                    plantError.value = true;
+                }
+            }
+
+            Vue.onMounted(() => {
+                loadProfile();
+                load();
+            });
 
             return {
                 copy, loading, error, payload, pageReason, hours, groups, months, legend: LEGEND, selectedMonth, hubbleSay,
-                load, rowCells, modeTag, coverLine, groupSentence, monthLine, cellClasses, visibleMarks,
-                isSelected, hover, select, activeCell, slotLabel, cellDetail,
+                selectedGroup, yearGroup, yearCard, plantRows, plantError,
+                load, rowCells, modeTag, coverLine, groupSentence, monthLine, cellClasses, overviewClasses, visibleMarks,
+                statusLabel, monthShort, openInYear, isSelected, hover, select, activeCell, slotLabel, cellDetail,
             };
         },
     };

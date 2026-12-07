@@ -1178,23 +1178,6 @@ textarea:focus-visible,
     text-overflow: ellipsis;
 }
 
-.modern-app .isometric-energy-flow {
-    aspect-ratio: 16 / 9;
-    height: auto !important;
-    max-height: none !important;
-}
-
-.modern-app .flow-layout {
-    gap: 14px;
-}
-
-.modern-app .flow-info-panel {
-    border: 1px solid var(--border-default) !important;
-    border-radius: var(--radius-md) !important;
-    background: var(--surface-data) !important;
-    box-shadow: none !important;
-}
-
 .modern-app .panel-live-card,
 .modern-app .panel-group-card,
 .modern-app .panel-group-chart-card {
@@ -1215,12 +1198,6 @@ textarea:focus-visible,
     width: min(180px, 32%);
     height: 2px;
     background: linear-gradient(90deg, var(--solar), rgba(255, 191, 47, 0.08) 34%, transparent 68%);
-}
-
-.modern-app .page-home .flow-layout {
-    border-color: var(--border-subtle);
-    border-radius: var(--radius-lg);
-    background: var(--surface-data);
 }
 
 .modern-app .page-home .hubble-card {
@@ -1505,14 +1482,6 @@ textarea:focus-visible,
     .modern-app .weather-chart,
     .modern-app [class*="-chart-target"] {
         height: 260px !important;
-    }
-
-    .modern-app .flow-layout {
-        display: block !important;
-    }
-
-    .modern-app .flow-info-panel {
-        margin-top: 12px;
     }
 
     .modern-app th,

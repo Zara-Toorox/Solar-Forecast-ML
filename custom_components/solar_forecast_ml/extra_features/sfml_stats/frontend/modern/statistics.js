@@ -164,7 +164,7 @@ const ModernStatisticsPage = {
             <div class="statistics-hero">
                 <div>
                     <span class="statistics-kicker">Premium</span>
-                    <h2 id="statistics-title">{{ text('statistics.title', 'Statistik') }}</h2>
+                    <h2 id="statistics-title">{{ text('statistics.title', 'Auswertungen') }}</h2>
                     <p>{{ text('statistics.description', 'Kennzahlen über frei wählbare Zeiträume, als CSV oder ZIP.') }}</p>
                 </div>
             </div>

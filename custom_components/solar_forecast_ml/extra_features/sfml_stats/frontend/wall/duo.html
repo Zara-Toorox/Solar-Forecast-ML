@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#143477">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="SFML Stats">
+    <link rel="manifest" href="/api/sfml_stats/wall/manifest.webmanifest?theme=duo">
+    <link rel="apple-touch-icon" href="/api/sfml_stats/static/modern/assets/brand-logo-stats.png?v=content">
+    <title>SFML Stats</title>
+    <link rel="stylesheet" href="/api/sfml_stats/static/wall/duo.css?v=content">
+</head>
+<body>
+<main id="board" aria-live="off">
+    <header>
+        <div class="du-brand">
+            <img class="du-logo" src="/api/sfml_stats/static/modern/assets/brand-logo-stats.png?v=content" alt="SFML Stats">
+            <div><div class="du-title" id="duTitle"></div><div class="du-sub" id="duSub"></div></div>
+        </div>
+        <div class="du-right">
+            <div class="du-now" id="duNow" hidden><svg class="du-now-icon" id="duNowIcon" viewBox="0 0 48 48" aria-hidden="true"></svg><span id="duNowText"></span></div>
+            <div class="du-date"><strong id="duWeekday"></strong><br><span id="duDate"></span></div>
+            <time class="du-clock" id="duClock">--:--</time>
+        </div>
+    </header>
+
+    <!-- PV page -->
+    <div class="du-page" id="pagePv">
+        <section class="du-hero">
+            <div class="du-ring du-ring-pv">
+                <svg class="du-arc" viewBox="0 0 400 400" aria-hidden="true">
+                    <circle class="du-arc-track" cx="200" cy="200" r="175"/>
+                    <circle class="du-arc-value" id="pvArc" cx="200" cy="200" r="175" stroke-dasharray="0 1100" transform="rotate(-90 200 200)"/>
+                </svg>
+                <div class="du-ring-inner">
+                    <div class="du-tag" id="pvTag"></div>
+                    <div class="du-big"><span id="pvValue">–</span><small>kW</small></div>
+                    <div class="du-meta" id="pvMeta"></div>
+                </div>
+            </div>
+            <div class="du-tree" id="pvTree">
+                <svg class="du-lines" id="pvLines" aria-hidden="true"></svg>
+                <div class="du-node" id="nodeHome">
+                    <svg class="du-ic du-ic-amber" viewBox="0 0 48 48" aria-hidden="true"><path d="M5 22 24 6l19 16M10 19v23h28V19M19 42V27h10v15"/></svg>
+                    <div class="du-h" id="homeTitle"></div><div class="du-v" id="homeValue"></div>
+                    <dl class="du-rows" id="homeRows"></dl>
+                </div>
+                <div class="du-node" id="nodeBattery">
+                    <svg class="du-ic du-ic-ink" viewBox="0 0 48 48" aria-hidden="true"><rect x="13" y="9" width="22" height="33" rx="3"/><path d="M20 5h8"/></svg>
+                    <div class="du-h"><span id="batteryTitle"></span> <span class="du-soc" id="batterySoc"></span></div><div class="du-v" id="batteryValue"></div>
+                    <dl class="du-rows" id="batteryRows"></dl>
+                </div>
+                <div class="du-node" id="nodeGrid">
+                    <svg class="du-ic du-ic-cyan" viewBox="0 0 48 48" aria-hidden="true"><path d="m24 5-13 38M24 5l13 38M9 17h30M6 26h36M16 17l15 9-17 10h20M24 5v12"/></svg>
+                    <div class="du-h" id="gridTitle"></div><div class="du-v" id="gridValue"></div>
+                    <dl class="du-rows" id="gridRows"></dl>
+                </div>
+            </div>
+            <div class="du-side">
+                <div class="du-eyebrow" id="yieldLabel"></div>
+                <div class="du-huge"><span id="yieldValue">–</span><small>kWh</small></div>
+                <div class="du-fc" id="yieldForecast"></div>
+                <div class="du-facts" id="prices" hidden>
+                    <div class="du-fact" id="priceNowRow" hidden><span id="priceNowLabel"></span><b><span id="priceNowValue"></span> <small>ct/kWh</small></b></div>
+                    <div class="du-fact du-fact-stack" id="cheapestRow" hidden><span id="cheapestLabel"></span><b class="du-amber" id="cheapestValue"></b></div>
+                </div>
+                <div class="du-facts" id="usage" hidden>
+                    <div class="du-fact" id="consumptionRow" hidden><span id="consumptionLabel"></span><b><span id="consumptionValue"></span> <small>kWh</small></b></div>
+                    <div class="du-fact" id="chargedRow" hidden><span id="chargedLabel"></span><b class="du-amber"><span id="chargedValue"></span> <small>kWh</small></b></div>
+                </div>
+            </div>
+        </section>
+        <section class="du-lower">
+            <div class="du-chart">
+                <div class="du-chart-head"><h2 id="pvChartTitle"></h2><div class="du-legend"><span><i></i><b id="pvLegendActual"></b></span><span><i class="du-dash"></i><b id="pvLegendForecast"></b></span></div></div>
+                <svg class="du-chart-svg" id="pvChart" viewBox="0 0 960 230" role="img"></svg>
+            </div>
+            <div class="du-days">
+                <h2 id="pvDaysTitle"></h2>
+                <div class="du-days-two" id="pvDays"></div>
+            </div>
+        </section>
+    </div>
+
+    <!-- Weather page -->
+    <div class="du-page" id="pageWeather" hidden>
+        <section class="du-hero">
+            <div class="du-ring du-ring-wx">
+                <svg class="du-arc" viewBox="0 0 400 400" aria-hidden="true">
+                    <circle class="du-arc-track" cx="200" cy="200" r="175"/>
+                    <circle class="du-arc-value" cx="200" cy="200" r="175" stroke-dasharray="1000 1100" transform="rotate(-80 200 200)"/>
+                </svg>
+                <div class="du-ring-inner">
+                    <div class="du-tag" id="wxTag"></div>
+                    <div class="du-big"><span id="wxTemp">–</span><small>°C</small></div>
+                    <div class="du-meta" id="wxFeels"></div>
+                    <div class="du-meta" id="wxRange"></div>
+                </div>
+            </div>
+            <div class="du-tree du-tree-wx" id="wxTree">
+                <svg class="du-lines" id="wxLines" aria-hidden="true"></svg>
+                <div class="du-node">
+                    <svg class="du-ic du-ic-sun" viewBox="0 0 48 48" aria-hidden="true"><path d="M6 18h22a5 5 0 1 0-5-5M6 26h32a5 5 0 1 1-5 5M6 34h16"/></svg>
+                    <div class="du-h" id="windTitle"></div><div class="du-v" id="windValue"></div>
+                    <dl class="du-rows" id="windRows"></dl>
+                </div>
+                <div class="du-node">
+                    <svg class="du-ic du-ic-sky" viewBox="0 0 48 48" aria-hidden="true"><path d="M37 30H14a9 9 0 1 1 3-17 11 11 0 0 1 21 7 5 5 0 0 1-1 10Z"/><path d="M24 34c-2 3-3 4-3 6a3 3 0 0 0 6 0c0-2-1-3-3-6Z"/></svg>
+                    <div class="du-h" id="rainTitle"></div><div class="du-v" id="rainValue"></div>
+                    <dl class="du-rows" id="rainRows"></dl>
+                </div>
+                <div class="du-node">
+                    <svg class="du-ic du-ic-amber" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 6c-6 9-10 15-10 21a10 10 0 0 0 20 0c0-6-4-12-10-21Z"/><path d="M20 30a4 4 0 0 0 4 4"/></svg>
+                    <div class="du-h" id="airTitle"></div><div class="du-v" id="airValue"></div>
+                    <dl class="du-rows" id="airRows"></dl>
+                </div>
+            </div>
+            <div class="du-side">
+                <div class="du-eyebrow" id="highLabel"></div>
+                <div class="du-huge"><span id="highValue">–</span><small>°C</small></div>
+                <div class="du-fc" id="lowText"></div>
+                <div class="du-facts">
+                    <div class="du-fact du-fact-icon"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 34a14 14 0 0 1 28 0M4 34h40M24 8v8M18 12l6-6 6 6"/></svg><span id="sunriseLabel"></span><b id="sunriseValue">–</b></div>
+                    <div class="du-fact du-fact-icon"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 34a14 14 0 0 1 28 0M4 34h40M24 6v8M18 10l6 6 6-6"/></svg><span id="sunsetLabel"></span><b id="sunsetValue">–</b></div>
+                    <div class="du-fact du-fact-icon"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="8"/><path d="M24 6v5M24 37v5M6 24h5M37 24h5M11 11l3.5 3.5M33.5 33.5 37 37M37 11l-3.5 3.5M14.5 33.5 11 37"/></svg><span id="dayLengthLabel"></span><b id="dayLengthValue">–</b></div>
+                </div>
+            </div>
+        </section>
+        <section class="du-lower">
+            <div class="du-chart">
+                <div class="du-chart-head"><h2 id="wxChartTitle"></h2><div class="du-legend"><span><i></i><b id="wxLegendMeasured"></b></span><span><i class="du-dash"></i><b id="wxLegendForecast"></b></span><span><i class="du-bar"></i><b id="wxLegendRain"></b></span></div></div>
+                <svg class="du-chart-svg" id="wxChart" viewBox="0 0 960 230" role="img"></svg>
+            </div>
+            <div class="du-days">
+                <h2 id="wxDaysTitle"></h2>
+                <div class="du-days-four" id="wxDays"></div>
+            </div>
+        </section>
+    </div>
+
+    <footer>
+        <div class="du-live"><span class="du-dot" id="statusDot" aria-hidden="true"></span><span id="statusText"></span></div>
+        <div class="du-pager" id="pager" hidden><i class="on" id="pagerPv"></i><i id="pagerWeather"></i></div>
+    </footer>
+    <button class="du-fs" id="fsHint" type="button" hidden></button>
+</main>
+<script src="/api/sfml_stats/static/wall/duo.js?v=content"></script>
+</body>
+</html>

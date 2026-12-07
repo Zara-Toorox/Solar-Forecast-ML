@@ -360,6 +360,7 @@
         ["Ø Temperatur je vollständigem Jahr", "Ø temperatura w pełnym roku"],
         ["Jahresmittel", "Średnia roczna"],
         ["Spanne Tiefst–Höchst", "Zakres min–maks"],
+        ["wärmer als Ø", "cieplej niż Ø"], ["kälter als Ø", "zimniej niż Ø"], ["Ø aller Jahre", "Ø wszystkich lat"],
         ["Vollständig: mindestens 347 Messtage im Kalenderjahr.", "Pełny: co najmniej 347 dni pomiarowych w roku kalendarzowym."],
         ["Wetterjahr an deinem Standort", "Rok pogodowy w twojej lokalizacji"], ["Dieses Jahr im Vergleich", "Ten rok w porównaniu"],
         ["gesamt", "łącznie"], ["Aktuell", "Aktualnie"], ["Vor einem Jahr", "Rok temu"], ["Daten seit", "Dane od"],
@@ -931,6 +932,12 @@
     ]);
 
     const dynamicTranslations = [
+        [/^Balken: Abweichung vom Ø aller vollständigen Jahre(?: \((.+)\))?\. Unter der Jahreszahl: Jahresmittel in °C\.$/, "Słupki: odchylenie od Ø wszystkich pełnych lat ($1). Pod rokiem: średnia roczna w °C."],
+        [/^kältester bis wärmster Monat seit (\d{4})$/, "najzimniejszy do najcieplejszego miesiąca od $1"],
+        [/^(\d{4}) \(offen: Monat läuft noch\)$/, "$1 (otwarty: miesiąc trwa)"],
+        [/^(\d{4}): (.+) · (\d+) T\.$/, "$1: $2 · $3 dni"],
+        [/^(\d{4}): Ø (.+) \((.+)\)(?: · Tiefst (.+) · Höchst (.+))? · (\d+) Tage$/, "$1: Ø $2 ($3) · min $4 · maks $5 · $6 dni"],
+        [/^Ø (.+) aus (\d+) Jahren · kältester (\d{4}): (.+) · wärmster (\d{4}): (.+?)(?: · (\d{4}): (.+?)(?: \((\d+) Tage\))?)?$/, "Ø $1 z $2 lat · najzimniejszy $3: $4 · najcieplejszy $5: $6 · $7: $8"],
         [/^Ø aller vollständigen Jahre: (.+)$/, "Ø wszystkich pełnych lat: $1"],
         [/^Ø aller vollständigen Jahre$/, "Ø wszystkich pełnych lat"],
         [/^Der Jahresvergleich erscheint ab zwei vollständig gemessenen Kalenderjahren(?: \(bisher (\d+)\))?\.$/, "Porównanie lat pojawi się po dwóch w pełni zmierzonych latach kalendarzowych."],
