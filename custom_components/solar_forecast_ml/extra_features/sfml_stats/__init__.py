@@ -115,6 +115,10 @@ LOVELACE_CARD_URLS = (
     "/api/sfml_stats/static/sfml-shadow-card.js",
     "/api/sfml_stats/static/sfml-trust-card.js",
 )
+# Options flow ("advanced"): add the cards above to the dashboard resources.
+# Default on.
+# Defined here because const.py is shipped compiled.
+CONF_REGISTER_CARDS = "register_cards"
 # Retired card resources: the v9 energy flow card from early SFML releases and the removed STATS card
 LEGACY_LOVELACE_CARD_URLS = frozenset({
     "/local/community/solar-forecast-ml/solar-forecast-ml-card.js",
@@ -572,8 +576,38 @@ class GPMProviderView:
         return getattr(provider, name)
 
 
-async def _async_register_lovelace_card(hass: HomeAssistant) -> None:
-    """Register the SFML Lovelace cards and drop retired card resources (storage mode only)."""
+_CARD_RESOURCES_LOCK = asyncio.Lock()
+
+
+def _cards_enabled(hass: HomeAssistant, exclude_entry_id: str | None) -> bool:
+    """Return True if any enabled STATS entry wants the card resources."""
+    return any(
+        entry.data.get(CONF_REGISTER_CARDS, True)
+        for entry in hass.config_entries.async_entries(
+            DOMAIN, include_ignore=False, include_disabled=False
+        )
+        if entry.entry_id != exclude_entry_id
+    )
+
+
+async def _async_register_lovelace_card(
+    hass: HomeAssistant, exclude_entry_id: str | None = None
+) -> None:
+    """Add or remove the SFML card resources, drop retired ones (storage mode only).
+
+    The cards are registered while any enabled entry has register_cards on
+    (default), otherwise the own card resources are removed. The decision is
+    made inside the lock so overlapping calls cannot apply a stale state.
+    """
+    async with _CARD_RESOURCES_LOCK:
+        await _async_sync_card_resources(hass, exclude_entry_id)
+
+
+async def _async_sync_card_resources(
+    hass: HomeAssistant, exclude_entry_id: str | None
+) -> None:
+    """Bring the card resources in line with the register_cards option."""
+    enabled = _cards_enabled(hass, exclude_entry_id)
     try:
         lovelace = hass.data.get("lovelace")
         resources = (
@@ -591,12 +625,15 @@ async def _async_register_lovelace_card(hass: HomeAssistant) -> None:
             if not isinstance(item, dict):
                 continue
             base_url = str(item.get("url", "")).split("?", 1)[0]
-            if base_url in LEGACY_LOVELACE_CARD_URLS and item.get("id"):
+            remove = base_url in LEGACY_LOVELACE_CARD_URLS or (
+                not enabled and base_url in LOVELACE_CARD_URLS
+            )
+            if remove and item.get("id"):
                 await resources.async_delete_item(item["id"])
-                _LOGGER.info("Removed retired Lovelace card resource %s", base_url)
+                _LOGGER.info("Removed SFML Lovelace card resource %s", base_url)
                 continue
             registered.add(base_url)
-        for url in LOVELACE_CARD_URLS:
+        for url in LOVELACE_CARD_URLS if enabled else ():
             if url not in registered:
                 await resources.async_create_item({"res_type": "module", "url": url})
                 _LOGGER.info("Registered SFML Lovelace card resource %s", url)
@@ -1381,7 +1418,15 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         frontend.async_remove_panel(hass, API_BRIDGE_PANEL_PATH, warn_if_unknown=False)
         frontend.async_remove_panel(hass, EMS_BRIDGE_PANEL_PATH, warn_if_unknown=False)
         frontend.async_remove_panel(hass, HEATING_BRIDGE_PANEL_PATH, warn_if_unknown=False)
+    if entry.disabled_by:
+        # Disabling unloads without setup or update: apply the option here.
+        await _async_register_lovelace_card(hass, exclude_entry_id=entry.entry_id)
     return unload_ok
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Remove the card resources if no remaining STATS entry wants them."""
+    await _async_register_lovelace_card(hass, exclude_entry_id=entry.entry_id)
 
 
 def _make_sfml_state_listener(hass: HomeAssistant, sfml_entry: ConfigEntry):
@@ -1416,6 +1461,7 @@ async def _async_update_listener(hass: HomeAssistant, entry: ConfigEntry) -> Non
     entry_data = hass.data[DOMAIN][entry.entry_id]
     new_config = {**entry.data, **entry.options}
     entry_data["config"] = new_config
+    await _async_register_lovelace_card(hass)
     ems_manager = entry_data.get("ems_manager")
     if ems_manager is not None:
         await ems_manager.async_update_config(new_config)
