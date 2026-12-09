@@ -348,6 +348,9 @@
         "title": "Дополнительные параметры",
         "description": "Дополнительные настройки.",
         "data": {
+          "storage_balance_start_date": "Начало баланса накопителя",
+          "storage_balance_opening_kwh": "Начальная полезная энергия (кВт·ч AC)",
+          "storage_balance_efficiency_percent": "КПД накопителя (%)",
           "billing_start_month": "Месяц начала расчётного периода",
           "billing_start_day": "День начала расчётного периода",
           "show_panel_groups": "Включить Full-KI Transparency Mode",
@@ -359,6 +362,9 @@
           "cost_tracking_enabled": "Учитывать стоимость электроэнергии"
         },
         "data_description": {
+          "storage_balance_start_date": "Местный календарный день, с которого история накопителя полная.",
+          "storage_balance_opening_kwh": "Полезная энергия AC в начале этого дня. Ноль означает пустой накопитель; положительный остаток имеет неизвестное происхождение.",
+          "storage_balance_efficiency_percent": "Полезная энергия AC на выходе в процентах от энергии зарядки AC. Если неизвестно, оставьте поле пустым.",
           "billing_start_month": "Месяц начала расчётного года",
           "billing_start_day": "День начала расчётного года",
           "show_panel_groups": "Показывает расширенные графики: дневная генерация, тарификация, статус KI и группы панелей",

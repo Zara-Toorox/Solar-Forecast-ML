@@ -577,7 +577,7 @@ class _HpDevice(CoordinatorEntity):
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
         """Contract attributes of a device role. @zara"""
-        return {
+        attributes = {
             contract.ATTR_CONTRACT: contract.CONTRACT_VERSION,
             contract.ATTR_ROLE: self._role,
             contract.ATTR_DEVICE_INDEX: self._sinv_index,
@@ -585,6 +585,9 @@ class _HpDevice(CoordinatorEntity):
                 getattr(self.coordinator, "vendor", None), "VENDOR", ""
             ),
         }
+        if self._device and self._role in getattr(self._device, "derived", ()):
+            attributes[contract.ATTR_DERIVED] = True
+        return attributes
 
 
 class HpDeviceSensor(_HpDevice, SensorEntity):

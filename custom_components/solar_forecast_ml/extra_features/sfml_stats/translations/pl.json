@@ -348,6 +348,9 @@
         "title": "Opcje zaawansowane",
         "description": "Inteligentne ładowanie, raporty, moduły i porównanie prognoz.",
         "data": {
+          "storage_balance_start_date": "Początek bilansu magazynu",
+          "storage_balance_opening_kwh": "Początkowa energia użytkowa (kWh AC)",
+          "storage_balance_efficiency_percent": "Sprawność magazynu (%)",
           "billing_start_month": "Miesiąc początku rozliczenia",
           "billing_start_day": "Dzień początku rozliczenia",
           "show_panel_groups": "Pokaż grupy modułów",
@@ -359,6 +362,9 @@
           "cost_tracking_enabled": "Zapisuj koszty energii"
         },
         "data_description": {
+          "storage_balance_start_date": "Lokalny dzień, od którego historia magazynu jest kompletna.",
+          "storage_balance_opening_kwh": "Energia użytkowa AC na początku tego dnia. Zero oznacza pusty magazyn; dodatnia wartość ma nieznane pochodzenie.",
+          "storage_balance_efficiency_percent": "Użytkowa energia AC jako procent energii ładowania AC. Pozostaw puste, jeśli nieznana.",
           "billing_start_month": "Miesiąc, w którym zaczyna się rok rozliczeniowy.",
           "billing_start_day": "Dzień, w którym zaczyna się rok rozliczeniowy.",
           "show_panel_groups": "Pokazuj wykresy i szczegóły poszczególnych grup modułów na stronie głównej.",

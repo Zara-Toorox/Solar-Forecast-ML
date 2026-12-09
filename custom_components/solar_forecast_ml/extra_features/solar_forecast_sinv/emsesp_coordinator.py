@@ -422,6 +422,7 @@ class EmsespCoordinator(DataUpdateCoordinator[dict[str, emsesp.EmsespDevice]]):
             name="S-INV EMS-ESP",
             update_interval=timedelta(seconds=seconds),
         )
+        self._thermal_window = emsesp.ThermalPowerWindow()
         self._session = async_get_clientsession(hass)
         # In memory only: a reload or restart reads every path again.
         self._absent: dict[str, float] = {}
@@ -430,10 +431,14 @@ class EmsespCoordinator(DataUpdateCoordinator[dict[str, emsesp.EmsespDevice]]):
         try:
             device = await async_read(self._session, self.config_entry, self._absent)
         except (EmsespError, ClientError, TimeoutError) as err:
+            self._thermal_window.samples.clear()
             if not isinstance(err, EmsespError):
                 LOGGER.warning(
                     "EMS-ESP emsesp_unreachable at %s",
                     self.config_entry.data.get(CONF_HOST, ""),
                 )
             raise UpdateFailed("EMS-ESP read failed") from err
+        self._thermal_window.update(
+            device, _now(), self.update_interval.total_seconds() * 2 + POLL_BUDGET_SECONDS
+        )
         return {device.serial: device}

@@ -23,6 +23,7 @@ from .const import (
     CONF_COP_RATED_CONFIRMED,
     CONF_DATA_QUALITY_TIER,
     CONF_DESIGN_FLOW_TEMP_C,
+    CONF_HEAT_SUPPLY_FORECAST_ENTITY,
     CONF_DHW_DAILY_DRAW_L,
     CONF_DHW_STORAGE_MAX_C,
     CONF_DHW_TAP_MAX_C,
@@ -131,6 +132,13 @@ from .setup_state import (
     entity_assignment_error,
     hydraulics_setup_incomplete,
     mark_heat_pump_values_confirmed,
+)
+
+TECHNICAL_START_SENSORS = (
+    "heat_pump_lockout_entity",
+    "heat_pump_absorption_entity",
+    "heat_pump_min_thermal_power_entity",
+    "heat_pump_min_runtime_entity",
 )
 
 WEATHER_FUSION_DOMAIN = "weather_fusion_ai"
@@ -420,6 +428,7 @@ HYDRAULICS_OPTION_KEYS = (
     CONF_DHW_STORAGE_MAX_C,
     CONF_DHW_TARGET_C,
     CONF_DESIGN_FLOW_TEMP_C,
+    CONF_HEAT_SUPPLY_FORECAST_ENTITY,
     CONF_DATA_QUALITY_TIER,
     CONF_HYDRAULICS_ANSWERED,
 )
@@ -755,6 +764,9 @@ def _hydraulics_schema(defaults: dict[str, Any] | None = None) -> vol.Schema:
                     unit_of_measurement="°C",
                 )
             ),
+            _optional_text_marker(CONF_HEAT_SUPPLY_FORECAST_ENTITY, defaults): selector.EntitySelector(
+                selector.EntitySelectorConfig(domain=["sensor"])
+            ),
             vol.Required(
                 CONF_DATA_QUALITY_TIER,
                 default=_safe_choice_default(
@@ -963,12 +975,16 @@ def _entity_selector_config(key: str) -> dict[str, Any]:
     """Limit the entity picker by domain. Unit checks stay outside the picker."""
     domains = ["sensor", "binary_sensor"]
     if key in {
+        "heat_pump_lockout_entity",
         CONF_CIRCULATION_PUMP_ENTITY,
         CONF_COMPRESSOR_ENTITY,
         CONF_HEATING_ELEMENT_ENTITY,
     }:
         domains.append("switch")
     if key in NUMERIC_HEAT_PUMP_ENTITY_KEYS:
+        domains.append("input_number")
+        domains.append("number")
+    elif key in TECHNICAL_START_SENSORS[1:]:
         domains.append("input_number")
         domains.append("number")
     if key in {CONF_INDOOR_TEMP_ENTITY, CONF_TARGET_TEMP_ENTITY}:
@@ -1029,7 +1045,7 @@ def _license_schema() -> vol.Schema:
 def _sensor_options_schema(defaults: dict[str, Any]) -> vol.Schema:
     required = _entity_schema(REQUIRED_SENSORS, required=True, defaults=defaults)
     standard = _entity_schema(STANDARD_SENSORS, required=False, defaults=defaults)
-    advanced = _entity_schema(ADVANCED_SENSORS, required=False, defaults=defaults)
+    advanced = _entity_schema(ADVANCED_SENSORS + TECHNICAL_START_SENSORS, required=False, defaults=defaults)
     scopes = _counter_scope_schema(defaults)
     return vol.Schema(
         {
@@ -1412,7 +1428,7 @@ class SolarForecastEAIConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     ) -> FlowResult:
         entry = self._get_reconfigure_entry()
         current = {**entry.data, **entry.options, **getattr(self, "_data", {})}
-        sensor_keys = REQUIRED_SENSORS + STANDARD_SENSORS + ADVANCED_SENSORS
+        sensor_keys = REQUIRED_SENSORS + STANDARD_SENSORS + ADVANCED_SENSORS + TECHNICAL_START_SENSORS
         if user_input is None and hydraulics_setup_incomplete(current):
             self._data = dict(current)
             self._reconfigure_after_hydraulics = True
@@ -1746,7 +1762,7 @@ class SolarForecastEAIConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         return self.async_show_form(
             step_id="advanced_sensors",
             data_schema=_entity_schema(
-                ADVANCED_SENSORS, required=False, defaults=self._data
+                ADVANCED_SENSORS + TECHNICAL_START_SENSORS, required=False, defaults=self._data
             ),
         )
 
@@ -1826,7 +1842,7 @@ class SolarForecastEAIConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     ) -> FlowResult:
         missing = _required_sensor_errors(self.hass, self._data)
         sensor_keys = (
-            REQUIRED_SENSORS + STANDARD_SENSORS + ADVANCED_SENSORS
+            REQUIRED_SENSORS + STANDARD_SENSORS + ADVANCED_SENSORS + TECHNICAL_START_SENSORS
             if self._data.get(CONF_HEAT_PUMP_ENABLED, True)
             else ()
         )
@@ -2147,6 +2163,7 @@ class SolarForecastEAIOptionsFlow(config_entries.OptionsFlow):
                 REQUIRED_SENSORS
                 + STANDARD_SENSORS
                 + ADVANCED_SENSORS
+                + TECHNICAL_START_SENSORS
                 + (
                     CONF_RUNTIME_COUNTER_SCOPE,
                     CONF_STARTS_COUNTER_SCOPE,
@@ -2155,7 +2172,7 @@ class SolarForecastEAIOptionsFlow(config_entries.OptionsFlow):
                 clear_missing=True,
             )
             merged = {**self.config_entry.data, **proposed}
-            sensor_keys = REQUIRED_SENSORS + STANDARD_SENSORS + ADVANCED_SENSORS
+            sensor_keys = REQUIRED_SENSORS + STANDARD_SENSORS + ADVANCED_SENSORS + TECHNICAL_START_SENSORS
             if _required_sensor_errors(self.hass, merged) or (
                 merged.get(CONF_HEAT_PUMP_ENABLED, True)
                 and _has_disallowed_duplicate_assignments(merged, sensor_keys)

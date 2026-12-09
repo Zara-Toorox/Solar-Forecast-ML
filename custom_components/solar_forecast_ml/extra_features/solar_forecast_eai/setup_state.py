@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
+from decimal import Decimal, InvalidOperation
 from enum import Enum
 from math import isfinite
 from typing import Any, NamedTuple
@@ -18,6 +20,8 @@ from .const import (
     CONF_DHW_TEMP_ENTITY,
     CONF_DHW_TOPOLOGY,
     CONF_ELECTRICAL_MEASUREMENT_TOPOLOGY,
+    CONF_INDOOR_TEMP_ENTITY,
+    CONF_TARGET_TEMP_ENTITY,
     CONF_HAS_CIRCULATION,
     CONF_HAS_DHW,
     CONF_HAS_HEATING_BUFFER,
@@ -536,6 +540,8 @@ def apply_recommendation_choke(
     if limit is None:
         return "none", "dhw_limit_unanswered"
     aliased = _dhw_storage_entities_aliased(config)
+    if config.get(CONF_STORAGE_TEMP_ENTITY) and storage_temp_c is None:
+        return "none", "data_unavailable"
     measured = _measured_for_quantity(
         limit.quantity, dhw_temp_c, storage_temp_c, aliased=aliased
     )
@@ -602,24 +608,54 @@ def issue_id_for_entry(entry_id: str) -> str:
 
 
 def recommendation_temperature(
-    hass: Any, config: dict[str, Any], key: str
+    hass: Any, config: dict[str, Any], key: str, *, now: datetime | None = None
 ) -> float | None:
+    """Resolve a configured temperature using the insights freshness contract."""
+    from .insights import EAIInsightsEngine, _MAX_FUTURE_CLOCK_SKEW_SECONDS
+
     entity_id = config.get(key)
     if not entity_id or hass is None:
         return None
     state = hass.states.get(entity_id)
     if state is None:
         return None
-    try:
-        return float(state.state)
-    except (TypeError, ValueError):
+    if str(state.state).strip().lower() in {"unknown", "unavailable", "none", ""}:
         return None
+    attrs = getattr(state, "attributes", None) or {}
+    reported = getattr(state, "last_reported", None)
+    updated = getattr(state, "last_updated", None)
+    stamp = reported if EAIInsightsEngine._timestamp_utc(reported) else updated
+    now = now or datetime.now(timezone.utc)
+    if EAIInsightsEngine._timestamp_future_skew(now, stamp) > _MAX_FUTURE_CLOCK_SKEW_SECONDS:
+        return None
+    value = state.state
+    if entity_id.startswith("climate."):
+        attribute = {CONF_INDOOR_TEMP_ENTITY: "current_temperature", CONF_TARGET_TEMP_ENTITY: "temperature"}.get(key)
+        if attribute:
+            value = attrs.get(attribute)
+    if isinstance(value, bool):
+        return None
+    try:
+        numeric = Decimal(str(value).replace(",", "."))
+        if not numeric.is_finite() or not isfinite(float(numeric)):
+            return None
+        units = getattr(getattr(hass, "config", None), "units", None)
+        unit = str(attrs.get("unit_of_measurement") or attrs.get("temperature_unit") or getattr(units, "temperature_unit", None) or "°C").strip().lower()
+        if unit in {"°c", "c", "celsius", "degc"}:
+            return float(numeric)
+        if unit in {"°f", "f", "fahrenheit", "degf"}:
+            return float((numeric - 32) * 5 / 9)
+        if unit == "k":
+            return float(numeric - Decimal("273.15"))
+    except (InvalidOperation, ValueError, OverflowError):
+        return None
+    return None
 
 
 def current_dhw_temperatures(
-    hass: Any, config: dict[str, Any]
+    hass: Any, config: dict[str, Any], *, now: datetime | None = None
 ) -> tuple[float | None, float | None]:
     return (
-        recommendation_temperature(hass, config, CONF_DHW_TEMP_ENTITY),
-        recommendation_temperature(hass, config, CONF_STORAGE_TEMP_ENTITY),
+        recommendation_temperature(hass, config, CONF_DHW_TEMP_ENTITY, now=now),
+        recommendation_temperature(hass, config, CONF_STORAGE_TEMP_ENTITY, now=now),
     )

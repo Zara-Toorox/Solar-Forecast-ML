@@ -24,7 +24,7 @@ testable on its own, exactly like :mod:`setup_state` and :mod:`sensor_mapping`.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from math import isfinite
 from typing import Any
 
@@ -176,6 +176,24 @@ def _rise_allowance_kwh(
     return limit_kw * elapsed_hours + _RISE_TOLERANCE_KWH
 
 
+def _plausible_heat_drop(previous, counter, previous_at, observed, limit_kw, peak):
+    """Bound each negative step and the whole run of falling net heat readings."""
+    if observed is None or previous_at is None or not (
+        timedelta(0) < observed - previous_at <= timedelta(minutes=5)
+    ):
+        return False
+    peak_value, peak_at = (peak["value"], peak["observed_at"]) if peak else (previous, previous_at)
+    if peak_at is None or not timedelta(0) < observed - peak_at <= timedelta(minutes=20):
+        return False
+    step_limit = _rise_allowance_kwh(previous_at, observed, limit_kw)
+    run_limit = _rise_allowance_kwh(peak_at, observed, limit_kw)
+    return (
+        counter > 0 and counter >= peak_value * _RESET_RATIO
+        and step_limit is not None and previous - counter <= step_limit
+        and run_limit is not None and peak_value - counter <= run_limit
+    )
+
+
 def _implausible_counter_rise(
     *,
     rise_kwh: float,
@@ -304,7 +322,7 @@ def _export_anchor(value: Any) -> dict[str, Any] | None:
 
 
 def resolve_energy_counter_mode(
-    config: dict[str, Any] | None, state_class: Any
+    config: dict[str, Any] | None, state_class: Any, *, entity_id: str = "", period: Any = None
 ) -> str:
     """Return how one assigned energy entity has to be read.
 
@@ -315,6 +333,10 @@ def resolve_energy_counter_mode(
     configured = configured_energy_counter_mode(config)
     if configured != ENERGY_COUNTER_MODE_AUTO:
         return configured
+    if str(period or "").lower() in {"daily", "day"} or (
+        not period and entity_id.endswith(("_heute", "_today"))
+    ):
+        return ENERGY_COUNTER_MODE_DAILY
     return (
         ENERGY_COUNTER_MODE_CUMULATIVE
         if is_cumulative_state_class(state_class)
@@ -332,6 +354,11 @@ class DerivedDailyEnergy:
     carry_kwh: float
     local_date: str
     complete: bool
+    unassigned_kwh: float
+    unassigned_unknown: bool
+    boundary_kwh: float | None
+    boundary_date: str | None
+    midnight_uncertainty: float | None
 
     @property
     def origin(self) -> str:
@@ -371,6 +398,7 @@ class DailyEnergyTracker:
         local_date: date,
         observed_at: datetime | None = None,
         max_rise_kw: float | None = None,
+        net_heat: bool = False,
     ) -> DerivedDailyEnergy | None:
         """Fold one counter reading into today's total for ``entity_id``.
 
@@ -388,6 +416,12 @@ class DailyEnergyTracker:
             return None
         observed = _as_utc(observed_at)
         today = local_date.isoformat()
+        at_midnight = bool(
+            observed_at
+            and observed_at.date() == local_date
+            and observed_at.hour == observed_at.minute == observed_at.second == 0
+            and observed_at.microsecond == 0
+        )
         entry = self._entries.get(entity_id)
         if entry is None:
             if len(self._entries) >= MAX_TRACKED_ENTITIES:
@@ -397,26 +431,112 @@ class DailyEnergyTracker:
                 "baseline": counter,
                 "last": counter,
                 "carry": 0.0,
-                "complete": False,
+                "complete": at_midnight,
+                "unassigned": 0.0,
+                "unassigned_unknown": False,
                 "observed_at": observed,
                 "pending": None,
                 "anchor": None,
             }
             self._entries[entity_id] = entry
             self._dirty = True
-            return self._result(entity_id, entry)
+            return self._result(entry, net_heat)
+
+        previous_at = entry.get("observed_at")
+        if today < entry["date"]:
+            return None
+        if observed is not None and previous_at is not None and observed < previous_at:
+            # An out-of-order reading cannot establish a different day's baseline.
+            if today != entry["date"]:
+                return None
+            return self._result(entry, net_heat)
+
+        if net_heat and counter < entry["last"]:
+            if _plausible_heat_drop(entry["last"], counter, previous_at, observed,
+                                    max_rise_kw, entry.get("heat_peak")):
+                if not entry.get("heat_peak"):
+                    entry["heat_peak"] = {"value": entry["last"], "observed_at": previous_at}
+            elif today == entry["date"]:
+                # No trusted net balance spans a reset or unexplained loss.
+                entry["complete"] = False
+                entry["unassigned_unknown"] = True
+                entry.pop("midnight_uncertainty", None)
+                entry.pop("heat_peak", None)
+                self._dirty = True
+        elif counter > entry["last"]:
+            entry.pop("heat_peak", None)
 
         rolled = False
         if entry.get("date") != today:
-            # A new local day starts at the last accepted value from before
-            # midnight, never at a reading this call is about to reject.
             last = entry.get("last")
-            entry["baseline"] = (
-                last if isinstance(last, float) and last <= counter else counter
+            if not isinstance(last, float):
+                return None
+            pending = entry.get("pending")
+            pending_at = pending.get("observed_at") if isinstance(pending, dict) else None
+            pending_today = bool(
+                pending_at is not None
+                and observed_at is not None
+                and observed_at.tzinfo is not None
+                and pending_at.astimezone(observed_at.tzinfo).date() == local_date
             )
+            if isinstance(pending, dict) and _confirms_pending(
+                counter, pending, observed, max_rise_kw
+            ):
+                entry.pop("midnight_uncertainty", None)
+                pending_value = float(pending["value"])
+                if not pending_today:
+                    entry["unassigned"] = float(entry.get("unassigned", 0.0)) + max(
+                        counter - pending_value, 0.0
+                    )
+                entry["baseline"] = pending_value if pending_today else counter
+                entry["last"] = counter
+                entry["observed_at"] = observed
+                entry["carry"] = 0.0
+                entry["date"] = today
+                entry["complete"] = False
+                entry["unassigned_unknown"] = True
+                entry["pending"] = None
+                entry["anchor"] = None
+                self._dirty = True
+                return self._result(entry, net_heat)
+            if _implausible_counter_rise(
+                rise_kwh=counter - last, previous_at=previous_at,
+                observed_at=observed, max_rise_kw=max_rise_kw,
+            ):
+                self._remember_pending(entry, counter, observed)
+                return None
+            # A reading at midnight establishes the new baseline. Otherwise
+            # the intervening rise cannot be assigned to either local day.
+            entry.pop("manual_rebase_date", None)
+            entry.pop("midnight_uncertainty", None)
+            if (not at_midnight and counter > last and pending is None
+                    and previous_at is not None and observed is not None
+                    and timedelta(0) < observed - previous_at <= timedelta(minutes=5)
+                    and previous_at.astimezone(observed_at.tzinfo).date()
+                    == local_date - timedelta(days=1)):
+                entry["midnight_uncertainty"] = counter - last
+            if counter >= last:
+                previous_day = local_date - timedelta(days=1)
+                if (
+                    at_midnight
+                    and previous_at is not None
+                    and observed_at is not None
+                    and previous_at.astimezone(observed_at.tzinfo).date() == previous_day
+                ):
+                    entry["boundary_kwh"] = counter - last
+                    entry["boundary_date"] = previous_day.isoformat()
+                else:
+                    entry["unassigned"] = float(entry.get("unassigned", 0.0)) + counter - last
+            else:
+                entry["unassigned_unknown"] = True
+            entry["baseline"] = counter
+            entry["last"] = counter
+            entry["observed_at"] = observed
             entry["carry"] = 0.0
             entry["date"] = today
-            entry["complete"] = True
+            entry["complete"] = at_midnight or (
+                previous_at is not None and observed is not None and counter == last
+            )
             entry["pending"] = None
             entry["anchor"] = None
             rolled = True
@@ -460,7 +580,7 @@ class DailyEnergyTracker:
             self._remember_pending(entry, counter, observed)
         else:
             self._accept(entry, counter, observed)
-        return self._result(entity_id, entry)
+        return self._result(entry, net_heat)
 
     def _accept(
         self, entry: dict[str, Any], counter: float, observed: datetime | None
@@ -490,6 +610,7 @@ class DailyEnergyTracker:
         Movement from the pending sample to this reading is real consumption
         on the new meter. The jump away from the previous meter is not.
         """
+        entry.pop("midnight_uncertainty", None)
         pending_value = float(entry["pending"]["value"])
         counted = float(entry.get("carry") or 0.0) + max(
             float(entry.get("last") or 0.0) - float(entry.get("baseline") or 0.0),
@@ -507,6 +628,7 @@ class DailyEnergyTracker:
         self, entry: dict[str, Any], counter: float, observed: datetime | None
     ) -> None:
         """Apply the 90 % restart against the last accepted reading."""
+        entry.pop("midnight_uncertainty", None)
         last = float(entry["last"])
         baseline = float(entry.get("baseline") or 0.0)
         carry = float(entry.get("carry") or 0.0)
@@ -536,6 +658,72 @@ class DailyEnergyTracker:
         entry["pending"] = None
         self._dirty = True
 
+    def recover_midnight(self, entity_id, states, midnight, max_rise_kw, *, net_heat=False):
+        """Recover coverage from real recorder updates bracketing local midnight."""
+        today = midnight.date()
+        existing = self._entries.get(entity_id)
+        if existing and existing["date"] == today.isoformat() and (
+            existing.get("manual_rebase_date") == today.isoformat()
+            or existing["complete"] or existing.get("midnight_uncertainty") is not None
+        ):
+            return
+        if existing and existing["date"] > today.isoformat():
+            return
+        replay = DailyEnergyTracker()
+        result = None
+        previous = None
+        last_at_checkpoint = None
+        checkpoint = existing.get("observed_at") if existing else None
+        for state in states:
+            stamp = _as_utc(state.last_updated)
+            if stamp is None:
+                return
+            stamp = stamp.astimezone(midnight.tzinfo)
+            value = energy_to_kwh(state.state, state.attributes.get("unit_of_measurement"))
+            if stamp < midnight:
+                previous = value
+                replay = DailyEnergyTracker()
+            if value is None or value < 0:
+                if stamp < midnight:
+                    continue
+                return
+            if previous is not None and value < previous and not net_heat:
+                return
+            result = replay.observe(entity_id, value=value, unit="kWh", local_date=stamp.date(),
+                                    observed_at=stamp, max_rise_kw=max_rise_kw, net_heat=net_heat)
+            if result is None or result.counter_kwh != value:
+                return
+            previous = value
+            if checkpoint is not None and _as_utc(stamp) <= checkpoint:
+                last_at_checkpoint = value
+        if not result or result.local_date != today.isoformat() or (
+            not result.complete and result.midnight_uncertainty is None
+        ):
+            return
+        recovered = replay._entries[entity_id]
+        if existing:
+            if existing["date"] == today.isoformat() and (
+                (existing["last"] != recovered["last"] and (
+                    existing.get("observed_at") is None
+                    or existing["observed_at"] >= recovered["observed_at"]
+                    or (existing["last"] > recovered["last"] and not (
+                        net_heat and existing["last"] == last_at_checkpoint
+                    ))
+                )) or existing["carry"]
+                or existing.get("pending") or existing.get("anchor")
+            ):
+                return
+            if existing["date"] == today.isoformat():
+                recovered["observed_at"] = max(filter(None, (
+                    existing.get("observed_at"), recovered["observed_at"]
+                )))
+                recovered["unassigned"] = max(existing["unassigned"], recovered["unassigned"])
+            else:
+                recovered["unassigned"] += existing["unassigned"]
+            recovered["unassigned_unknown"] |= existing["unassigned_unknown"]
+        self._entries[entity_id] = recovered
+        self._dirty = True
+
     def export_state(self) -> dict[str, Any]:
         """Return a JSON-safe snapshot of every tracked baseline."""
         self._dirty = False
@@ -558,12 +746,14 @@ class DailyEnergyTracker:
         if not isinstance(counters, dict):
             return
         restored: dict[str, dict[str, Any]] = {}
+        migrated = False
         for entity_id, raw in tuple(counters.items())[:MAX_TRACKED_ENTITIES]:
             entry = self._sanitized_entry(entity_id, raw)
             if entry is not None:
                 restored[entity_id] = entry
+                migrated |= raw.get("coverage_version") != 1
         self._entries = restored
-        self._dirty = False
+        self._dirty = migrated
 
     @staticmethod
     def _sanitized_entry(entity_id: Any, raw: Any) -> dict[str, Any] | None:
@@ -586,15 +776,49 @@ class DailyEnergyTracker:
             date.fromisoformat(stored_date)
         except ValueError:
             return None
+        unassigned = raw.get("unassigned", 0.0)
+        if not isinstance(unassigned, (int, float)) or not isfinite(unassigned):
+            unassigned = 0.0
+        boundary_kwh = raw.get("boundary_kwh")
+        if (
+            not isinstance(boundary_kwh, (int, float))
+            or not isfinite(boundary_kwh)
+            or boundary_kwh < 0
+        ):
+            boundary_kwh = None
+        uncertainty = raw.get("midnight_uncertainty")
+        if not isinstance(uncertainty, (float, int)) or not isfinite(uncertainty) or uncertainty <= 0:
+            uncertainty = None
+        boundary_date = raw.get("boundary_date")
+        if not isinstance(boundary_date, str):
+            boundary_date = None
+        anchor = _parse_anchor(raw.get("anchor"))
+        if raw.get("coverage_version") != 1 and raw.get("complete"):
+            unassigned += carry + max(last - baseline, 0.0)
+            baseline = last
+            carry = 0.0
+            if anchor is not None:
+                anchor["baseline"] = anchor["last"]
+                anchor["carry"] = 0.0
         return {
             "date": stored_date,
             "baseline": baseline,
             "last": last,
             "carry": carry,
-            "complete": bool(raw.get("complete")),
+            "complete": bool(raw.get("complete")) and raw.get("coverage_version") == 1,
+            "unassigned_unknown": (
+                bool(raw.get("unassigned_unknown"))
+                or raw.get("coverage_version") != 1
+            ),
+            "unassigned": max(0.0, float(unassigned)),
+            "boundary_kwh": boundary_kwh,
+            "boundary_date": boundary_date,
+            "midnight_uncertainty": uncertainty,
+            "manual_rebase_date": raw.get("manual_rebase_date"),
             "observed_at": _parse_observed_at(raw.get("observed_at")),
+            "heat_peak": _parse_pending(raw.get("heat_peak")),
             "pending": _parse_pending(raw.get("pending")),
-            "anchor": _parse_anchor(raw.get("anchor")),
+            "anchor": anchor,
         }
 
     @staticmethod
@@ -605,10 +829,20 @@ class DailyEnergyTracker:
             "last": entry["last"],
             "carry": entry["carry"],
             "complete": bool(entry.get("complete")),
+            "coverage_version": 1,
+            "unassigned_unknown": bool(entry.get("unassigned_unknown")),
+            "unassigned": float(entry.get("unassigned", 0.0)),
+            "boundary_kwh": entry.get("boundary_kwh"),
+            "boundary_date": entry.get("boundary_date"),
+            "midnight_uncertainty": entry.get("midnight_uncertainty"),
+            "manual_rebase_date": entry.get("manual_rebase_date"),
         }
         observed = _as_utc(entry.get("observed_at"))
         if observed is not None:
             exported["observed_at"] = observed.isoformat()
+        peak = _export_pending(entry.get("heat_peak"))
+        if peak is not None:
+            exported["heat_peak"] = peak
         pending = _export_pending(entry.get("pending"))
         if pending is not None:
             exported["pending"] = pending
@@ -621,17 +855,22 @@ class DailyEnergyTracker:
         oldest = min(self._entries, key=lambda key: self._entries[key]["date"])
         del self._entries[oldest]
 
-    def _result(self, entity_id: str, entry: dict[str, Any]) -> DerivedDailyEnergy:
+    def _result(self, entry: dict[str, Any], net_heat: bool) -> DerivedDailyEnergy:
         counter = float(entry["last"])
         baseline = float(entry["baseline"])
         carry = float(entry["carry"])
         return DerivedDailyEnergy(
-            kwh=carry + max(counter - baseline, 0.0),
+            kwh=carry + (counter - baseline if net_heat else max(counter - baseline, 0.0)),
             counter_kwh=counter,
             baseline_kwh=baseline,
             carry_kwh=carry,
             local_date=str(entry["date"]),
             complete=bool(entry.get("complete")),
+            unassigned_kwh=float(entry.get("unassigned", 0.0)),
+            unassigned_unknown=bool(entry.get("unassigned_unknown")),
+            boundary_kwh=entry.get("boundary_kwh"),
+            boundary_date=entry.get("boundary_date"),
+            midnight_uncertainty=entry.get("midnight_uncertainty") if not entry.get("pending") else None,
         )
 
 

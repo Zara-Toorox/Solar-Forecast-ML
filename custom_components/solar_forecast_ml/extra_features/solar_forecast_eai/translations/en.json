@@ -151,7 +151,11 @@
           "storage_temp_entity": "Domestic hot water tank (°C)",
           "storage_ambient_temp_entity": "Temperature at storage / plant room (°C)",
           "circulation_pump_entity": "DHW circulation pump active",
-          "circulation_return_temp_entity": "DHW circulation return temperature (°C)"
+          "circulation_return_temp_entity": "DHW circulation return temperature (°C)",
+          "heat_pump_lockout_entity": "Device lockout",
+          "heat_pump_absorption_entity": "Heat absorption during minimum runtime",
+          "heat_pump_min_thermal_power_entity": "Minimum thermal power",
+          "heat_pump_min_runtime_entity": "Minimum compressor runtime"
         },
         "data_description": {
           "thermal_energy_entity": "Expected: thermal consumption meter covering the same daily period and system boundary as the electrical daily consumption meter. Unit: thermal kWh. Optional; enables today's performance factor.",
@@ -162,7 +166,11 @@
           "storage_temp_entity": "Expected: temperature sensor in the domestic hot water tank. Not the heating buffer and not the tap temperature. The domestic hot water temperature may use the same entity. Unit: °C. Optional.",
           "storage_ambient_temp_entity": "Expected: temperature sensor directly at the domestic hot water tank or in the plant room, not in a living room. Unit: °C. Optional; with the domestic hot water tank temperature and volume it enables loss analysis.",
           "circulation_pump_entity": "Expected: switch, binary sensor, or numeric state for the domestic hot water circulation pump, not a heating or cooling circuit pump. Unit: none. Optional; a smart plug is suitable and enables circulation-loss separation.",
-          "circulation_return_temp_entity": "Expected: temperature sensor on the domestic hot water circulation return close to the storage tank, not on a heating or cooling circuit. Unit: °C. Optional; used only as plausibility evidence."
+          "circulation_return_temp_entity": "Expected: temperature sensor on the domestic hot water circulation return close to the storage tank, not on a heating or cooling circuit. Unit: °C. Optional; used only as plausibility evidence.",
+          "heat_pump_lockout_entity": "Expected: Binary sensor: on means locked. Unit: none.",
+          "heat_pump_absorption_entity": "Expected: Thermal energy absorbable including evidenced heat outflow during minimum runtime, in kWh or Wh.",
+          "heat_pump_min_thermal_power_entity": "Expected: Device-specific minimum thermal power in kW or W.",
+          "heat_pump_min_runtime_entity": "Expected: Device-specific minimum runtime in minutes, hours or seconds."
         }
       },
       "wallbox_choice": {
@@ -311,7 +319,11 @@
           "storage_temp_entity": "Domestic hot water tank",
           "storage_ambient_temp_entity": "Storage ambient temperature",
           "circulation_pump_entity": "DHW circulation pump active",
-          "circulation_return_temp_entity": "DHW circulation return temperature"
+          "circulation_return_temp_entity": "DHW circulation return temperature",
+          "heat_pump_lockout_entity": "Device lockout",
+          "heat_pump_absorption_entity": "Heat absorption during minimum runtime",
+          "heat_pump_min_thermal_power_entity": "Minimum thermal power",
+          "heat_pump_min_runtime_entity": "Minimum compressor runtime"
         }
       },
       "hydraulics": {
@@ -329,7 +341,8 @@
           "dhw_storage_max_c": "Maximum storage temperature (°C)",
           "dhw_target_c": "DHW setpoint (°C)",
           "design_flow_temp_c": "Heating design flow temperature (°C)",
-          "data_quality_tier": "Origin of thermal-energy figures"
+          "data_quality_tier": "Origin of thermal-energy figures",
+          "heat_supply_forecast_entity": "Heat supply forecast sensor"
         },
         "data_description": {
           "has_heating_buffer": "Enable this if a heating buffer, hydraulic separator or low-loss header sits between the heat pump and the heating circuits.",
@@ -343,7 +356,8 @@
           "dhw_storage_max_c": "Expected: highest permitted cylinder temperature. Unit: °C. Required for register and combined stores; this is the recommendation ceiling.",
           "dhw_target_c": "DHW setpoint. Unit: °C. Optional. Used as the sink temperature in DHW mode when no measured flow temperature is available.",
           "design_flow_temp_c": "35 °C for underfloor heating, 55 °C for radiators. Unit: °C. Feeds the heating curve when no measured flow temperature is available.",
-          "data_quality_tier": "Measured = heat meter, manufacturer = heat-pump estimate, modelled = EAI calculation. The interface always shows this origin."
+          "data_quality_tier": "Measured = heat meter, manufacturer = heat-pump estimate, modelled = EAI calculation. The interface always shows this origin.",
+          "heat_supply_forecast_entity": "Optional sensor with forecast entries: timezone-aware hourly start, unit kW, net space-heating capacity after hot water and defrost, and assigned auxiliary heat. See integration documentation."
         }
       }
     },
@@ -511,7 +525,11 @@
           "storage_temp_entity": "Domestic hot water tank (°C)",
           "storage_ambient_temp_entity": "Temperature at storage / plant room (°C)",
           "circulation_pump_entity": "DHW circulation pump active",
-          "circulation_return_temp_entity": "DHW circulation return temperature (°C)"
+          "circulation_return_temp_entity": "DHW circulation return temperature (°C)",
+          "heat_pump_lockout_entity": "Device lockout",
+          "heat_pump_absorption_entity": "Heat absorption during minimum runtime",
+          "heat_pump_min_thermal_power_entity": "Minimum thermal power",
+          "heat_pump_min_runtime_entity": "Minimum compressor runtime"
         },
         "data_description": {
           "wp_power_entity": "Expected: sensor for the heat pump's current total electrical power input. Unit: W. Required during initial setup.",
@@ -542,7 +560,11 @@
           "circulation_return_temp_entity": "Expected: temperature sensor on the domestic hot water circulation return close to the storage tank, not on a heating or cooling circuit. Unit: °C. Optional; used only as plausibility evidence.",
           "runtime_counter_scope": "Select the period covered by the operating-hours counter. The average runtime per start is calculated only when both counter periods match.",
           "starts_counter_scope": "Select the period covered by the start counter. Do not combine starts since midnight with lifetime operating hours.",
-          "energy_counter_mode": "Expected: a choice of how the assigned energy entities have to be read. Unit: none. Automatic recognises a lifetime counter from the state class total or total_increasing (for example an EMS-ESP meter total) and converts it into a daily value against a midnight baseline. Override this only when a source reports a misleading state class."
+          "energy_counter_mode": "Expected: a choice of how the assigned energy entities have to be read. Unit: none. Automatic recognises a lifetime counter from the state class total or total_increasing (for example an EMS-ESP meter total) and converts it into a daily value against a midnight baseline. Override this only when a source reports a misleading state class.",
+          "heat_pump_lockout_entity": "Expected: Binary sensor: on means locked. Unit: none.",
+          "heat_pump_absorption_entity": "Expected: Thermal energy absorbable including evidenced heat outflow during minimum runtime, in kWh or Wh.",
+          "heat_pump_min_thermal_power_entity": "Expected: Device-specific minimum thermal power in kW or W.",
+          "heat_pump_min_runtime_entity": "Expected: Device-specific minimum runtime in minutes, hours or seconds."
         },
         "sections": {
           "standard_sensors": {
@@ -640,7 +662,8 @@
           "dhw_storage_max_c": "Maximum storage temperature (°C)",
           "dhw_target_c": "DHW setpoint (°C)",
           "design_flow_temp_c": "Heating design flow temperature (°C)",
-          "data_quality_tier": "Origin of thermal-energy figures"
+          "data_quality_tier": "Origin of thermal-energy figures",
+          "heat_supply_forecast_entity": "Heat supply forecast sensor"
         },
         "data_description": {
           "has_heating_buffer": "Enable this if a heating buffer, hydraulic separator or low-loss header sits between the heat pump and the heating circuits.",
@@ -654,7 +677,8 @@
           "dhw_storage_max_c": "Expected: highest permitted cylinder temperature. Unit: °C. Required for register and combined stores; this is the recommendation ceiling.",
           "dhw_target_c": "DHW setpoint. Unit: °C. Optional. Used as the sink temperature in DHW mode when no measured flow temperature is available.",
           "design_flow_temp_c": "35 °C for underfloor heating, 55 °C for radiators. Unit: °C. Feeds the heating curve when no measured flow temperature is available.",
-          "data_quality_tier": "Measured = heat meter, manufacturer = heat-pump estimate, modelled = EAI calculation. The interface always shows this origin."
+          "data_quality_tier": "Measured = heat meter, manufacturer = heat-pump estimate, modelled = EAI calculation. The interface always shows this origin.",
+          "heat_supply_forecast_entity": "Optional sensor with forecast entries: timezone-aware hourly start, unit kW, net space-heating capacity after hot water and defrost, and assigned auxiliary heat. See integration documentation."
         }
       }
     },

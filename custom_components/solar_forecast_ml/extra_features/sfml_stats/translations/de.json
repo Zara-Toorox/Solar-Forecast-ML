@@ -348,6 +348,9 @@
         "title": "Erweitert",
         "description": "Smart Charging, Panels, Prognose-Vergleich, Einstellungen",
         "data": {
+          "storage_balance_start_date": "Beginn der Speicherbilanz",
+          "storage_balance_opening_kwh": "Nutzbarer Anfangsbestand (kWh AC)",
+          "storage_balance_efficiency_percent": "Speicherwirkungsgrad (%)",
           "billing_start_month": "Abrechnungs-Startmonat",
           "billing_start_day": "Abrechnungs-Starttag",
           "show_panel_groups": "Panel-Gruppen anzeigen",
@@ -359,6 +362,9 @@
           "cost_tracking_enabled": "Stromkosten erfassen"
         },
         "data_description": {
+          "storage_balance_start_date": "Lokaler Kalendertag, ab dem die Speicherhistorie vollständig ist.",
+          "storage_balance_opening_kwh": "Nutzbare AC-Energie zu Beginn dieses Tages. Null bedeutet leer; ein positiver Anfangsbestand hat unbekannte Herkunft.",
+          "storage_balance_efficiency_percent": "Nutzbare AC-Abgabe in Prozent der AC-Ladeenergie. Bei unbekanntem Wert leer lassen.",
           "billing_start_month": "Monat, in dem dein Abrechnungsjahr beginnt.",
           "billing_start_day": "Tag, an dem dein Abrechnungsjahr beginnt.",
           "show_panel_groups": "Diagramme und Details für einzelne Solargruppen auf der Startseite anzeigen.",

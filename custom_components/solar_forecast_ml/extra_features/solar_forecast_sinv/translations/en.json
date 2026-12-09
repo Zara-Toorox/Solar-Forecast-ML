@@ -500,7 +500,14 @@
       },
       "hp_bridge": {
         "title": "Other heat pump",
-        "description": "Choose the sensors of your existing heat-pump integration; S-INV only reads."
+        "description": "Choose the sensors of your existing heat-pump integration; S-INV only reads.",
+        "data": {
+          "hp_power_thermal": "Delivered heat output",
+          "hp_power_electric": "Electric power"
+        },
+        "data_description": {
+          "hp_power_thermal": "Select the heat delivered to the heating circuit (W or kW). Assign compressor electricity input to electrical power."
+        }
       },
       "mtec": {
         "title": "M-TEC heat pump (Modbus TCP)",
@@ -599,7 +606,8 @@
       "apsystems_local_mode": "The device does not answer as an EZ1 in Local Mode. Switch on Local Mode in the AP EasyPower app (level \"Continuous\") and repeat the setup in daylight.",
       "apsystems_unknown_model": "The device reports an unknown device version. EZ1 microinverters are supported.",
       "apsystems_battery": "This device variant with storage is not supported over the local API.",
-      "apsystems_invalid_host": "Enter only an IP address or host name, without scheme, port, path or password; the port has its own field."
+      "apsystems_invalid_host": "Enter only an IP address or host name, without scheme, port, path or password; the port has its own field.",
+      "hp_bridge_compressor_output": "This EMS-ESP boiler field reports compressor power. Select a delivered heat output sensor or leave the field empty."
     },
     "abort": {
       "already_configured": "This account is already configured",
@@ -626,13 +634,16 @@
           "modbus": "Also read via Modbus TCP (GEN24)",
           "heating_circuit": "Heating circuit",
           "host": "Host",
-          "ac_source_storage": "Feeding S-INV storage device"
+          "ac_source_storage": "Feeding S-INV storage device",
+          "hp_power_thermal": "Delivered heat output",
+          "hp_power_electric": "Electric power"
         },
         "data_description": {
           "exclude": "Depending on selected (= excluded) entity categories, the number of Api requests can be reduced (especially for energy categories)",
           "modbus": "Additionally reads the SunSpec values of a GEN24: PV lifetime energy, measured power per MPPT and the battery energy counters. Modbus TCP must be enabled on the inverter (Communication → Modbus, port 502). S-INV only reads. If Modbus is not reachable, the Solar API values are used alone.",
           "heating_circuit": "Room and target temperature come from this circuit. None leaves them out. Shortest interval is 15 seconds.",
-          "ac_source_storage": "Storage device feeding this EZ1 in battery-input mode (_b)"
+          "ac_source_storage": "Storage device feeding this EZ1 in battery-input mode (_b)",
+          "hp_power_thermal": "Select the heat delivered to the heating circuit (W or kW). Assign compressor electricity input to electrical power."
         },
         "sections": {
           "api_options": {
@@ -716,7 +727,8 @@
     "error": {
       "folder_invalid": "Valid folder required for testmode",
       "ext_meter_both_modes": "Choose either one grid power with sign or separate import/export sensors, not both.",
-      "ext_meter_sign": "Unknown sign option."
+      "ext_meter_sign": "Unknown sign option.",
+      "hp_bridge_compressor_output": "This EMS-ESP boiler field reports compressor power. Select a delivered heat output sensor or leave the field empty."
     }
   },
   "issues": {

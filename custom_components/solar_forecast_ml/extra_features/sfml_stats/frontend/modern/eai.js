@@ -1,5 +1,45 @@
 const EAI_ACTIVE_LOCALE = typeof window !== "undefined" ? window.SFMLI18n?.current : "en";
 const EAI_LOCALE = ({ de: "de-DE", en: "en-US", pl: "pl-PL" })[EAI_ACTIVE_LOCALE] || "en-US";
+
+function diagnosticCategory(issue) {
+    if (issue.code === "duplicate_assignment") return "assignment";
+    const categories = { setup: "setup", configuration: "setup", assignment: "assignment", data_source: "source", source: "source", forecast: "model", model: "model", plant: "plant" };
+    if (categories[issue.category]) return categories[issue.category];
+    const signal = `${issue.type || ""} ${issue.code || ""}`.toLowerCase();
+    return /duplicate|assign|mapping/.test(signal) ? "assignment" : /setup|config/.test(signal) ? "setup" : /model|learn|forecast|confidence/.test(signal) ? "model" : /plant|system|equipment|compressor|fault|drift/.test(signal) ? "plant" : "source";
+}
+function cyclePeriodText(scope, locale = EAI_ACTIVE_LOCALE) {
+    const texts = {
+        de: {daily: "Zählerzeitraum: seit Tagesbeginn.", lifetime: "Zählerzeitraum: seit Inbetriebnahme.", unknown: "Zählerzeitraum nicht bestätigt."},
+        en: {daily: "Counter period: since the start of today.", lifetime: "Counter period: lifetime.", unknown: "Counter period not confirmed."},
+        pl: {daily: "Okres liczników: od początku dnia.", lifetime: "Okres liczników: od uruchomienia.", unknown: "Okres liczników nie został potwierdzony."},
+    };
+    const translation = texts[locale] || texts.en;
+    return translation[scope] || translation.unknown;
+}
+function cycleDurationText(raw, locale = EAI_ACTIVE_LOCALE) {
+    if (typeof raw !== "number" || !Number.isFinite(raw) || raw >= 60) return null;
+    if (raw < 10 && Number(raw.toFixed(1)) >= 10) return "< 10 min";
+    return `${new Intl.NumberFormat(({de: "de-DE", en: "en-US", pl: "pl-PL"})[locale] || "en-US", {maximumFractionDigits: 1}).format(raw)} min`;
+}
+function cycleStatusText(status, scope, locale = EAI_ACTIVE_LOCALE) {
+    const messages = {
+        de: {attention: "Nach mindestens 24 Stunden Beobachtung liegt die mittlere Laufzeit bei mindestens fünf Starts unter zehn Minuten.", observed: "Nach mindestens 24 Stunden Beobachtung zeigen die Zähler keine kurzen Kompressortakte.", caveat: "Das ist eine Aussage zum Taktverhalten, keine allgemeine Anlagen- oder Wartungsdiagnose."},
+        en: {attention: "After at least 24 hours of observation, average runtime is under ten minutes across at least five starts.", observed: "After at least 24 hours of observation, the counters show no short compressor cycles.", caveat: "This describes compressor cycling, not the general condition or maintenance needs of the system."},
+        pl: {attention: "Po co najmniej 24 godzinach obserwacji średni czas pracy przy co najmniej pięciu startach wynosi poniżej dziesięciu minut.", observed: "Po co najmniej 24 godzinach obserwacji liczniki nie wskazują krótkich cykli sprężarki.", caveat: "Dotyczy to cykli sprężarki, a nie ogólnego stanu ani potrzeby konserwacji instalacji."},
+    };
+    const t = messages[locale] || messages.en;
+    return `${status === "cycle_attention" ? t.attention : t.observed} ${cyclePeriodText(scope, locale)} ${t.caveat}`;
+}
+function learningHoursText(observed, required, locale = EAI_ACTIVE_LOCALE) {
+    if (observed >= required) return ({de: "Die erforderliche Beobachtungszeit ist noch nicht vollständig abgedeckt.", en: "The required observation time is not yet fully covered.", pl: "Wymagany czas obserwacji nie jest jeszcze w pełni pokryty."})[locale] || "The required observation time is not yet fully covered.";
+    return `${new Intl.NumberFormat(({de: "de-DE", en: "en-US", pl: "pl-PL"})[locale] || "en-US", {maximumFractionDigits: 2}).format(observed)} / ${required} h`;
+}
+const EAI_THERMAL_TEXT = ({
+    de: { cooling: "Passive Abkühlrate", coolingDescription: "Gemessener mittlerer Temperaturabfall ohne Heizung.", loss: "Geschätzter Wärmeverlust", progress: "Modellfortschritt", observed: "Beobachtungsstunden", of: "von", unavailable: "Noch nicht verfügbar", forecast: "Wärmebedarf und Betriebspunkt je Stunde", note: "Thermische Leistung: Verfügbare WP-Leistung für Raumheizung nach Warmwasser und Abtauung aus der Betriebspunkt-Prognose; ohne Eingang unbekannt. Die Nennleistung dient nur dem elektrischen Rückfallmodell.", time: "Zeit", demand: "Raumwärmebedarf", dhw: "Warmwasser", capacity: "WP verfügbar", allocated: "WP eingesetzt", auxiliary: "Zusatzheizung", before: "Unterdeckung vor Zusatzheizung", after: "Unterdeckung danach" },
+    en: { cooling: "Passive cooling rate", coolingDescription: "Measured average temperature decrease without heating.", loss: "Estimated heat loss", progress: "Model progress", observed: "observation hours", of: "of", unavailable: "Not yet available", forecast: "Heat demand and operating point by hour", note: "Thermal power: available space-heating output after hot water and defrost from the operating-point forecast; unknown without input. Nominal power is used only by the electrical fallback model.", time: "Time", demand: "Space heating demand", dhw: "Hot water", capacity: "Heat pump available", allocated: "Heat pump allocated", auxiliary: "Auxiliary heat", before: "Shortfall before auxiliary heat", after: "Shortfall after auxiliary heat" },
+    pl: { cooling: "Tempo biernego wychładzania", coolingDescription: "Zmierzony średni spadek temperatury bez ogrzewania.", loss: "Szacowana strata ciepła", progress: "Postęp modelu", observed: "godzin obserwacji", of: "z", unavailable: "Jeszcze niedostępne", forecast: "Zapotrzebowanie na ciepło i punkt pracy w godzinach", note: "Moc cieplna: dostępna moc ogrzewania po ciepłej wodzie i odszranianiu z prognozy punktu pracy; bez danych nieznana. Moc znamionowa służy tylko elektrycznemu modelowi zastępczemu.", time: "Czas", demand: "Zapotrzebowanie na ogrzewanie", dhw: "Ciepła woda", capacity: "Dostępna moc pompy", allocated: "Wykorzystana moc pompy", auxiliary: "Ogrzewanie dodatkowe", before: "Niedobór przed ogrzewaniem dodatkowym", after: "Niedobór po ogrzewaniu dodatkowym" },
+})[EAI_ACTIVE_LOCALE] || ({ cooling: "Passive cooling rate", coolingDescription: "Measured average temperature decrease without heating.", loss: "Estimated heat loss", progress: "Model progress", observed: "observation hours", of: "of", unavailable: "Not yet available", forecast: "Heat demand and operating point by hour", note: "Thermal power: available space-heating output after hot water and defrost from the operating-point forecast; unknown without input. Nominal power is used only by the electrical fallback model.", time: "Time", demand: "Space heating demand", dhw: "Hot water", capacity: "Heat pump available", allocated: "Heat pump allocated", auxiliary: "Auxiliary heat", before: "Shortfall before auxiliary heat", after: "Shortfall after auxiliary heat" });
 const EAI_NUMBER_FORMAT = new Intl.NumberFormat(EAI_LOCALE, { maximumFractionDigits: 2 });
 const EAI_ALLOCATION = typeof module !== "undefined"
     ? require("./allocation.js")
@@ -9,6 +49,23 @@ const assessEaiEnergyAllocation = EAI_ALLOCATION.assessEnergyAllocation;
 
 function finiteOrNull(value) {
     return value == null || value === "" ? null : (Number.isFinite(+value) ? +value : null);
+}
+
+function dailyRangeText(section, key, unit) {
+    if (section[key] != null || !["daily_work_factor", "thermal_kwh"].includes(key)) return null;
+    const bounds = section[key + "_range"];
+    if (!Array.isArray(bounds) || bounds.length !== 2) return null;
+    const [low, high] = bounds;
+    if (!Number.isFinite(low) || !Number.isFinite(high) || low < 0 || high < low) return null;
+    const lower = Math.floor(Number((low * 100).toFixed(8))) / 100;
+    const upper = Math.ceil(Number((high * 100).toFixed(8))) / 100;
+    return EAI_NUMBER_FORMAT.format(lower) + "–" + EAI_NUMBER_FORMAT.format(upper) + unit;
+}
+
+function buildingThermalValues(building) {
+    const rate = finiteOrNull(building?.cooling_rate_k_per_h);
+    const loss = finiteOrNull(building?.heat_loss_kw);
+    return { rate: rate != null && rate >= 0 ? rate : null, loss: loss != null && loss >= 0 ? loss : null };
 }
 
 function ctNumber(value) {
@@ -178,6 +235,10 @@ const ModernEAIPage = {
                     <div class="uncertainty-facts"><span>Mittlere Unsicherheit</span><strong>± {{ format(forecastUncertainty.average_percent, " %") }}</strong><template v-if="horizonAverageConfidence != null"><span>Ø Vertrauen 72 h</span><strong>{{ format(horizonAverageConfidence, " %") }}</strong></template><small>Das Band zeigt die aktuelle Modellspanne transparent und ist keine Garantie.</small></div>
                 </div>
                 <div class="forecast-plot" aria-label="72-Stunden-Prognose"><div v-for="point in forecast.hours || []" :key="point.timestamp" class="forecast-column" tabindex="0" role="img" :title="forecastPointTitle(point)" :aria-label="forecastPointTitle(point)"><span class="forecast-band" :style="bandStyle(point)"></span><span class="forecast-value" :style="{ height: powerHeight(point.forecast_kw) }"></span><span v-if="point.actual_kw != null" class="actual-dot" :style="{ bottom: powerHeight(point.actual_kw) }"></span></div></div>
+                <details v-if="(forecast.hours || []).length" class="eai-caption">
+                    <summary>{{ thermalText.forecast }}</summary><p>{{ thermalText.note }}</p>
+                    <div style="overflow-x:auto"><table><thead><tr><th>{{ thermalText.time }}</th><th v-for="column in thermalColumns" :key="column.key">{{ column.label }} (kW)</th></tr></thead><tbody><tr v-for="point in forecast.hours" :key="point.timestamp"><td>{{ new Date(point.timestamp).toLocaleString(EAI_LOCALE) }}</td><td v-for="column in thermalColumns" :key="column.key">{{ thermalValue(point[column.key]) }}</td></tr></tbody></table></div>
+                </details>
                 <div class="chart-legend"><span><i class="forecast-line"></i>Prognose</span><span><i class="actual-line"></i>Ist</span><span><i class="band-line"></i>Unsicherheit</span></div><p class="eai-caption">Haupttreiber: {{ (forecast.main_drivers || []).join(" · ") || "Nicht verfügbar" }}</p>
             </div>
 
@@ -509,12 +570,7 @@ const ModernEAIPage = {
             const issues = Array.isArray(diagnostics.value.issues) ? diagnostics.value.issues : [];
             return issues.map((issue, index) => {
                 const structured = issue && typeof issue === "object" ? issue : { code: issue };
-                const signal = `${structured.category || ""} ${structured.type || ""} ${structured.code || ""}`.toLowerCase();
-                const category = structured.code === "duplicate_assignment" || /duplicate|assign|mapping/.test(signal) ? "assignment"
-                    : /setup|config/.test(signal) ? "setup"
-                    : /model|learn|forecast|confidence/.test(signal) ? "model"
-                        : /plant|system|equipment|compressor|fault|drift/.test(signal) ? "plant"
-                            : "source";
+                const category = diagnosticCategory(structured);
                 const copy = {
                     setup: ["Einrichtung ergänzen", "Öffne die EAI-Einrichtung und ordne diese Messgröße einer Datenquelle zu."],
                     assignment: ["Doppelte Zuordnung korrigieren", "Ordne jeder betroffenen Messgröße eine eigenständige Datenquelle zu."],
@@ -543,7 +599,8 @@ const ModernEAIPage = {
                     structured.remediation?.instruction,
                     copy[1],
                 );
-                return { id: `${category}-${index}`, category, title: `${affected}: ${copy[0]}`, impact, action: instruction };
+                const title = structured.code === "flow_return_inverted" ? ({de: "Vorlauf und Rücklauf prüfen", en: "Check flow and return", pl: "Sprawdź zasilanie i powrót"})[EAI_ACTIVE_LOCALE] || "Check flow and return" : copy[0];
+                return { id: `${category}-${index}`, category, title: `${affected}: ${title}`, impact, action: instruction };
             });
         });
         const plantIssues = computed(() => diagnosticIssues.value.filter((issue) => issue.category === "plant"));
@@ -556,7 +613,7 @@ const ModernEAIPage = {
             const groups = [
                 { id: "setup", eyebrow: "Einrichtung", title: setupState === true ? "Einrichtung vollständig" : setupState === false ? "Einrichtung unvollständig" : "Einrichtungsstatus nicht prüfbar", text: setupState === true ? "Alle erforderlichen Eingaben sind eingerichtet." : setupState === false ? "Mindestens eine erforderliche Eingabe fehlt noch." : "Der Provider hat keinen eindeutigen Einrichtungsstatus geliefert." },
                 { id: "source", eyebrow: "Datenquellen", title: dataState, text: availability ? `${availability.available} von ${availability.configured} zugeordneten Messgrößen aktuell nutzbar. Verfügbarkeit und Aktualität der Messdaten – keine Anlagenbewertung.` : "Verfügbarkeit und Aktualität der Messdaten – keine Anlagenbewertung." },
-                { id: "assignment", eyebrow: "Messgrößen-Zuordnung", title: hasAssignmentIssue ? "Zuordnungen prüfen" : "Keine Zuordnungskonflikte erkannt", text: hasAssignmentIssue ? "Mindestens zwei nicht gleichbedeutende Messgrößen verwenden dieselbe Datenquelle." : "Zulässige gemeinsame Sensoren werden passend zur Anlagenkonfiguration berücksichtigt." },
+                { id: "assignment", eyebrow: "Messgrößen-Zuordnung", title: hasAssignmentIssue ? "Zuordnungen prüfen" : "Keine Zuordnungskonflikte erkannt", text: hasAssignmentIssue ? "Prüfe die aufgeführten Hinweise zur Zuordnung der Messgrößen." : "Zulässige gemeinsame Sensoren werden passend zur Anlagenkonfiguration berücksichtigt." },
                 { id: "model", eyebrow: "Modell", title: modelState, text: "Lernreife und Prognosegrundlage – getrennt vom technischen Anlagenzustand." },
                 { id: "plant", eyebrow: "Betriebsbeobachtung", title: healthStatus.value.title, text: healthStatus.value.text },
             ];
@@ -568,7 +625,7 @@ const ModernEAIPage = {
             const observedHours = Number(plantReadiness.observed_hours ?? diagnostics.value.plant_assessment?.observed_hours ?? 0);
             const requiredHours = Number(plantReadiness.required_hours ?? diagnostics.value.plant_assessment?.required_hours ?? 24);
             if (plantStatus === "learning") {
-                return { title: "Betriebsbeobachtung läuft", text: `${EAI_NUMBER_FORMAT.format(observedHours)} von ${EAI_NUMBER_FORMAT.format(requiredHours)} erforderlichen Beobachtungsstunden liegen vor. Home Assistant muss lediglich weiterlaufen; zusätzliche Eingaben sind nicht erforderlich.` };
+                return { title: ({de: "Betriebsbeobachtung läuft", en: "Operation observation in progress", pl: "Trwa obserwacja pracy"})[EAI_ACTIVE_LOCALE] || "Operation observation in progress", text: `${learningHoursText(observedHours, requiredHours)} ${({de: "Home Assistant muss weiterlaufen; zusätzliche Eingaben sind nicht erforderlich.", en: "Keep Home Assistant running; no additional input is required.", pl: "Home Assistant musi nadal działać; dodatkowe dane nie są wymagane."})[EAI_ACTIVE_LOCALE] || "Keep Home Assistant running; no additional input is required."}` };
             }
             if (plantStatus === "data_required") {
                 const names = customerMissingInputs(readiness.value);
@@ -585,10 +642,10 @@ const ModernEAIPage = {
                 return { title: "Taktbeobachtung wartet auf vergleichbare Zähler", text: "Bestätige in der EAI-Konfiguration für Laufzeit und Kompressorstarts denselben Zählerzeitraum. Nach mindestens fünf Starts kann EAI das Taktverhalten einordnen." };
             }
             if (plantStatus === "cycle_attention") {
-                return { title: "Kurze Kompressortakte erkannt", text: "Die mindestens 24-stündige Beobachtung zeigt bei mindestens fünf Starts eine mittlere Laufzeit unter zehn Minuten. Das ist ein Hinweis zum Taktverhalten, keine allgemeine Anlagen- oder Wartungsdiagnose." };
+                return { title: ({de: "Kurze Kompressortakte erkannt", en: "Short compressor cycles detected", pl: "Wykryto krótkie cykle sprężarki"})[EAI_ACTIVE_LOCALE] || "Short compressor cycles detected", text: cycleStatusText(plantStatus, plantReadiness.counter_scope ?? diagnostics.value.plant_assessment?.counter_scope) };
             }
             if (plantStatus === "cycle_observed") {
-                return { title: "Taktverhalten beobachtet", text: "Die mindestens 24-stündige Beobachtung zeigt anhand der bestätigten Zähler keine kurzen Kompressortakte. Das ist ausschließlich eine Aussage zum Taktverhalten, keine allgemeine Anlagen- oder Wartungsdiagnose." };
+                return { title: ({de: "Taktverhalten beobachtet", en: "Compressor cycling observed", pl: "Zaobserwowano cykle sprężarki"})[EAI_ACTIVE_LOCALE] || "Compressor cycling observed", text: cycleStatusText(plantStatus, plantReadiness.counter_scope ?? diagnostics.value.plant_assessment?.counter_scope) };
             }
             if (plantStatus === "not_assessed") {
                 return { title: "Taktbeobachtung nicht bereitgestellt", text: "Diese EAI-Vertragsversion liefert noch keine Taktbeobachtung. Dafür gibt es keine fehlende Kundeneingabe; die Anzeige wird mit einem Provider aktualisiert, der den aktuellen Vertrag unterstützt." };
@@ -604,17 +661,17 @@ const ModernEAIPage = {
         });
         const buildingStatus = computed(() => {
             const progress = Math.min(100, Math.max(0, Number(building.value.learning_progress_percent || 0)));
-            if (!isValue(building.value.thermal_inertia_hours) || !isValue(building.value.heat_loss_kw)) {
-                const missingIndoor = !isValue(building.value.indoor_c);
-                const observed = Number(building.value.learning_observed_hours || 0);
-                const required = Number(building.value.learning_required_hours || 24);
-                return {
-                    progress,
-                    title: missingIndoor ? "Innenraumsensor noch nicht verfügbar" : "Gebäudemodell lernt noch",
-                    text: `${missingIndoor ? "Ohne Innentemperatur kann das Gebäudeverhalten nicht belastbar gelernt werden. " : ""}${EAI_NUMBER_FORMAT.format(observed)} von ${EAI_NUMBER_FORMAT.format(required)} Beobachtungsstunden · Lernfortschritt: ${Math.round(progress)} %.`,
-                };
-            }
-            return { progress, title: `${building.value.thermal_inertia_hours} h Wärmespeicher`, text: `Geschätzter Wärmeverlust: ${building.value.heat_loss_kw} kW · Modellfortschritt: ${window.SFMLI18n.formatNumber(progress, 0)} %.` };
+            const { rate, loss } = buildingThermalValues(building.value);
+            const observed = finiteOrNull(building.value.learning_observed_hours);
+            const required = finiteOrNull(building.value.learning_required_hours);
+            const learningHours = observed != null && required != null
+                ? ` · ${EAI_NUMBER_FORMAT.format(observed)} ${EAI_THERMAL_TEXT.of} ${EAI_NUMBER_FORMAT.format(required)} ${EAI_THERMAL_TEXT.observed}`
+                : "";
+            return {
+                progress,
+                title: `${EAI_THERMAL_TEXT.cooling}: ${rate != null ? format(rate, " K/h") : EAI_THERMAL_TEXT.unavailable}`,
+                text: `${EAI_THERMAL_TEXT.loss}: ${loss != null ? format(loss, " kW") : EAI_THERMAL_TEXT.unavailable} · ${EAI_THERMAL_TEXT.progress}: ${window.SFMLI18n.formatNumber(progress, 0)} %${learningHours}.`,
+            };
         });
         const thermalLossDisplay = computed(() => {
             const loss = thermalLoss.value;
@@ -861,6 +918,9 @@ const ModernEAIPage = {
             };
             savingsAnimation = requestAnimationFrame(tick);
         }, { immediate: true });
+        const thermalText = EAI_THERMAL_TEXT;
+        const thermalValue = (value) => finiteOrNull(value) == null ? thermalText.unavailable : EAI_NUMBER_FORMAT.format(Number(value));
+        const thermalColumns = [["space_heating_demand_kw", "demand"], ["dhw_thermal_kw", "dhw"], ["heat_pump_available_kw", "capacity"], ["heat_pump_allocated_kw", "allocated"], ["auxiliary_heat_allocated_kw", "auxiliary"], ["shortfall_before_aux_kw", "before"], ["shortfall_after_aux_kw", "after"]].map(([key, label]) => ({ key, label: thermalText[label] }));
         const labels = {
             operation: {
                 current_power_kw: ["Aktuelle elektrische Leistung", " kW", "Momentane Leistungsaufnahme der Wärmepumpe."],
@@ -888,7 +948,7 @@ const ModernEAIPage = {
                 indoor_c: ["Innentemperatur", " °C", "Aktuell gemessene Innenraumtemperatur."],
                 outdoor_c: ["Außentemperatur", " °C", "Aktuelle Außentemperatur der verwendeten Datenquelle."],
                 comfort_delta_c: ["Abweichung vom Komfortziel", " K", "Differenz zwischen Innenraumtemperatur und Komfortziel."],
-                thermal_inertia_hours: ["Thermische Trägheit", " h", "Gelernte Reaktionsdauer des Gebäudes."],
+                cooling_rate_k_per_h: [EAI_THERMAL_TEXT.cooling, " K/h", EAI_THERMAL_TEXT.coolingDescription],
                 heat_loss_kw: ["Geschätzter Gebäude-Wärmeverlust am aktuellen Temperaturpunkt", " kW", "Aus stabilen Heizphasen abgeleitete Schätzung über den Wärmeverlustkoeffizienten; kein geeichter Wärmemesswert."],
                 learning_progress_percent: ["Fortschritt Gebäudemodell", " %", "Reife des Gebäudemodells, nicht die Messdatenqualität."],
             },
@@ -902,6 +962,7 @@ const ModernEAIPage = {
             },
         };
         const detailItems = computed(() => Object.entries(labels[activeTab.value] || {}).map(([key, [label, unit, description, isState]]) => {
+            const range = dailyRangeText(current.value, key, unit);
             const missingReason = !isState ? metricReason(key) : null;
             const scope = key === "starts" ? current.value.starts_scope
                 : ["runtime_hours", "runtime_heating_hours", "runtime_dhw_hours"].includes(key) ? current.value.runtime_scope
@@ -921,13 +982,13 @@ const ModernEAIPage = {
                     ? scope === "daily" ? "Kompressorlaufzeit seit Tagesbeginn."
                         : scope === "lifetime" ? "Kumulierter Betriebsstundenzähler seit Inbetriebnahme."
                             : "Zeitraum des Laufzeitzählers noch nicht bestätigt."
-                    : description;
+                    : key === "average_cycle_minutes" ? cyclePeriodText(current.value.runtime_scope === current.value.starts_scope ? current.value.runtime_scope : null) : description;
             return {
                 label: scopedLabel,
-                value: key === "average_cycle_minutes"
-                    ? (missingReason ? "Noch nicht verfügbar" : formatDurationMinutes(current.value[key]))
-                    : isState ? displayState(current.value[key]) : format(current.value[key], unit),
-                description: missingReason
+                value: range ?? (key === "average_cycle_minutes"
+                    ? (missingReason ? "Noch nicht verfügbar" : (cycleDurationText(current.value.average_cycle_minutes_unrounded) ?? formatDurationMinutes(current.value[key])))
+                    : isState ? displayState(current.value[key]) : key === "cooling_rate_k_per_h" && (finiteOrNull(current.value[key]) == null || Number(current.value[key]) < 0) ? EAI_THERMAL_TEXT.unavailable : format(current.value[key], unit)),
+                description: range ? ({ en: "Range from the meter readings immediately before and after midnight.", pl: "Zakres z odczytów licznika tuż przed północą i po niej." }[EAI_ACTIVE_LOCALE] || "Spanne aus den Zählerständen kurz vor und nach Mitternacht.") : missingReason
                     || (key === "sensor_coverage_percent" && sensorAvailability.value
                         ? `${sensorAvailability.value.available} von ${sensorAvailability.value.configured} zugeordneten Messgrößen aktuell nutzbar.`
                         : scopedDescription),
@@ -965,7 +1026,7 @@ const ModernEAIPage = {
             const live = status.data_mode === "live";
             return { tone: live ? "ok" : (status.data_mode === "degraded" ? "normal" : "demo"), headline: hT("eai.head", { headline: whyNow.value.headline }), detail: parts.filter(Boolean).join(" ") };
         });
-        return { hubbleSay, EAI_LOCALE, tabs, devOn, activeTab, selectTab, handleTabKeydown, loading, error, status, sampleReason, current, operation, forecast, diagnostics, building, diagnosticGroups, thermalLossDisplay, whyNow, briefing, optimization, optimizationExplanation, forecastUncertainty, confidenceOrbitStyle, orbitConfidence, splitConfidence, horizonAverageConfidence, windowConfidence, coldStartHint, windowProvisional, modeLabel, capabilityLabel, dataStatus, notice, windowLabel, healthStatus, buildingStatus, overviewMetrics, detailItems, energyItems, energyAudit, pvWaterfall, locked, entitlementLabel, electricityPrice, shownElectricityPrice, setElectricityPrice, ctText, ctNumber, euroText, pvShare, annualHeat, animatedSavings, feedInTariff, tariffMode, tariffSourceLabel, potential, demoSliderActive, calculatorSource, timeline, timelinePointLabel, format, formatDurationMinutes, powerHeight, bandStyle, forecastPointTitle, setupGroups, setupLink, setupMenu, setupStatusLabel, setupChipClass };
+        return { hubbleSay, EAI_LOCALE, thermalText, thermalColumns, thermalValue, tabs, devOn, activeTab, selectTab, handleTabKeydown, loading, error, status, sampleReason, current, operation, forecast, diagnostics, building, diagnosticGroups, thermalLossDisplay, whyNow, briefing, optimization, optimizationExplanation, forecastUncertainty, confidenceOrbitStyle, orbitConfidence, splitConfidence, horizonAverageConfidence, windowConfidence, coldStartHint, windowProvisional, modeLabel, capabilityLabel, dataStatus, notice, windowLabel, healthStatus, buildingStatus, overviewMetrics, detailItems, energyItems, energyAudit, pvWaterfall, locked, entitlementLabel, electricityPrice, shownElectricityPrice, setElectricityPrice, ctText, ctNumber, euroText, pvShare, annualHeat, animatedSavings, feedInTariff, tariffMode, tariffSourceLabel, potential, demoSliderActive, calculatorSource, timeline, timelinePointLabel, format, formatDurationMinutes, powerHeight, bandStyle, forecastPointTitle, setupGroups, setupLink, setupMenu, setupStatusLabel, setupChipClass };
     },
 };
 
@@ -1075,6 +1136,7 @@ function customerSetupStatus(setupComplete, devOn, missingInputs) {
 if (typeof window !== "undefined") window.ModernEAIPage = ModernEAIPage;
 if (typeof module !== "undefined") {
     module.exports = {
+        diagnosticCategory, cyclePeriodText, learningHoursText, cycleDurationText, cycleStatusText,
         assessEaiEnergyAllocation,
         normalizeDataState,
         resolveCustomerReadiness,
@@ -1082,6 +1144,8 @@ if (typeof module !== "undefined") {
         customerDataStatus,
         customerSetupStatus,
         finiteOrNull,
+        buildingThermalValues,
+        dailyRangeText,
         ctNumber,
         ctText,
         euroText,

@@ -348,6 +348,9 @@
         "title": "Options avancées",
         "description": "Options de configuration supplémentaires.",
         "data": {
+          "storage_balance_start_date": "Début du bilan de stockage",
+          "storage_balance_opening_kwh": "Énergie utile initiale (kWh CA)",
+          "storage_balance_efficiency_percent": "Rendement du stockage (%)",
           "billing_start_month": "Mois de début de facturation",
           "billing_start_day": "Jour de début de facturation",
           "show_panel_groups": "Activer Full-KI Transparency Mode",
@@ -359,6 +362,9 @@
           "cost_tracking_enabled": "Suivre les coûts d'électricité"
         },
         "data_description": {
+          "storage_balance_start_date": "Jour local à partir duquel l’historique de stockage est complet.",
+          "storage_balance_opening_kwh": "Énergie utile CA au début de ce jour. Zéro signifie vide ; un stock positif est d’origine inconnue.",
+          "storage_balance_efficiency_percent": "Énergie CA utile en sortie en pourcentage de l’énergie CA de charge. Laisser vide si inconnu.",
           "billing_start_month": "Mois de début de votre année de facturation",
           "billing_start_day": "Jour de début de votre année de facturation",
           "show_panel_groups": "Affiche les graphiques avancés : production quotidienne, facturation, statut KI et groupes de panneaux",

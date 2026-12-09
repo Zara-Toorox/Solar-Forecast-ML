@@ -15,7 +15,7 @@ from homeassistant.const import Platform
 # Warp Core Identity @starfleet-engineering
 DOMAIN = "solar_forecast_ml"
 NAME = "Solar Forecast ML"
-VERSION = "60.0.9"
+VERSION = "60.1.0"
 SOFTWARE_VERSION = VERSION
 AI_VERSION = "12.0 TFS"
 INTEGRATION_MODEL = f"Solar Forecast ML V{VERSION}"

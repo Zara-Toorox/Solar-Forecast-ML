@@ -94,6 +94,7 @@ class Source:
     unit: str | None = None
     device_class: str | None = None
     state_class: str | None = None
+    compressor_output: bool = False
 
 
 @dataclass
@@ -175,7 +176,7 @@ def convert(role: str, raw: Any, unit: str | None) -> Any:
     if isinstance(raw, bool) or not math.isfinite(number):
         return None
     converted = _scale(kind, number, unit)
-    if converted is None or not _plausible(kind, converted):
+    if converted is None or not _plausible(kind, abs(converted) if role == "hp_power_thermal" else converted):
         return None
     return converted
 
@@ -212,6 +213,8 @@ def _source_error(role: str, source: Source) -> str | None:
     domains = spec.domains
     if quantity(role) == "binary":
         domains = ("binary_sensor", "sensor")
+    if role == "hp_power_thermal" and source.compressor_output:
+        return "hp_bridge_compressor_output"
     if source.domain not in domains:
         return "hp_bridge_domain"
     if source.platform == OWN_PLATFORM:

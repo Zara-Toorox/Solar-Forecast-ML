@@ -28,6 +28,7 @@ meters. ``nrgheat`` and ``dhw.nrg`` are thermal.
 
 from __future__ import annotations
 
+from collections import deque
 from dataclasses import dataclass, field
 import math
 import re
@@ -196,6 +197,47 @@ class EmsespDevice:
     source: str = ""
 
 
+class ThermalPowerWindow:
+    """Net heat output in watts over ten minutes of continuous meter readings."""
+
+    seconds = 600
+
+    def __init__(self) -> None:
+        """Start with an empty meter history."""
+        self.uses_meter = False
+        self.samples: deque[tuple[float, float]] = deque()
+
+    def update(self, device: EmsespDevice, now: float, max_gap: float) -> None:
+        """Publish average net heat output once a continuous window is available."""
+        total = device.roles.get("hp_energy_thermal_total")
+        if total is None:
+            if self.uses_meter:
+                device.roles.pop("hp_power_thermal", None)
+            self.samples.clear()
+            return
+        self.uses_meter = True
+        if self.samples:
+            previous_time, previous_total = self.samples[-1]
+            elapsed = now - previous_time
+            # A change of one register tick (0.01 kWh) can straddle two polls.
+            max_change = _POWER_MAX_W * elapsed / 3_600_000 + 0.01
+            if not 0 < elapsed <= max_gap or abs(total - previous_total) > max_change:
+                self.samples.clear()
+        self.samples.append((now, total))
+        start = now - self.seconds
+        while len(self.samples) >= 2 and self.samples[1][0] <= start:
+            self.samples.popleft()
+        t0, e0 = self.samples[0]
+        if t0 > start:
+            return
+        t1, e1 = self.samples[1]
+        baseline = e0 + (e1 - e0) * (start - t0) / (t1 - t0)
+        watts = (total - baseline) * 3_600_000 / self.seconds
+        if abs(watts) <= _POWER_MAX_W:
+            device.roles["hp_power_thermal"] = round(watts, 2)
+            device.derived.add("hp_power_thermal")
+
+
 def heating_circuits(thermostat: Any) -> list[str]:
     """Return hcN keys that are objects, in circuit order. @zara"""
     if not isinstance(thermostat, dict):
@@ -277,7 +319,10 @@ def _build(boiler, thermostat, heatpump, serial, hppower_unit, circuit):
         "hp_power_electric",
         _quantity(values.get("hpcurrpower"), 0.0, _POWER_MAX_W),
     )
-    _put(roles, "hp_power_thermal", _thermal_power(values.get("hppower"), hppower_unit))
+    # Boiler hppower describes the compressor. Keep the dedicated heatpump
+    # device's native reading only on profiles without the heat meter.
+    if "hppower" not in boiler and "nrgtotal" not in values:
+        _put(roles, "hp_power_thermal", _thermal_power(heatpump.get("hppower"), hppower_unit))
     _put(roles, "hp_energy_electric_total", _kwh(values.get("metertotal")))
     _put(roles, "hp_energy_electric_heating_total", _kwh(values.get("meterheat")))
     _put(roles, "hp_energy_thermal_total", _kwh(values.get("nrgtotal")))

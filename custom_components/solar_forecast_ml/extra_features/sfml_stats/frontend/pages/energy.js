@@ -216,6 +216,12 @@ const _EnergyPage = {
                         <div class="eb-value" style="color: var(--success, #22c55e);">{{ fmt(billing.household.from_battery_kwh) }}</div>
                         <div class="eb-label">{{ $t('energy.ofWhichBattery') }}</div>
                         <div class="eb-sub">{{ $t('energy.fromStorage') }}</div>
+                        <template v-if="billing.battery?.storage">
+                            <div class="eb-sub">{{ $t('energy.storageModel') }}</div>
+                            <div class="eb-sub" v-if="storageIncomplete(billing.battery.storage)">{{ $t('energy.storageIncomplete') }}</div>
+                            <div class="eb-sub">{{ $t('energy.storagePv') }}: {{ storageKwh(billing.battery.storage.pv_discharge_kwh) }} kWh · {{ $t('energy.storagePvValue') }}: {{ formatEuro(billing.battery.storage.pv_opportunity_eur) }} €</div>
+                            <div class="eb-sub">{{ $t('energy.storageGrid') }}: {{ storageKwh(billing.battery.storage.grid_discharge_kwh) }} kWh · {{ $t('energy.storageGridCost') }}: {{ formatEuro(billing.battery.storage.grid_cost_eur) }} €</div>
+                        </template>
                     </div>
                     <div class="eb-item">
                         <div class="eb-icon">⚡🏠</div>
@@ -726,6 +732,16 @@ const _EnergyPage = {
                                 <span class="cd-stat-value" style="color:var(--accent, #38bdf8);">{{ consumerDetail.heatpump.live.unassigned_energy_today }} kWh</span>
                                 <span class="cd-stat-label">{{ $t('energy.heatpump.unassignedToday') }}</span>
                             </div>
+                            <div class="cd-stat" v-if="consumerDetail.heatpump.live.rounding_difference_today != null">
+                                <span class="cd-stat-icon">≈</span>
+                                <span class="cd-stat-value">{{ consumerDetail.heatpump.live.rounding_difference_today > 0 ? '+' : '' }}{{ consumerDetail.heatpump.live.rounding_difference_today }} kWh</span>
+                                <span class="cd-stat-label">{{ $t('energy.heatpump.roundingDifference') }}</span>
+                            </div>
+                            <div class="cd-stat" v-if="consumerDetail.heatpump.live.excess_energy_today != null">
+                                <span class="cd-stat-icon">⚠️</span>
+                                <span class="cd-stat-value" style="color:var(--danger, #ef4444);">+{{ consumerDetail.heatpump.live.excess_energy_today }} kWh</span>
+                                <span class="cd-stat-label">{{ $t('energy.heatpump.excessToday') }}</span>
+                            </div>
                             <div class="cd-stat" v-if="consumerDetail.heatpump.live.pv_share_percent != null">
                                 <span class="cd-stat-icon">🌿</span>
                                 <span class="cd-stat-value" style="color:var(--success, #22c55e);">{{ consumerDetail.heatpump.live.pv_share_percent }}%</span>
@@ -899,6 +915,14 @@ const _EnergyPage = {
 
         function num(v, fallback = 0) { return v ?? fallback; }
         function fmt(v) { return window.SFMLI18n.formatNumber(v != null ? v : 0, 1); }
+        function storageKwh(value) {
+            const amount = finiteOrNull(value);
+            return amount == null ? '–' : fmt(amount);
+        }
+        function storageIncomplete(storage) {
+            return finiteOrNull(storage?.unknown_discharge_kwh) !== 0
+                || finiteOrNull(storage?.uncovered_kwh) !== 0;
+        }
         function finiteMoney(value) {
             return finiteOrNull(value);
         }
@@ -1001,10 +1025,9 @@ const _EnergyPage = {
             const consumption = d.reduce((s, m) => s + parseFloat(m.consumption), 0);
             const solar = d.reduce((s, m) => s + parseFloat(m.solar), 0);
             const gridImport = d.reduce((s, m) => s + parseFloat(m.gridImport), 0);
-            // Months with unknown days carry the sums of their known days instead.
             const selfCons = d.reduce((s, m) => s + ((m.autarkySelf ?? m.selfCons) || 0), 0);
             const autarkyBase = d.reduce((s, m) => s + parseFloat(m.autarkyConsumption ?? m.consumption), 0);
-            const autarkyUnknown = autarkyBase <= 0 && d.some(m => m.autarkyConsumption != null);
+            const autarkyUnknown = d.some(m => m.autarkie == null || m.selfCons == null);
             const autarkie = autarkyBase > 0 ? Math.min(100, (selfCons / autarkyBase) * 100) : 0;
             return {
                 consumption: consumption.toFixed(0),
@@ -1033,10 +1056,8 @@ const _EnergyPage = {
         const savedKwh = computed(() => {
             const b = billing.value;
             if (!b) return '0';
-            if (b.household?.self_supplied_kwh != null) {
-                return window.SFMLI18n.formatNumber(b.household.self_supplied_kwh, 0);
-            }
-            return window.SFMLI18n.formatNumber(num(b.solar?.to_house_kwh) + num(b.household?.from_battery_kwh), 0);
+            if (b.household?.self_supplied_kwh == null) return '–';
+            return window.SFMLI18n.formatNumber(b.household.self_supplied_kwh, 0);
         });
 
         function flowUnknown(flow) {
@@ -1420,10 +1441,9 @@ const _EnergyPage = {
                         const autarkie = m.autarkie_percent === null ? null : m.autarkie_percent ?? 0;
 
                         const avgNumber = finiteMoney(m.avg_price_ct);
-                        const selfCons = m.self_consumption_kwh ?? (
-                            (m.solar_to_house_kwh ?? 0)
-                            + Math.max(0, (m.battery_to_house_kwh ?? 0) - (m.grid_to_battery_kwh ?? 0))
-                        );
+                        const selfCons = Object.prototype.hasOwnProperty.call(m, 'autarky_self_kwh')
+                            ? m.autarky_self_kwh
+                            : (m.autarkie_percent != null ? m.self_consumption_kwh ?? null : null);
                         const isDynamic = m.price_mode
                             ? m.price_mode === 'gpm_dynamic'
                             : m.cost_source === 'dynamic' || m.cost_source === 'hybrid';
@@ -1848,7 +1868,7 @@ const _EnergyPage = {
         });
 
         return {
-            billing, billingError, priceData, priceRanges, monthlyData, monthlyTotals, fmt, flowKwh, flowUnknown,
+            billing, billingError, priceData, priceRanges, monthlyData, monthlyTotals, fmt, flowKwh, flowUnknown, storageKwh, storageIncomplete,
             amortization, amortizationError, amortizationEdit, amortizationSaving, amortizationForm,
             amortizationProgress, amortizationProgressText, amortizationChipPct, amortizationEstimateNote, amortizationDegradation, amortizationRingStyle, amortizationBreakEven,
             billingOriginChips,

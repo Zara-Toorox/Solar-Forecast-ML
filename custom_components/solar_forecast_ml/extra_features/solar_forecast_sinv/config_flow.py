@@ -492,6 +492,8 @@ class AnkerSolixFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
     def _bridge_sources(
         self, user_input: dict[str, Any]
     ) -> dict[str, hp_bridge.Source]:
+        from .hp_bridge_coordinator import is_emsesp_compressor_output
+
         registry = er.async_get(self.hass)
         chosen: dict[str, hp_bridge.Source] = {}
         for role, entity_id in user_input.items():
@@ -508,6 +510,8 @@ class AnkerSolixFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
                 entity_id=entity_id,
                 domain=entity_id.split(".", 1)[0],
                 platform=getattr(listed, "platform", "") or "",
+                compressor_output=role == "hp_power_thermal"
+                and is_emsesp_compressor_output(self.hass, listed),
                 unit=unit,
                 device_class=getattr(listed, "device_class", None) if listed else None,
                 state_class=getattr(listed, "state_class", None)

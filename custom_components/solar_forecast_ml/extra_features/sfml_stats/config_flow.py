@@ -22,6 +22,9 @@ from homeassistant.data_entry_flow import FlowResult
 from homeassistant.helpers import selector
 
 from .const import (
+    CONF_STORAGE_BALANCE_START_DATE,
+    CONF_STORAGE_BALANCE_OPENING_KWH,
+    CONF_STORAGE_BALANCE_EFFICIENCY_PERCENT,
     DOMAIN,
     NAME,
     CONF_COUNTRY,
@@ -889,6 +892,12 @@ class SFMLStatsOptionsFlow(config_entries.OptionsFlow):
                     except (ValueError, TypeError):
                         new_data[key] = user_input[key]
 
+            _store(new_data, user_input, [
+                CONF_STORAGE_BALANCE_START_DATE,
+                CONF_STORAGE_BALANCE_OPENING_KWH,
+                CONF_STORAGE_BALANCE_EFFICIENCY_PERCENT,
+            ])
+
             # Panel group names
             raw = user_input.get("panel_group_names_input", "").strip()
             mapping: dict[str, str] = {}
@@ -944,6 +953,22 @@ class SFMLStatsOptionsFlow(config_entries.OptionsFlow):
                     CONF_COST_TRACKING_ENABLED,
                     default=self._current(CONF_COST_TRACKING_ENABLED, True),
                 ): selector.BooleanSelector(),
+
+                vol.Optional(
+                    CONF_STORAGE_BALANCE_START_DATE,
+                    description=_suggested(self._current(CONF_STORAGE_BALANCE_START_DATE)),
+                ): selector.DateSelector(),
+                vol.Optional(
+                    CONF_STORAGE_BALANCE_OPENING_KWH,
+                    description=_suggested(self._current(CONF_STORAGE_BALANCE_OPENING_KWH)),
+                ): vol.All(selector.NumberSelector(selector.NumberSelectorConfig(
+                    min=0, step="any", unit_of_measurement="kWh",
+                    mode=selector.NumberSelectorMode.BOX,
+                )), vol.Range(min=0)),
+                vol.Optional(
+                    CONF_STORAGE_BALANCE_EFFICIENCY_PERCENT,
+                    description=_suggested(self._current(CONF_STORAGE_BALANCE_EFFICIENCY_PERCENT)),
+                ): vol.All(_number(0, 100, 0.01, "%"), vol.Range(min=0, min_included=False, max=100)),
 
                 # --- Panel Groups ---
                 vol.Optional("panel_group_names_input", default=mapping_default): selector.TextSelector(

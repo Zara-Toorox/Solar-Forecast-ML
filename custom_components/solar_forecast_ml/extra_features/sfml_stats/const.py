@@ -17,7 +17,7 @@ from homeassistant.const import Platform
 
 DOMAIN: Final = "sfml_stats"
 NAME: Final = "Solar Forecast STATS"
-VERSION: Final = "60.0.9"
+VERSION: Final = "60.1.0"
 RUNTIME_READY_KEY: Final = "_runtime_ready"
 RUNTIME_READY_TIMEOUT_SECONDS: Final = 15.0
 
@@ -161,6 +161,9 @@ DEFAULT_PANEL2_NAME: Final = "Panel 2"
 DEFAULT_PANEL3_NAME: Final = "Panel 3"
 DEFAULT_PANEL4_NAME: Final = "Panel 4"
 
+CONF_STORAGE_BALANCE_START_DATE: Final = "storage_balance_start_date"
+CONF_STORAGE_BALANCE_OPENING_KWH: Final = "storage_balance_opening_kwh"
+CONF_STORAGE_BALANCE_EFFICIENCY_PERCENT: Final = "storage_balance_efficiency_percent"
 CONF_BILLING_START_DAY: Final = "billing_start_day"
 CONF_BILLING_START_MONTH: Final = "billing_start_month"
 CONF_BILLING_PRICE_MODE: Final = "billing_price_mode"

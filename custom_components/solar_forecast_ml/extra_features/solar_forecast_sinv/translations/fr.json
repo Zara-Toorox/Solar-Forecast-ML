@@ -500,7 +500,14 @@
       },
       "hp_bridge": {
         "title": "Autre pompe à chaleur",
-        "description": "Choisissez les capteurs de votre intégration de pompe à chaleur existante ; S-INV lit seulement."
+        "description": "Choisissez les capteurs de votre intégration de pompe à chaleur existante ; S-INV lit seulement.",
+        "data": {
+          "hp_power_thermal": "Puissance thermique délivrée",
+          "hp_power_electric": "Puissance électrique"
+        },
+        "data_description": {
+          "hp_power_thermal": "Sélectionnez la puissance thermique fournie au circuit de chauffage (W ou kW). Affectez la consommation électrique du compresseur à la puissance électrique."
+        }
       },
       "mtec": {
         "title": "Pompe à chaleur M-TEC (Modbus TCP)",
@@ -599,7 +606,8 @@
       "apsystems_local_mode": "L'appareil ne répond pas comme un EZ1 en Local Mode. Activez le Local Mode dans l'app AP EasyPower (niveau « Continuous ») et recommencez la configuration en journée.",
       "apsystems_unknown_model": "L'appareil indique une version inconnue. Les micro-onduleurs EZ1 sont pris en charge.",
       "apsystems_battery": "Cette variante avec stockage n'est pas prise en charge via l'API locale.",
-      "apsystems_invalid_host": "Saisissez uniquement une adresse IP ou un nom d'hôte, sans schéma, port, chemin ni mot de passe ; le port a son propre champ."
+      "apsystems_invalid_host": "Saisissez uniquement une adresse IP ou un nom d'hôte, sans schéma, port, chemin ni mot de passe ; le port a son propre champ.",
+      "hp_bridge_compressor_output": "Ce champ EMS-ESP de la chaudière indique la puissance du compresseur. Sélectionnez un capteur de puissance thermique délivrée ou laissez le champ vide."
     },
     "abort": {
       "already_configured": "Ce compte est déjà configuré",
@@ -626,13 +634,16 @@
           "modbus": "Lire aussi via Modbus TCP (GEN24)",
           "heating_circuit": "Circuit de chauffage",
           "host": "Hôte",
-          "ac_source_storage": "Stockage S-INV alimentant cet EZ1"
+          "ac_source_storage": "Stockage S-INV alimentant cet EZ1",
+          "hp_power_thermal": "Puissance thermique délivrée",
+          "hp_power_electric": "Puissance électrique"
         },
         "data_description": {
           "exclude": "En fonction des catégories d'entités sélectionnées (= exclues), le nombre de requêtes Api peut être réduit (en particulier pour les catégories d'énergie)",
           "modbus": "Lit en plus les valeurs SunSpec d'un GEN24 : énergie PV totale, puissance mesurée par MPPT et compteurs d'énergie de la batterie. Modbus TCP doit être activé sur l'onduleur (Communication → Modbus, port 502). S-INV lit uniquement. Si Modbus n'est pas joignable, seules les valeurs de la Solar API sont utilisées.",
           "heating_circuit": "La température ambiante et la consigne viennent de ce circuit. Aucun les omet. L'intervalle le plus court est de 15 secondes.",
-          "ac_source_storage": "Stockage alimentant cet EZ1 en mode entrée batterie (_b)"
+          "ac_source_storage": "Stockage alimentant cet EZ1 en mode entrée batterie (_b)",
+          "hp_power_thermal": "Sélectionnez la puissance thermique fournie au circuit de chauffage (W ou kW). Affectez la consommation électrique du compresseur à la puissance électrique."
         },
         "sections": {
           "api_options": {
@@ -716,7 +727,8 @@
     "error": {
       "folder_invalid": "Dossier valide requis pour le mode test",
       "ext_meter_both_modes": "Choisissez soit une puissance signée, soit des capteurs séparés, pas les deux.",
-      "ext_meter_sign": "Option de signe inconnue."
+      "ext_meter_sign": "Option de signe inconnue.",
+      "hp_bridge_compressor_output": "Ce champ EMS-ESP de la chaudière indique la puissance du compresseur. Sélectionnez un capteur de puissance thermique délivrée ou laissez le champ vide."
     }
   },
   "issues": {

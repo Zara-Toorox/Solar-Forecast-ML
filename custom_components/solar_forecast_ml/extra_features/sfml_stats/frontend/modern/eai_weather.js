@@ -414,17 +414,27 @@ const buildCumulativeModel = (cumulative = {}, metric = "heating_degree_days", w
     const empty = { available: false, xTicks: [], yTicks: [], left: WEATHER_PLOT.left, right: WEATHER_PLOT.right };
     const series = (name) => (Array.isArray(cumulative?.[name]) ? cumulative[name] : [])
         .map((item) => ({ day: Number(item?.day), value: item?.[metric] === null || item?.[metric] === undefined ? NaN : Number(item[metric]) }))
-        .filter((item) => Number.isFinite(item.day) && item.day >= 0 && Number.isFinite(item.value));
+        .filter((item) => Number.isFinite(item.day) && item.day >= 0);
     const current = series("current");
     const previous = series("previous");
-    if (!window || !current.length || !previous.length) return empty;
+    if (!window || !current.some((item) => Number.isFinite(item.value)) || !previous.some((item) => Number.isFinite(item.value))) return empty;
     const lastDay = Math.max(Number(window.days || 0) - 1, ...current.map((item) => item.day), ...previous.map((item) => item.day), 1);
     const range = weatherNiceRange([...current, ...previous].map((item) => item.value), { includeZero: true });
     if (!range) return empty;
     const { left, right, top, bottom } = WEATHER_PLOT;
     const x = (day) => left + (day / lastDay) * (right - left);
     const y = (value) => bottom - ((value - range.low) / (range.high - range.low)) * (bottom - top);
-    const toPoints = (items) => items.map((item) => ({ index: item.day, x: x(item.day), y: y(item.value) }));
+    const toPath = (items) => {
+        let path = "";
+        let segment = [];
+        const flush = () => { if (segment.length) path += weatherLinePath(segment); segment = []; };
+        items.forEach((item) => {
+            if (!Number.isFinite(item.value)) { flush(); return; }
+            segment.push({ index: item.day, x: x(item.day), y: y(item.value) });
+        });
+        flush();
+        return path;
+    };
     const yTicks = [];
     for (let value = range.low; value <= range.high + 1e-9; value += range.unit) {
         yTicks.push({ value: Math.round(value * 10) / 10, y: y(value) });
@@ -439,14 +449,17 @@ const buildCumulativeModel = (cumulative = {}, metric = "heating_degree_days", w
         available: true,
         left,
         right,
-        currentPath: weatherLinePath(toPoints(current)),
-        previousPath: weatherLinePath(toPoints(previous)),
-        currentEnd: current[current.length - 1].value,
-        previousEnd: previous[previous.length - 1].value,
+        currentPath: toPath(current),
+        previousPath: toPath(previous),
+        currentEnd: [...current].reverse().find((item) => Number.isFinite(item.value))?.value,
+        previousEnd: [...previous].reverse().find((item) => Number.isFinite(item.value))?.value,
         yTicks,
         xTicks,
     };
 };
+
+const buildPairedCumulativeModel = (comparison, metric, window) => comparison?.cumulative_paired === true
+    ? buildCumulativeModel(comparison.cumulative, metric, window) : { available: false };
 
 const buildWeatherChartModel = ({ history = {}, current = {}, hourly = [], metric = "temperature_c", now = null } = {}) => {
     const hourMs = 60 * 60 * 1000;
@@ -701,6 +714,8 @@ const ModernEAIWeatherPage = {
                     </header>
                     <p v-if="yearWindow" class="eai-weather-year-span">Gleicher Zeitraum: {{ shortDate(yearWindow.current.start) }}–{{ shortDate(yearWindow.current.end) }} · {{ integer(yearWindow.days) }} Tage, jeweils bis gestern</p>
                     <p v-else class="eai-weather-unavailable">Ein Vergleich mit dem Vorjahr ist möglich, sobald für denselben Zeitraum im Vorjahr Messwerte vorliegen{{ yearComparisonFrom ? " (ab " + yearComparisonFrom + ")" : "" }}.</p>
+                    <p v-if="yearWindow" class="eai-weather-year-note">{{ temperatureCoverageText }}</p>
+                    <p v-if="yearWindow && !yearComparison.comparable_current" class="eai-weather-year-note">Einzelwerte · gemeinsame Tage unbekannt</p>
                     <div v-if="yearWindow" class="eai-weather-table-wrap">
                         <table class="eai-weather-year-table">
                             <thead><tr><th>Kennzahl</th><th>{{ yearCurrentLabel }}</th><th>{{ yearPreviousLabel }}</th><th>Differenz</th></tr></thead>
@@ -1155,6 +1170,16 @@ const ModernEAIWeatherPage = {
         const signedNumber = (value, digits = 0, unit = "") => isFiniteValue(value)
             ? `${Number(value) > 0 ? "+" : ""}${number(value, digits)}${unit ? ` ${unit}` : ""}`
             : "—";
+        const temperatureCoverageText = computed(() => {
+            const current = yearComparison.value.current_window?.temperature_days;
+            const previous = yearComparison.value.previous_window?.temperature_days;
+            const paired = yearComparison.value.paired_temperature_days;
+            const currentExpected = yearComparison.value.current_window?.expected_days;
+            const previousExpected = yearComparison.value.previous_window?.expected_days;
+            const comparable = yearWindow.value?.comparable_days;
+            if (![current, previous, paired, currentExpected, previousExpected, comparable].every(isFiniteValue)) return "Temperaturdeckung und vergleichbare Tage nicht verfügbar.";
+            return `Temperaturtage: ${yearCurrentLabel.value} ${integer(current)}/${integer(currentExpected)} · ${yearPreviousLabel.value} ${integer(previous)}/${integer(previousExpected)} · gemeinsam ${integer(paired)}/${integer(comparable)}. Temperaturdifferenzen beziehen sich auf gemeinsame Messtage.`;
+        });
         const yearRows = computed(() => {
             const currentWindow = yearComparison.value.current_window || {};
             const previousWindow = yearComparison.value.previous_window || {};
@@ -1176,13 +1201,15 @@ const ModernEAIWeatherPage = {
                 .map((row) => {
                     const current = currentWindow[row.key];
                     const previous = previousWindow[row.key];
-                    const difference = isFiniteValue(current) && isFiniteValue(previous) ? Number(current) - Number(previous) : null;
+                    const left = yearComparison.value.comparable_current?.[row.key];
+                    const right = yearComparison.value.comparable_previous?.[row.key];
+                    const difference = isFiniteValue(left) && isFiniteValue(right) ? Number(left) - Number(right) : null;
                     return {
                         key: row.key,
                         label: row.label,
                         hint: row.hint || "",
-                        current: row.format(current),
-                        previous: row.format(previous),
+                        current: row.format(yearComparison.value.comparable_current ? left : current),
+                        previous: row.format(yearComparison.value.comparable_previous ? right : previous),
                         delta: row.delta(difference === null ? null : Math.round(difference * 10) / 10),
                         deltaClass: difference === null || Math.abs(difference) < 0.05 ? "" : difference > 0 ? "up" : "down",
                     };
@@ -1214,7 +1241,7 @@ const ModernEAIWeatherPage = {
             { id: "radiation_kwh_m2", label: "Globalstrahlung", unit: "kWh/m²", digits: 0, hint: "Aufsummierte Einstrahlung am Standort." },
         ];
         const cumulativeConfig = computed(() => cumulativeOptions.find((item) => item.id === cumulativeMetric.value) || cumulativeOptions[0]);
-        const cumulativeChart = computed(() => buildCumulativeModel(yearComparison.value.cumulative, cumulativeMetric.value, yearWindow.value));
+        const cumulativeChart = computed(() => buildPairedCumulativeModel(yearComparison.value, cumulativeMetric.value, yearWindow.value));
         const cumulativeEndValue = (series) => {
             const value = series === "current" ? cumulativeChart.value.currentEnd : cumulativeChart.value.previousEnd;
             return isFiniteValue(value) ? `${number(value, cumulativeConfig.value.digits)} ${cumulativeConfig.value.unit}` : "—";
@@ -1502,7 +1529,7 @@ const ModernEAIWeatherPage = {
             precipitation, precipitationRate, irradiance, signedTemperature, signedNumber, precipitationProbability, precipitationOutlook, dateTime, dateOnly, shortDate, time, dayName, daySummary, weatherSymbol, weatherDescription, precipitationInconsistent, dayIcon,
             warningTitle, warningIcon, warningSourceLabel, severityLabel, impactLabel, warningEvidence, warningAction, warningPeriod, monthLabel, calendarMonthLabel,
             monthClimate, climateRowTitle, yearBarTitle, recordLabel, recordValue, rainBar,
-            cumulativeMetric, recordScope, historyRefresh, yearWindow, yearCurrentLabel, yearPreviousLabel, yearHeadline, yearComparisonFrom, yearRows, sameDayText,
+            cumulativeMetric, recordScope, historyRefresh, yearWindow, yearCurrentLabel, yearPreviousLabel, yearHeadline, yearComparisonFrom, yearRows, sameDayText, temperatureCoverageText,
             monthChart, monthChartAria, yearTrend, yearTrendAria, cumulativeOptions, cumulativeConfig, cumulativeChart, cumulativeEndValue, cumulativeAria, shownRecords, recordDate, monthIsPartial,
             historyRefreshLabel, refreshHistory, chartValue, chartPointLabel, chartAxisValue, chartAxisTime,
         };
@@ -1510,4 +1537,4 @@ const ModernEAIWeatherPage = {
 };
 
 if (typeof window !== "undefined") window.ModernEAIWeatherPage = ModernEAIWeatherPage;
-if (typeof module !== "undefined") module.exports = { assessAccuracyProvenance, buildCumulativeModel, buildMonthClimateModel, buildMonthComparisonModel, buildYearTrendModel, buildWeatherChartModel, matchingPoint };
+if (typeof module !== "undefined") module.exports = { assessAccuracyProvenance, buildCumulativeModel, buildPairedCumulativeModel, buildMonthClimateModel, buildMonthComparisonModel, buildYearTrendModel, buildWeatherChartModel, matchingPoint };

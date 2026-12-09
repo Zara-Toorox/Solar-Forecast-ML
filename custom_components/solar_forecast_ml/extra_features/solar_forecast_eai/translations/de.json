@@ -151,7 +151,11 @@
           "storage_temp_entity": "Warmwasserspeicher (°C)",
           "storage_ambient_temp_entity": "Temperatur am Speicher / Heizraum (°C)",
           "circulation_pump_entity": "Trinkwasser-Zirkulationspumpe aktiv",
-          "circulation_return_temp_entity": "Rücklauf Trinkwasser-Zirkulation (°C)"
+          "circulation_return_temp_entity": "Rücklauf Trinkwasser-Zirkulation (°C)",
+          "heat_pump_lockout_entity": "Gerätesperre",
+          "heat_pump_absorption_entity": "Aufnahmefähige Wärme während der Mindestlaufzeit",
+          "heat_pump_min_thermal_power_entity": "Minimale thermische Leistung",
+          "heat_pump_min_runtime_entity": "Mindestlaufzeit des Verdichters"
         },
         "data_description": {
           "thermal_energy_entity": "Erwartet: thermischer Verbrauchszähler für denselben Tageszeitraum und dieselbe Systemgrenze wie der elektrische Tages-Verbrauchszähler. Einheit: kWh thermisch. Optional; ermöglicht die Arbeitszahl des laufenden Tages.",
@@ -162,7 +166,11 @@
           "storage_temp_entity": "Erwartet: Temperaturfühler im Warmwasserspeicher. Nicht der Heizungspuffer und nicht die Zapftemperatur. Dieselbe Entität wie die Warmwassertemperatur ist erlaubt. Einheit: °C. Optional.",
           "storage_ambient_temp_entity": "Erwartet: Temperatursensor unmittelbar am Warmwasserspeicher beziehungsweise im Heizraum, nicht im Wohnraum. Einheit: °C. Optional; zusammen mit der Warmwasserspeicher-Temperatur und dem Volumen aktiviert er die Verlustanalyse.",
           "circulation_pump_entity": "Erwartet: Schalter, Binärsensor oder numerischer Sensor für die Trinkwasser- bzw. Warmwasser-Zirkulationspumpe, nicht für eine Heiz- oder Kühlkreispumpe. Einheit: keine. Optional; ein Smart-Plug-Schalter ist geeignet und ermöglicht die Trennung der Zirkulationsverluste.",
-          "circulation_return_temp_entity": "Erwartet: Temperatursensor am Rücklauf der Trinkwasser- bzw. Warmwasser-Zirkulation nahe dem Speicher, nicht am Heiz- oder Kühlkreis. Einheit: °C. Optional; dient der Plausibilisierung."
+          "circulation_return_temp_entity": "Erwartet: Temperatursensor am Rücklauf der Trinkwasser- bzw. Warmwasser-Zirkulation nahe dem Speicher, nicht am Heiz- oder Kühlkreis. Einheit: °C. Optional; dient der Plausibilisierung.",
+          "heat_pump_lockout_entity": "Erwartet: Binärsensor: an bedeutet gesperrt. Einheit: keine.",
+          "heat_pump_absorption_entity": "Erwartet: Thermisch aufnehmbare Wärme inklusive belegtem Wärmeabfluss während der Mindestlaufzeit, in kWh oder Wh. Einheit: kWh oder Wh.",
+          "heat_pump_min_thermal_power_entity": "Erwartet: Gerätespezifische minimale thermische Leistung in kW oder W. Einheit: kW oder W.",
+          "heat_pump_min_runtime_entity": "Erwartet: Gerätespezifische Mindestlaufzeit in Minuten, Stunden oder Sekunden. Einheit: min, h oder s."
         }
       },
       "wallbox_choice": {
@@ -311,7 +319,11 @@
           "storage_temp_entity": "Warmwasserspeicher",
           "storage_ambient_temp_entity": "Speicher-Umgebungstemperatur",
           "circulation_pump_entity": "Trinkwasser-Zirkulationspumpe aktiv",
-          "circulation_return_temp_entity": "Rücklauf Trinkwasser-Zirkulation"
+          "circulation_return_temp_entity": "Rücklauf Trinkwasser-Zirkulation",
+          "heat_pump_lockout_entity": "Gerätesperre",
+          "heat_pump_absorption_entity": "Aufnahmefähige Wärme während der Mindestlaufzeit",
+          "heat_pump_min_thermal_power_entity": "Minimale thermische Leistung",
+          "heat_pump_min_runtime_entity": "Mindestlaufzeit des Verdichters"
         }
       },
       "hydraulics": {
@@ -329,7 +341,8 @@
           "dhw_storage_max_c": "Maximale Speichertemperatur (°C)",
           "dhw_target_c": "Warmwasser-Solltemperatur (°C)",
           "design_flow_temp_c": "Auslegungsvorlauf Heizung (°C)",
-          "data_quality_tier": "Herkunft der Wärmemengen"
+          "data_quality_tier": "Herkunft der Wärmemengen",
+          "heat_supply_forecast_entity": "Sensor für Wärmeleistungsprognose"
         },
         "data_description": {
           "has_heating_buffer": "Aktivieren, wenn zwischen Wärmepumpe und Heizkreisen ein Puffer, eine Weiche oder ein Trennspeicher sitzt.",
@@ -343,7 +356,8 @@
           "dhw_storage_max_c": "Erwartet: höchste zulässige Speichertemperatur. Einheit: °C. Pflicht bei Register- und Kombispeicher; das ist die Empfehlungsgrenze.",
           "dhw_target_c": "Sollwert der Warmwasserbereitung. Einheit: °C. Optional. Wird als Senkentemperatur im WW-Betrieb verwendet, wenn kein gemessener Vorlauf vorliegt.",
           "design_flow_temp_c": "35 °C bei Fußbodenheizung, 55 °C bei Heizkörpern. Einheit: °C. Speist die Heizkurve, wenn kein gemessener Vorlauf vorliegt.",
-          "data_quality_tier": "Gemessen = Wärmemengenzähler, herstellerintern = WP-Schätzung, modelliert = EAI-Rechnung. Die Oberfläche zeigt diese Herkunft immer an."
+          "data_quality_tier": "Gemessen = Wärmemengenzähler, herstellerintern = WP-Schätzung, modelliert = EAI-Rechnung. Die Oberfläche zeigt diese Herkunft immer an.",
+          "heat_supply_forecast_entity": "Optionaler Sensor mit Stundenwerten: Zeitzonenbehafteter Stundenbeginn, Einheit kW, Netto-Raumheizleistung nach Warmwasser und Abtauung sowie zugeordnete Zusatzwärme. Siehe Integrationsdokumentation."
         }
       }
     },
@@ -511,7 +525,11 @@
           "storage_temp_entity": "Warmwasserspeicher (°C)",
           "storage_ambient_temp_entity": "Temperatur am Speicher / Heizraum (°C)",
           "circulation_pump_entity": "Trinkwasser-Zirkulationspumpe aktiv",
-          "circulation_return_temp_entity": "Rücklauf Trinkwasser-Zirkulation (°C)"
+          "circulation_return_temp_entity": "Rücklauf Trinkwasser-Zirkulation (°C)",
+          "heat_pump_lockout_entity": "Gerätesperre",
+          "heat_pump_absorption_entity": "Aufnahmefähige Wärme während der Mindestlaufzeit",
+          "heat_pump_min_thermal_power_entity": "Minimale thermische Leistung",
+          "heat_pump_min_runtime_entity": "Mindestlaufzeit des Verdichters"
         },
         "data_description": {
           "wp_power_entity": "Erwartet: Sensor für die momentane gesamte elektrische Leistungsaufnahme der Wärmepumpe. Einheit: W. Pflichtfeld bei der Ersteinrichtung.",
@@ -542,7 +560,11 @@
           "circulation_return_temp_entity": "Erwartet: Temperatursensor am Rücklauf der Trinkwasser- bzw. Warmwasser-Zirkulation nahe dem Speicher, nicht am Heiz- oder Kühlkreis. Einheit: °C. Optional; dient der Plausibilisierung.",
           "runtime_counter_scope": "Erwartet: Auswahl des Zeitraums, den der Betriebsstundenzähler abdeckt. Einheit: keine. Die mittlere Laufzeit je Start wird nur bei übereinstimmenden Zählerzeiträumen berechnet.",
           "starts_counter_scope": "Erwartet: Auswahl des Zeitraums, den der Startzähler abdeckt. Einheit: keine. Starts seit Mitternacht dürfen nicht mit Betriebsstunden seit Inbetriebnahme verrechnet werden.",
-          "energy_counter_mode": "Erwartet: Auswahl, wie die zugeordneten Energie-Entitäten zu lesen sind. Einheit: keine. Automatisch erkennt einen Lebensdauerzähler an der State-Class total oder total_increasing (zum Beispiel EMS-ESP meter total) und rechnet ihn über einen Mitternachts-Bezugswert in einen Tageswert um. Nur überschreiben, wenn eine Quelle eine irreführende State-Class meldet."
+          "energy_counter_mode": "Erwartet: Auswahl, wie die zugeordneten Energie-Entitäten zu lesen sind. Einheit: keine. Automatisch erkennt einen Lebensdauerzähler an der State-Class total oder total_increasing (zum Beispiel EMS-ESP meter total) und rechnet ihn über einen Mitternachts-Bezugswert in einen Tageswert um. Nur überschreiben, wenn eine Quelle eine irreführende State-Class meldet.",
+          "heat_pump_lockout_entity": "Erwartet: Binärsensor: an bedeutet gesperrt. Einheit: keine.",
+          "heat_pump_absorption_entity": "Erwartet: Thermisch aufnehmbare Wärme inklusive belegtem Wärmeabfluss während der Mindestlaufzeit, in kWh oder Wh. Einheit: kWh oder Wh.",
+          "heat_pump_min_thermal_power_entity": "Erwartet: Gerätespezifische minimale thermische Leistung in kW oder W. Einheit: kW oder W.",
+          "heat_pump_min_runtime_entity": "Erwartet: Gerätespezifische Mindestlaufzeit in Minuten, Stunden oder Sekunden. Einheit: min, h oder s."
         },
         "sections": {
           "standard_sensors": {
@@ -640,7 +662,8 @@
           "dhw_storage_max_c": "Maximale Speichertemperatur (°C)",
           "dhw_target_c": "Warmwasser-Solltemperatur (°C)",
           "design_flow_temp_c": "Auslegungsvorlauf Heizung (°C)",
-          "data_quality_tier": "Herkunft der Wärmemengen"
+          "data_quality_tier": "Herkunft der Wärmemengen",
+          "heat_supply_forecast_entity": "Sensor für Wärmeleistungsprognose"
         },
         "data_description": {
           "has_heating_buffer": "Aktivieren, wenn zwischen Wärmepumpe und Heizkreisen ein Puffer, eine Weiche oder ein Trennspeicher sitzt.",
@@ -654,7 +677,8 @@
           "dhw_storage_max_c": "Erwartet: höchste zulässige Speichertemperatur. Einheit: °C. Pflicht bei Register- und Kombispeicher; das ist die Empfehlungsgrenze.",
           "dhw_target_c": "Sollwert der Warmwasserbereitung. Einheit: °C. Optional. Wird als Senkentemperatur im WW-Betrieb verwendet, wenn kein gemessener Vorlauf vorliegt.",
           "design_flow_temp_c": "35 °C bei Fußbodenheizung, 55 °C bei Heizkörpern. Einheit: °C. Speist die Heizkurve, wenn kein gemessener Vorlauf vorliegt.",
-          "data_quality_tier": "Gemessen = Wärmemengenzähler, herstellerintern = WP-Schätzung, modelliert = EAI-Rechnung. Die Oberfläche zeigt diese Herkunft immer an."
+          "data_quality_tier": "Gemessen = Wärmemengenzähler, herstellerintern = WP-Schätzung, modelliert = EAI-Rechnung. Die Oberfläche zeigt diese Herkunft immer an.",
+          "heat_supply_forecast_entity": "Optionaler Sensor mit Stundenwerten: Zeitzonenbehafteter Stundenbeginn, Einheit kW, Netto-Raumheizleistung nach Warmwasser und Abtauung sowie zugeordnete Zusatzwärme. Siehe Integrationsdokumentation."
         }
       }
     },

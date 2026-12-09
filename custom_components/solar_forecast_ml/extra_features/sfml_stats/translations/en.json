@@ -348,6 +348,9 @@
         "title": "Advanced Options",
         "description": "Smart charging, reports, panels, and forecast comparison.",
         "data": {
+          "storage_balance_start_date": "Storage balance start date",
+          "storage_balance_opening_kwh": "Opening usable storage energy (kWh AC)",
+          "storage_balance_efficiency_percent": "Storage efficiency (%)",
           "billing_start_month": "Billing Start Month",
           "billing_start_day": "Billing Start Day",
           "show_panel_groups": "Show Panel Groups",
@@ -359,6 +362,9 @@
           "cost_tracking_enabled": "Track electricity costs"
         },
         "data_description": {
+          "storage_balance_start_date": "Local calendar day from which the storage history is complete.",
+          "storage_balance_opening_kwh": "Usable AC energy at the start of that day. Zero means empty; a positive opening balance has unknown origin.",
+          "storage_balance_efficiency_percent": "Usable AC output as a percentage of AC charging input. Leave empty if unknown.",
           "billing_start_month": "Month when your billing year starts.",
           "billing_start_day": "Day when your billing year starts.",
           "show_panel_groups": "Display individual solar panel group charts and details on the Home page.",

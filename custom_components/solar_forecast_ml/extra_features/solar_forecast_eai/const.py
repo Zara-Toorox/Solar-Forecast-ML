@@ -3,7 +3,7 @@
 from datetime import timedelta
 
 DOMAIN = "solar_forecast_eai"
-VERSION = "60.0.9"
+VERSION = "60.1.0"
 CONFIG_ENTRY_VERSION = 4
 CONF_LICENSE_KEY = "license_key"
 CONF_LICENSE_STATUS = "license_status"
@@ -36,6 +36,7 @@ DHW_DAILY_DRAW_L_MAX = 2000.0
 DHW_QUANTITY_TAP = "tap"
 DHW_QUANTITY_STORAGE = "storage"
 CONF_DESIGN_FLOW_TEMP_C = "design_flow_temp_c"
+CONF_HEAT_SUPPLY_FORECAST_ENTITY = "heat_supply_forecast_entity"
 CONF_DATA_QUALITY_TIER = "data_quality_tier"
 CONF_COP_RATED_CONFIRMED = "cop_rated_confirmed"
 CONF_HEATING_CAPACITY_CONFIRMED = "heating_capacity_confirmed"

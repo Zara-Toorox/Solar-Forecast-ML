@@ -21,12 +21,36 @@ from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import Event, HomeAssistant, callback
+from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 
 from .const import LOGGER
 from .emsesp_coordinator import bind_hp_identity
 from .vendors import hp_bridge
+
+
+def is_emsesp_compressor_output(hass: HomeAssistant, entry: er.RegistryEntry | None) -> bool:
+    """Identify the boiler register independently of the user-editable entity ID."""
+    unique_id = getattr(entry, "unique_id", "") or ""
+    boiler_registers = ("_boiler_hppower", "_boiler_compressor_power_output")
+    if not ("_" + unique_id.lower()).endswith(boiler_registers):
+        return False
+    if entry.platform != "mqtt" or not entry.device_id:
+        return False
+    devices = dr.async_get(hass)
+    device = devices.async_get(entry.device_id)
+    if device is None:
+        return False
+    if ("mqtt", "ems-esp-boiler") in device.identifiers:
+        return True
+    gateway = devices.async_get(device.via_device_id) if device.via_device_id else None
+    return any(
+        item and "ems-esp" in {
+            (item.manufacturer or "").lower(), (item.model or "").lower()
+        }
+        for item in (device, gateway)
+    )
 
 
 class HpBridgeCoordinator(DataUpdateCoordinator[dict[str, hp_bridge.BridgeDevice]]):
@@ -93,6 +117,16 @@ class HpBridgeCoordinator(DataUpdateCoordinator[dict[str, hp_bridge.BridgeDevice
     def _read(self, role: str, entity_id: str) -> Any:
         state = self.hass.states.get(entity_id)
         if state is None or state.state in {"unavailable", "unknown", "none", ""}:
+            return None
+        if role == "hp_power_thermal" and is_emsesp_compressor_output(
+            self.hass, er.async_get(self.hass).async_get(entity_id)
+        ):
+            if role not in self._bad_units:
+                LOGGER.warning(
+                    "Choose delivered heat output in the bridge options; "
+                    "%s reports EMS-ESP compressor output", entity_id,
+                )
+                self._bad_units.add(role)
             return None
         unit = state.attributes.get("unit_of_measurement")
         if not hp_bridge.unit_ok(role, unit):

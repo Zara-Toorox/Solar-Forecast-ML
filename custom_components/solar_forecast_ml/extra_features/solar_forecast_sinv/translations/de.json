@@ -500,7 +500,14 @@
       },
       "hp_bridge": {
         "title": "Andere Wärmepumpe",
-        "description": "Wähle die Sensoren deiner bestehenden Wärmepumpen-Integration; S-INV liest nur."
+        "description": "Wähle die Sensoren deiner bestehenden Wärmepumpen-Integration; S-INV liest nur.",
+        "data": {
+          "hp_power_thermal": "Abgegebene Wärmeleistung",
+          "hp_power_electric": "Elektrische Leistung"
+        },
+        "data_description": {
+          "hp_power_thermal": "Wähle die Wärmeleistung, die am Heizkreis ankommt (W oder kW). Die elektrische Aufnahme des Verdichters gehört unter „Elektrische Leistung“."
+        }
       },
       "mtec": {
         "title": "M-TEC Wärmepumpe (Modbus TCP)",
@@ -599,7 +606,8 @@
       "apsystems_local_mode": "Das Gerät antwortet nicht als EZ1 im Local Mode. Local Mode in der AP-EasyPower-App einschalten (Stufe „Continuous“) und die Einrichtung bei Tageslicht wiederholen.",
       "apsystems_unknown_model": "Das Gerät meldet eine unbekannte Gerätekennung. Unterstützt werden EZ1-Mikrowechselrichter.",
       "apsystems_battery": "Diese Gerätevariante mit Speicher wird über die lokale API nicht unterstützt.",
-      "apsystems_invalid_host": "Nur IP-Adresse oder Hostname eingeben, ohne Schema, Port, Pfad oder Passwort; der Port hat ein eigenes Feld."
+      "apsystems_invalid_host": "Nur IP-Adresse oder Hostname eingeben, ohne Schema, Port, Pfad oder Passwort; der Port hat ein eigenes Feld.",
+      "hp_bridge_compressor_output": "Dieses EMS-ESP-Boiler-Feld meldet die Verdichterleistung. Wähle einen Sensor für die abgegebene Wärmeleistung oder lasse das Feld frei."
     },
     "abort": {
       "already_configured": "Dieses Konto ist bereits konfiguriert!",
@@ -626,13 +634,16 @@
           "modbus": "Zusätzlich per Modbus TCP lesen (GEN24)",
           "heating_circuit": "Heizkreis",
           "host": "Host",
-          "ac_source_storage": "Speisender S-INV-Speicher"
+          "ac_source_storage": "Speisender S-INV-Speicher",
+          "hp_power_thermal": "Abgegebene Wärmeleistung",
+          "hp_power_electric": "Elektrische Leistung"
         },
         "data_description": {
           "exclude": "Abhängig von den gewählten (= ausgeschlossenen) Kategorien kann die Anzahl der Api Anfragen reduziert werden (besonders für Energie Kategorien)",
           "modbus": "Liest beim GEN24 zusätzlich die SunSpec-Werte: PV-Gesamtenergie, gemessene Leistung je MPPT und die Akku-Zählerstände. Dafür muss am Wechselrichter Modbus TCP eingeschaltet sein (Kommunikation → Modbus, Port 502). S-INV liest nur. Ist Modbus nicht erreichbar, bleibt es bei der Solar API.",
           "heating_circuit": "Raum- und Solltemperatur stammen von diesem Heizkreis. Keiner lässt sie aus. Kürzestes Intervall ist 15 Sekunden.",
-          "ac_source_storage": "Speicher, der diesen EZ1 im Batterieeingangsmodus (_b) speist"
+          "ac_source_storage": "Speicher, der diesen EZ1 im Batterieeingangsmodus (_b) speist",
+          "hp_power_thermal": "Wähle die Wärmeleistung, die am Heizkreis ankommt (W oder kW). Die elektrische Aufnahme des Verdichters gehört unter „Elektrische Leistung“."
         },
         "sections": {
           "api_options": {
@@ -716,7 +727,8 @@
     "error": {
       "folder_invalid": "Gültiger Ordner erforderlich für den Testmode",
       "ext_meter_both_modes": "Wähle entweder eine Netzleistung mit Vorzeichen oder getrennte Sensoren für Bezug und Einspeisung, nicht beides.",
-      "ext_meter_sign": "Unbekannte Vorzeichen-Option."
+      "ext_meter_sign": "Unbekannte Vorzeichen-Option.",
+      "hp_bridge_compressor_output": "Dieses EMS-ESP-Boiler-Feld meldet die Verdichterleistung. Wähle einen Sensor für die abgegebene Wärmeleistung oder lasse das Feld frei."
     }
   },
   "issues": {

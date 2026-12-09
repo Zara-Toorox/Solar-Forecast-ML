@@ -18,5 +18,5 @@
     "aiosqlite>=0.17.0",
     "numpy>=2.2.0"
   ],
-  "version": "60.0.9"
+  "version": "60.1.0"
 }
