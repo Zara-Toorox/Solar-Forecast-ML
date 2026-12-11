@@ -21,6 +21,7 @@ from typing import Any, Dict, List, Optional, Tuple
 _LOGGER = logging.getLogger(__name__)
 
 WORKER_TIMEOUT_SECONDS = 1800.0
+EXTENDED_LSTM_TIMEOUT_SECONDS = 2700
 WORKER_PRIORITY_NICE = 10
 _THREAD_ENV_NAMES = (
     "OMP_NUM_THREADS",
@@ -33,6 +34,14 @@ _THREAD_ENV_NAMES = (
 
 class WorkerTrainingError(RuntimeError):
     """The training worker failed before the model trainer produced a result."""
+
+
+class WorkerTrainingTimeout(WorkerTrainingError):
+    """The parent terminated training at its own wall-clock deadline."""
+
+
+class _ParentTimeoutResult(dict):
+    """Preserve the low-level dict API and distinguish it from child JSON."""
 
 
 def _resolve_worker_threads() -> str:
@@ -190,6 +199,22 @@ async def _stream_worker_stderr(process: asyncio.subprocess.Process) -> str:
     return "\n".join(lines).strip()
 
 
+def _extended_deadline(model_type: str, seconds: Optional[int]) -> Optional[float]:
+    if seconds is None:
+        return None
+    if model_type != "lstm" or seconds != EXTENDED_LSTM_TIMEOUT_SECONDS:
+        raise ValueError("Invalid training worker timeout override")
+    return asyncio.get_running_loop().time() + seconds
+
+
+def _parent_timeout_result(seconds: float) -> _ParentTimeoutResult:
+    _LOGGER.warning("Training worker subprocess timed out after %d seconds.", seconds)
+    return _ParentTimeoutResult(
+        success=False,
+        error_message=f"Training worker timed out after {int(seconds)} seconds",
+    )
+
+
 async def async_run_training_in_subprocess(
     model_type: str,
     model_config: dict,
@@ -198,8 +223,17 @@ async def async_run_training_in_subprocess(
     y_targets: list,
     training_params: dict,
     extra_payload: Optional[dict] = None,
+    *,
+    worker_timeout_seconds: Optional[int] = None,
+    _pilot_deadline: Optional[float] = None,
 ) -> dict:
     """Run model training in a separate python subprocess. @zara"""
+    pilot_deadline = _extended_deadline(model_type, worker_timeout_seconds)
+    if pilot_deadline is not None and _pilot_deadline is not None:
+        pilot_deadline = min(pilot_deadline, _pilot_deadline)
+    timeout_seconds = worker_timeout_seconds or WORKER_TIMEOUT_SECONDS
+    loop = asyncio.get_running_loop()
+
     try:
         # Get path to this script file
         core_dir = os.path.dirname(os.path.abspath(__file__))
@@ -219,42 +253,44 @@ async def async_run_training_in_subprocess(
         input_str = json.dumps(payload, default=_json_default)
         env = _build_worker_env()
 
-        process = await asyncio.create_subprocess_exec(
-            sys.executable,
-            "-u",
-            worker_path,
-            stdin=asyncio.subprocess.PIPE,
-            stdout=asyncio.subprocess.PIPE,
-            stderr=asyncio.subprocess.PIPE,
-            env=env
-        )
+        if pilot_deadline is not None and loop.time() >= pilot_deadline:
+            return _parent_timeout_result(timeout_seconds)
 
+        process = None
+        deadline = asyncio.timeout_at(pilot_deadline)
         try:
-            # Enforce a 30-minute timeout on training execution
-            stdin_task = asyncio.create_task(_feed_worker_stdin(process, input_str.encode("utf-8")))
-            stdout_task = asyncio.create_task(_read_worker_stdout(process))
-            stderr_task = asyncio.create_task(_stream_worker_stderr(process))
-            wait_task = asyncio.create_task(process.wait())
-            stdout, stderr_text, _returncode, _stdin_result = await asyncio.wait_for(
-                asyncio.gather(stdout_task, stderr_task, wait_task, stdin_task),
-                timeout=WORKER_TIMEOUT_SECONDS
-            )
-        except asyncio.TimeoutError:
-            _LOGGER.warning("Training worker subprocess timed out after %d seconds.", WORKER_TIMEOUT_SECONDS)
-            try:
-                process.kill()
-                await process.wait()
-            except Exception:
-                pass
-            return {"success": False, "error_message": f"Training worker timed out after {int(WORKER_TIMEOUT_SECONDS)} seconds"}
-        except asyncio.CancelledError:
-            _LOGGER.info("Training worker subprocess cancelled, terminating process.")
-            try:
-                process.kill()
-                await process.wait()
-            except Exception:
-                pass
-            raise
+            async with deadline:
+                process = await asyncio.create_subprocess_exec(
+                    sys.executable,
+                    "-u",
+                    worker_path,
+                    stdin=asyncio.subprocess.PIPE,
+                    stdout=asyncio.subprocess.PIPE,
+                    stderr=asyncio.subprocess.PIPE,
+                    env=env,
+                )
+                stdin_task = asyncio.create_task(_feed_worker_stdin(process, input_str.encode("utf-8")))
+                stdout_task = asyncio.create_task(_read_worker_stdout(process))
+                stderr_task = asyncio.create_task(_stream_worker_stderr(process))
+                wait_task = asyncio.create_task(process.wait())
+                if pilot_deadline is None:
+                    # Ordinary workers get their full budget after subprocess creation.
+                    deadline.reschedule(loop.time() + timeout_seconds)
+                stdout, stderr_text, _returncode, _stdin_result = await asyncio.gather(
+                    stdout_task, stderr_task, wait_task, stdin_task
+                )
+        except (asyncio.TimeoutError, asyncio.CancelledError) as error:
+            if isinstance(error, asyncio.CancelledError):
+                _LOGGER.info("Training worker subprocess cancelled, terminating process.")
+            if process is not None:
+                try:
+                    process.kill()
+                    await process.wait()
+                except Exception:
+                    pass
+            if isinstance(error, asyncio.CancelledError) or not deadline.expired():
+                raise
+            return _parent_timeout_result(timeout_seconds)
 
         if process.returncode != 0:
             error_msg = stderr_text.strip()
@@ -346,6 +382,7 @@ async def async_train_model_in_worker(
     source_intervals: Optional[List[Tuple[Any, Any]]] = None,
     embargo: Any = 0,
     seed: Optional[int] = None,
+    worker_timeout_seconds: Optional[int] = None,
 ) -> Dict[str, Any]:
     """Train ``model`` in the worker process with the full temporal contract. @zara
 
@@ -354,6 +391,7 @@ async def async_train_model_in_worker(
     Infrastructure failures (crash, timeout, invalid output) raise
     ``WorkerTrainingError``; there is deliberately no local fallback.
     """
+    pilot_deadline = _extended_deadline(model_type, worker_timeout_seconds)
     config, weights, state = _model_job(model, model_type)
     temporal: Dict[str, Any] = {}
     if model_type == "lstm":
@@ -384,11 +422,15 @@ async def async_train_model_in_worker(
             "validation_split": validation_split,
             "early_stopping_patience": early_stopping_patience,
         },
+        worker_timeout_seconds=worker_timeout_seconds,
+        _pilot_deadline=pilot_deadline,
         extra_payload={
             "temporal": encode_typed(temporal),
             "model_state": encode_typed(state),
         },
     )
+    if isinstance(result, _ParentTimeoutResult):
+        raise WorkerTrainingTimeout(result["error_message"])
     if not isinstance(result, dict) or not result.get("completed"):
         message = (result or {}).get("error_message") if isinstance(result, dict) else None
         raise WorkerTrainingError(message or "training worker returned no trainer result")

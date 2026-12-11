@@ -67,7 +67,8 @@ class SensorDataCollector:
             )
             return None
 
-        entity_id_raw = self.entry.data.get(config_key)
+        options = getattr(self.entry, "options", {})
+        entity_id_raw = options.get(config_key, self.entry.data.get(config_key))
         return self.strip_entity_id(entity_id_raw)
 
     def get_sensor_value(
@@ -94,6 +95,12 @@ class SensorDataCollector:
                 f"{state.state if state else 'Not found'}"
             )
             return None
+
+        if entity_id.startswith("climate.") and internal_key in ("target_temp", "indoor_temp"):
+            from ..data.data_weather_unit import climate_temperature_celsius
+
+            attribute = "temperature" if internal_key == "target_temp" else "current_temperature"
+            return climate_temperature_celsius(self.hass, state, attribute)
 
         try:
             # Clean state value and convert to float
@@ -171,7 +178,7 @@ class SensorDataCollector:
                 }
                 continue
 
-            value = self.get_sensor_value(entity_id)
+            value = self.get_sensor_value(entity_id, internal_key)
             status[internal_key] = {
                 "configured": True,
                 "available": value is not None,
@@ -194,7 +201,7 @@ class SensorDataCollector:
             entity_id = self.get_sensor_entity_id(internal_key)
             if entity_id:
                 configured += 1
-                if self.get_sensor_value(entity_id) is not None:
+                if self.get_sensor_value(entity_id, internal_key) is not None:
                     available += 1
 
         return available, configured
@@ -230,7 +237,7 @@ class SensorDataCollector:
 
             for internal_key in configured_external_sensors:
                 entity_id = self.get_sensor_entity_id(internal_key)
-                value = self.get_sensor_value(entity_id)
+                value = self.get_sensor_value(entity_id, internal_key)
 
                 if value is not None:
                     current_available_count += 1
@@ -306,7 +313,7 @@ class SensorDataCollector:
             entity_id = self.get_sensor_entity_id(sensor_key)
             if not entity_id:
                 issues.append(f"Required sensor '{sensor_key}' not configured")
-            elif self.get_sensor_value(entity_id) is None:
+            elif self.get_sensor_value(entity_id, sensor_key) is None:
                 warnings.append(f"Required sensor '{sensor_key}' currently unavailable")
 
         # Check optional but recommended sensors

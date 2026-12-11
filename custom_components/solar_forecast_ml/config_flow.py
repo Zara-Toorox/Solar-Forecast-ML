@@ -35,6 +35,7 @@ from homeassistant.helpers import selector
 
 from .const import (
     CONF_ADAPTIVE_FORECAST_MODE,
+    CONF_ARM_LSTM_TIMEOUT_PILOT,
     CONF_BATTERY_SOC_SENSOR,
     CONF_EVCC_FORECAST,
     CONF_HAS_BATTERY,
@@ -117,7 +118,7 @@ def _get_base_schema(defaults: dict | None, is_reconfigure: bool = False) -> vol
         else:
             return vol.Optional(key)
 
-    return vol.Schema(
+    schema = vol.Schema(
         {
             optional_entity_key(CONF_TOTAL_CONSUMPTION_TODAY): selector.EntitySelector(
                 selector.EntitySelectorConfig(domain=["sensor"], device_class=["energy"])
@@ -171,6 +172,14 @@ def _get_base_schema(defaults: dict | None, is_reconfigure: bool = False) -> vol
             ),
         }
     )
+
+    if is_reconfigure:
+        return schema
+    return schema.extend({
+        _bool_option(
+            CONF_ARM_LSTM_TIMEOUT_PILOT, _flag(defaults, CONF_ARM_LSTM_TIMEOUT_PILOT, False)
+        ): bool,
+    })
 
 
 _CONSUMPTION_ENERGY_UNITS = frozenset({"kWh", "Wh", "MWh"})
@@ -628,8 +637,11 @@ class SolarForecastMLConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     )
 
             if not errors:
+                arm_timeout_enabled = self._user_input.pop(CONF_ARM_LSTM_TIMEOUT_PILOT, False)
                 return self.async_create_entry(
-                    title="Solar Forecast ML", data=self._user_input
+                    title="Solar Forecast ML",
+                    data=self._user_input,
+                    options={CONF_ARM_LSTM_TIMEOUT_PILOT: True} if arm_timeout_enabled is True else {},
                 )
 
         return self.async_show_form(
@@ -835,6 +847,7 @@ class SolarForecastMLConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 _OPTIONS_BOOL_KEYS = frozenset(
     {
         CONF_ADAPTIVE_FORECAST_MODE,
+        CONF_ARM_LSTM_TIMEOUT_PILOT,
         CONF_EVCC_FORECAST,
         CONF_HAS_BATTERY,
         CONF_HOURLY,
@@ -976,6 +989,7 @@ class SolarForecastMLOptionsFlow(OptionsFlowWithReload):
                 CONF_NOTIFY_SNOW_COVERED,
                 CONF_PIRATE_WEATHER_API_KEY,
                 CONF_ADAPTIVE_FORECAST_MODE,
+                CONF_ARM_LSTM_TIMEOUT_PILOT,
                 CONF_WINTER_MODE,
                 CONF_ZERO_EXPORT_MODE,
                 CONF_HAS_BATTERY,
@@ -1105,6 +1119,9 @@ class SolarForecastMLOptionsFlow(OptionsFlowWithReload):
                         CONF_ADAPTIVE_FORECAST_MODE,
                         DEFAULT_ADAPTIVE_FORECAST_MODE,
                     ),
+                ): bool,
+                _bool_option(
+                    CONF_ARM_LSTM_TIMEOUT_PILOT, _flag(shown, CONF_ARM_LSTM_TIMEOUT_PILOT, False)
                 ): bool,
                 _bool_option(
                     CONF_WINTER_MODE,

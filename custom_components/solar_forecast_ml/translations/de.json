@@ -14,7 +14,8 @@
           "wind_sensor": "💨 Windgeschwindigkeit",
           "humidity_sensor": "💧 Luftfeuchtigkeit (%)",
           "pressure_sensor": "🌀 Luftdruck (hPa)",
-          "solar_radiation_sensor": "🔆 Solarstrahlung (W/m²)"
+          "solar_radiation_sensor": "🔆 Solarstrahlung (W/m²)",
+          "arm_lstm_timeout_pilot": "Mehr Trainingszeit auf ARM-Geräten"
         },
         "data_description": {
           "total_consumption_today": "Einheit: kWh. Gesamter Stromverbrauch des Haushalts seit Mitternacht. Muss sich um 0:00 Uhr zurücksetzen. (Optional)",
@@ -26,7 +27,8 @@
           "wind_sensor": "Einheit: m/s oder km/h. Physischer Windmesser (Anemometer) am Standort erforderlich. (Optional)",
           "humidity_sensor": "Einheit: % r.F. Lokaler Außensensor erforderlich. Keine Werte von Innenräumen verwenden. (Optional)",
           "pressure_sensor": "Einheit: hPa. Erfordert einen physischen Barometer-Sensor vor Ort. Dient der Trend-Erkennung. Keine Online-Daten! (Optional)",
-          "solar_radiation_sensor": "Einheit: W/m². Messung per Pyranometer vor Ort. Hat Priorität vor Lux-Sensoren für höchste Präzision. (Optional)"
+          "solar_radiation_sensor": "Einheit: W/m². Messung per Pyranometer vor Ort. Hat Priorität vor Lux-Sensoren für höchste Präzision. (Optional)",
+          "arm_lstm_timeout_pilot": "Auf ARM-Geräten wie dem Raspberry Pi aktivieren, wenn das nächtliche Training häufig sein Zeitlimit erreicht. Bleibt bis zur Frühprognose um 00:25 Uhr genügend Zeit, darf das LSTM jede Nacht bis zu 45 statt 30 Minuten trainieren."
         }
       },
       "panel_groups": {
@@ -197,7 +199,8 @@
           "has_battery": "Batteriespeicher vorhanden",
           "solar_to_battery_sensor": "Solar-zu-Akku Sensor",
           "battery_soc_sensor": "Akku-SOC Sensor",
-          "max_grid_export_w": "Max. erlaubte Netzeinspeisung"
+          "max_grid_export_w": "Max. erlaubte Netzeinspeisung",
+          "arm_lstm_timeout_pilot": "Mehr Trainingszeit auf ARM-Geräten"
         },
         "data_description": {
           "update_interval": "Prognose-Update-Intervall (300-86400s, Standard: 3600)",
@@ -218,7 +221,8 @@
           "has_battery": "⚡ MPPT-DROSSELERKENNUNG (Erweiterung)\n\nAktiviere diese Option wenn du einen Batteriespeicher hast.\n\n📌 WARUM IST DAS WICHTIG?\nAkku-Abregelung wird nur erkannt, wenn der SOC mindestens 95 % erreicht UND der Solar-zu-Akku-Fluss zusammenbricht.\n\n⚠️ Bei Aktivierung MÜSSEN 'Solar-zu-Akku Sensor' und 'Akku-SOC Sensor' konfiguriert werden!",
           "solar_to_battery_sensor": "⚡ MPPT-DROSSELERKENNUNG (Sensor)\n\nLeistungs-Sensor der den Energiefluss von PV zur Batterie misst (in Watt).\n\n📌 BEISPIELE:\n• sensor.pv_to_battery_power\n• sensor.battery_charging_power\n• sensor.solar_battery_flow\n\n⚠️ Pflichtfeld wenn 'Batteriespeicher vorhanden' aktiviert ist. Allein reicht dieser Sensor nicht — der SOC-Sensor ist zwingend.",
           "battery_soc_sensor": "⚡ MPPT-DROSSELERKENNUNG (SOC)\n\nLadezustand des Akkus in Prozent (0–100).\n\n📌 BEISPIELE:\n• sensor.battery_soc\n• sensor.speicher_ladestand\n\n🔍 Vermutete Akku-Abregelung feuert NUR bei SOC ≥ 95 %. Ohne diesen Sensor und ohne Akku niemals.\n\n⚠️ Pflichtfeld wenn 'Batteriespeicher vorhanden' aktiviert ist!",
-          "max_grid_export_w": "Optionales Einspeise- oder AC-Ausgangslimit in Watt. Standard: 800 W. Bei aktiver Nulleinspeisung verwendet SFML intern 0 W. Der Wert hilft, Drosselung bei vollem Akku zu erkennen, wenn der Hausbedarf gedeckt ist und die Produktion trotzdem am Limit hängt."
+          "max_grid_export_w": "Optionales Einspeise- oder AC-Ausgangslimit in Watt. Standard: 800 W. Bei aktiver Nulleinspeisung verwendet SFML intern 0 W. Der Wert hilft, Drosselung bei vollem Akku zu erkennen, wenn der Hausbedarf gedeckt ist und die Produktion trotzdem am Limit hängt.",
+          "arm_lstm_timeout_pilot": "Auf ARM-Geräten wie dem Raspberry Pi aktivieren, wenn das nächtliche Training häufig sein Zeitlimit erreicht. Bleibt bis zur Frühprognose um 00:25 Uhr genügend Zeit, darf das LSTM jede Nacht bis zu 45 statt 30 Minuten trainieren."
         }
       }
     },

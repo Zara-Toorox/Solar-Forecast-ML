@@ -14,7 +14,8 @@
           "wind_sensor": "💨 Скорость ветра",
           "humidity_sensor": "💧 Влажность (%)",
           "pressure_sensor": "🌀 Атмосферное давление (гПа)",
-          "solar_radiation_sensor": "🔆 Солнечная радиация (Вт/м²)"
+          "solar_radiation_sensor": "🔆 Солнечная радиация (Вт/м²)",
+          "arm_lstm_timeout_pilot": "Продлить обучение на устройствах ARM"
         },
         "data_description": {
           "total_consumption_today": "Единица: кВтч. Общее потребление электроэнергии домохозяйства с полуночи. Должен сбрасываться в ноль в полночь. (Опционально)",
@@ -26,7 +27,8 @@
           "wind_sensor": "Единица: м/с или км/ч. Требуется физический анемометр на месте установки. (Опционально)",
           "humidity_sensor": "Единица: % отн.вл. Требуется местный наружный датчик. Не используйте значения из помещений. (Опционально)",
           "pressure_sensor": "Единица: гПа. Требуется физический барометр на месте. Служит для определения тенденций. Никаких онлайн-данных! (Опционально)",
-          "solar_radiation_sensor": "Единица: Вт/м². Измерение пиранометром на месте. Имеет приоритет над датчиками Люкс для максимальной точности. (Опционально)"
+          "solar_radiation_sensor": "Единица: Вт/м². Измерение пиранометром на месте. Имеет приоритет над датчиками Люкс для максимальной точности. (Опционально)",
+          "arm_lstm_timeout_pilot": "Включите эту настройку на устройствах ARM, например Raspberry Pi, если ночное обучение часто прерывается по истечении отведённого времени. Если до утреннего прогноза в 00:25 остаётся достаточно времени, LSTM может обучаться каждую ночь до 45 минут вместо обычных 30."
         }
       },
       "panel_groups": {
@@ -133,7 +135,8 @@
           "has_battery": "Аккумулятор установлен",
           "solar_to_battery_sensor": "Датчик заряда от солнца",
           "battery_soc_sensor": "Датчик SOC аккумулятора",
-          "max_grid_export_w": "Max allowed grid export"
+          "max_grid_export_w": "Max allowed grid export",
+          "arm_lstm_timeout_pilot": "Продлить обучение на устройствах ARM"
         },
         "data_description": {
           "update_interval": "Интервал обновления прогнозов (300-86400с, по умолчанию: 3600)",
@@ -154,7 +157,8 @@
           "has_battery": "⚡ ОБНАРУЖЕНИЕ ДРОССЕЛИРОВАНИЯ MPPT (Расширение)\n\nВключите эту опцию, если у вас есть аккумуляторный накопитель.\n\nОграничение из-за батареи определяется только при SOC >= 95%.\n\n⚠️ При включении НЕОБХОДИМО настроить датчик заряда от солнца И датчик SOC!",
           "solar_to_battery_sensor": "Датчик мощности PV к аккумулятору (Вт). Обязателен вместе с датчиком SOC при включённом накопителе.",
           "battery_soc_sensor": "Уровень заряда аккумулятора в процентах (0-100). Обязателен при включённом накопителе. Без этого датчика и ниже 95% SOC ограничение батареи не срабатывает.",
-          "max_grid_export_w": "Optional export or AC output limit in Watt. Default: 800 W. With zero export mode active, SFML internally uses 0 W. Helps detect full-battery curtailment when house load is covered and production is capped."
+          "max_grid_export_w": "Optional export or AC output limit in Watt. Default: 800 W. With zero export mode active, SFML internally uses 0 W. Helps detect full-battery curtailment when house load is covered and production is capped.",
+          "arm_lstm_timeout_pilot": "Включите эту настройку на устройствах ARM, например Raspberry Pi, если ночное обучение часто прерывается по истечении отведённого времени. Если до утреннего прогноза в 00:25 остаётся достаточно времени, LSTM может обучаться каждую ночь до 45 минут вместо обычных 30."
         }
       }
     },

@@ -14,7 +14,8 @@
           "wind_sensor": "💨 Vitesse du vent",
           "humidity_sensor": "💧 Humidite (%)",
           "pressure_sensor": "🌀 Pression atmospherique (hPa)",
-          "solar_radiation_sensor": "🔆 Rayonnement solaire (W/m²)"
+          "solar_radiation_sensor": "🔆 Rayonnement solaire (W/m²)",
+          "arm_lstm_timeout_pilot": "Prolonger l’entraînement sur les appareils ARM"
         },
         "data_description": {
           "total_consumption_today": "Unite : kWh. Consommation electrique totale du foyer depuis minuit. Doit se remettre a zero a minuit. (Optionnel)",
@@ -26,7 +27,8 @@
           "wind_sensor": "Unite : m/s ou km/h. Anemometre physique sur site requis. (Optionnel)",
           "humidity_sensor": "Unite : % HR. Capteur exterieur local requis. Ne pas utiliser de valeurs interieures. (Optionnel)",
           "pressure_sensor": "Unite : hPa. Necessite un barometre physique sur site. Sert a la detection de tendance. Pas de donnees en ligne ! (Optionnel)",
-          "solar_radiation_sensor": "Unite : W/m². Mesure par pyranometre sur site. Priorite sur les capteurs Lux pour une precision maximale. (Optionnel)"
+          "solar_radiation_sensor": "Unite : W/m². Mesure par pyranometre sur site. Priorite sur les capteurs Lux pour une precision maximale. (Optionnel)",
+          "arm_lstm_timeout_pilot": "Activez cette option sur les appareils ARM tels que le Raspberry Pi si l’entraînement nocturne atteint souvent sa limite de temps. S’il reste assez de temps avant la prévision de 00:25, le LSTM peut s’entraîner jusqu’à 45 minutes chaque nuit au lieu des 30 minutes habituelles."
         }
       },
       "panel_groups": {
@@ -133,7 +135,8 @@
           "has_battery": "Batterie de stockage presente",
           "solar_to_battery_sensor": "Capteur solaire vers batterie",
           "battery_soc_sensor": "Capteur SOC batterie",
-          "max_grid_export_w": "Max allowed grid export"
+          "max_grid_export_w": "Max allowed grid export",
+          "arm_lstm_timeout_pilot": "Prolonger l’entraînement sur les appareils ARM"
         },
         "data_description": {
           "update_interval": "Intervalle de mise a jour des previsions (300-86400s, defaut : 3600)",
@@ -154,7 +157,8 @@
           "has_battery": "⚡ DETECTION DE BRIDAGE MPPT (Extension)\n\nActivez cette option si vous avez une batterie de stockage.\n\nLe bridage batterie n'est detecte que si le SOC est >= 95%.\n\n⚠️ En cas d'activation, le capteur solaire vers batterie ET le capteur SOC DOIVENT etre configures !",
           "solar_to_battery_sensor": "Capteur de puissance PV vers batterie (W). Obligatoire avec le capteur SOC si le stockage est active.",
           "battery_soc_sensor": "Etat de charge de la batterie en pourcentage (0-100). Obligatoire si le stockage est active. Sans ce capteur, ou sous 95% SOC, aucun bridage batterie.",
-          "max_grid_export_w": "Optional export or AC output limit in Watt. Default: 800 W. With zero export mode active, SFML internally uses 0 W. Helps detect full-battery curtailment when house load is covered and production is capped."
+          "max_grid_export_w": "Optional export or AC output limit in Watt. Default: 800 W. With zero export mode active, SFML internally uses 0 W. Helps detect full-battery curtailment when house load is covered and production is capped.",
+          "arm_lstm_timeout_pilot": "Activez cette option sur les appareils ARM tels que le Raspberry Pi si l’entraînement nocturne atteint souvent sa limite de temps. S’il reste assez de temps avant la prévision de 00:25, le LSTM peut s’entraîner jusqu’à 45 minutes chaque nuit au lieu des 30 minutes habituelles."
         }
       }
     },

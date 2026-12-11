@@ -16,7 +16,7 @@ from homeassistant.const import Platform
 # ============================================================================
 DOMAIN = "grid_price_monitor"
 NAME = "Solar Forecast GPM"
-VERSION = "60.1.0"
+VERSION = "60.1.4"
 
 # ============================================================================
 # PLATFORMS

@@ -14,7 +14,8 @@
           "wind_sensor": "💨 Wind Speed",
           "humidity_sensor": "💧 Humidity (%)",
           "pressure_sensor": "🌀 Air Pressure (hPa)",
-          "solar_radiation_sensor": "🔆 Solar Radiation (W/m²)"
+          "solar_radiation_sensor": "🔆 Solar Radiation (W/m²)",
+          "arm_lstm_timeout_pilot": "Allow more training time on ARM devices"
         },
         "data_description": {
           "total_consumption_today": "Unit: kWh. Total household electricity consumption since midnight. Must reset to 0 at midnight. (Optional)",
@@ -26,7 +27,8 @@
           "wind_sensor": "Unit: m/s or km/h. Physical anemometer at the installation site required. (Optional)",
           "humidity_sensor": "Unit: % RH. Local outdoor sensor required. Do not use indoor values. (Optional)",
           "pressure_sensor": "Unit: hPa. Requires a physical barometer sensor on site. Used for trend detection. No online data! (Optional)",
-          "solar_radiation_sensor": "Unit: W/m². Measured by on-site pyranometer. Takes priority over Lux sensors for highest precision. (Optional)"
+          "solar_radiation_sensor": "Unit: W/m². Measured by on-site pyranometer. Takes priority over Lux sensors for highest precision. (Optional)",
+          "arm_lstm_timeout_pilot": "Enable this on ARM devices such as Raspberry Pi if nightly training often reaches its time limit. When there is enough time before the 00:25 morning forecast, the LSTM can train for up to 45 minutes each night instead of the usual 30."
         }
       },
       "panel_groups": {
@@ -197,7 +199,8 @@
           "has_battery": "Battery Storage System",
           "solar_to_battery_sensor": "Solar-to-Battery Power Sensor",
           "battery_soc_sensor": "Battery State of Charge Sensor",
-          "max_grid_export_w": "Max Allowed Grid Export"
+          "max_grid_export_w": "Max Allowed Grid Export",
+          "arm_lstm_timeout_pilot": "Allow more training time on ARM devices"
         },
         "data_description": {
           "update_interval": "Forecast update interval (300-86400s, default: 3600)",
@@ -218,7 +221,8 @@
           "has_battery": "MPPT THROTTLE DETECTION: Enable if you have a battery storage system. When enabled, you must configure the Solar-to-Battery sensor and the Battery SOC sensor. Battery curtailment is detected only when SOC is at least 95%.",
           "solar_to_battery_sensor": "MPPT THROTTLE DETECTION: Power sensor showing energy flow from PV to battery (in Watts). Required together with the SOC sensor when battery storage is enabled. Examples: sensor.pv_to_battery_power, sensor.battery_charging_power",
           "battery_soc_sensor": "MPPT THROTTLE DETECTION: Battery state of charge in percent (0-100). Required when battery storage is enabled. Suspected battery curtailment never fires without this sensor and never fires below 95% SOC.",
-          "max_grid_export_w": "Optional export or AC output limit in Watt. Default: 800 W. When zero export mode is active, SFML internally uses 0 W. This helps detect full-battery curtailment when production is capped although house load is covered."
+          "max_grid_export_w": "Optional export or AC output limit in Watt. Default: 800 W. When zero export mode is active, SFML internally uses 0 W. This helps detect full-battery curtailment when production is capped although house load is covered.",
+          "arm_lstm_timeout_pilot": "Enable this on ARM devices such as Raspberry Pi if nightly training often reaches its time limit. When there is enough time before the 00:25 morning forecast, the LSTM can train for up to 45 minutes each night instead of the usual 30."
         }
       }
     },
