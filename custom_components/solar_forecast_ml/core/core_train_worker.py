@@ -15,6 +15,7 @@ import os
 import json
 import logging
 import asyncio
+import time
 from datetime import date, datetime, timedelta
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -162,6 +163,7 @@ def _is_progress_line(line: str) -> bool:
     return (
         "Training V3.0:" in line
         or "Epoch " in line
+        or "Nightly LSTM time budget reached" in line
         or "Early stopping" in line
         or "Training complete:" in line
     )
@@ -249,6 +251,8 @@ async def async_run_training_in_subprocess(
         }
         if extra_payload:
             payload.update(extra_payload)
+        if pilot_deadline is not None:
+            payload["worker_deadline"] = time.monotonic() + (pilot_deadline - loop.time())
 
         input_str = json.dumps(payload, default=_json_default)
         env = _build_worker_env()
@@ -524,6 +528,8 @@ def main():
             if current_weights:
                 lstm.set_weights(current_weights)
             _apply_lstm_state(lstm, model_state)
+            if "worker_deadline" in input_data:
+                trainer_kwargs["worker_deadline"] = input_data["worker_deadline"]
 
             train_res = asyncio.run(lstm._train_in_process(
                 X_sequences=X_data,
