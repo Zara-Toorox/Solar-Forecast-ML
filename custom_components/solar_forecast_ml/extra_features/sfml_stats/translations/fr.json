@@ -50,7 +50,7 @@
           "sensor_grid_import_extra": "Énergie réseau supplémentaire aujourd'hui (kWh)"
         },
         "data_description": {
-          "sensor_battery_soc": "Unité : Pourcentage (0–100). État de charge (SOC) actuel de la batterie. La valeur doit être entre 0 et 100, pas de valeurs décimales comme 0.0–1.0 ! (Optionnel)",
+          "sensor_battery_soc": "Niveau de charge de la batterie en pourcentage (0–100). Obligatoire si un capteur de charge ou de décharge est associé.",
           "sensor_battery_power": "Unité : Watt. Puissance totale de batterie en un seul capteur. Positif = charge, Négatif = décharge. À utiliser uniquement si aucun capteur séparé de charge/décharge disponible ! (Optionnel)",
           "sensor_grid_import_extra": "Uniquement en cas particulier : énergie réseau supplémentaire non vue par les capteurs de puissance. Doit indiquer la valeur depuis minuit en kWh. (Optionnel)"
         }
@@ -132,7 +132,7 @@
           "sensor_grid_import_extra": "Énergie réseau supplémentaire aujourd'hui (kWh)"
         },
         "data_description": {
-          "sensor_battery_soc": "Unité : Pourcentage (0–100). État de charge (SOC) actuel de la batterie. La valeur doit être entre 0 et 100, pas de valeurs décimales comme 0.0–1.0 ! (Optionnel)",
+          "sensor_battery_soc": "Niveau de charge de la batterie en pourcentage (0–100). Obligatoire si un capteur de charge ou de décharge est associé.",
           "sensor_battery_power": "Unité : Watt. Puissance totale de batterie en un seul capteur. Positif = charge, Négatif = décharge. À utiliser uniquement si aucun capteur séparé de charge/décharge disponible ! (Optionnel)",
           "sensor_grid_import_extra": "Uniquement en cas particulier : énergie réseau supplémentaire non vue par les capteurs de puissance. Doit indiquer la valeur depuis minuit en kWh. (Optionnel)"
         }
@@ -174,7 +174,8 @@
     },
     "error": {
       "cannot_connect": "Échec de connexion",
-      "unknown": "Erreur inconnue"
+      "unknown": "Erreur inconnue",
+      "battery_soc_required": "Sélectionnez un capteur de niveau de charge (SOC) pour le flux de batterie associé."
     }
   },
   "options": {
@@ -268,7 +269,7 @@
           "sensor_solar_to_house": "Unité : Watt. Part de la puissance solaire allant directement vers la maison. Pas la production totale — uniquement la part d'autoconsommation ! (Obligatoire)",
           "sensor_inverter_ac_output": "Puissance de sortie AC totale de l'onduleur en W. Ne sélectionnez pas la puissance PV en DC ni l'injection. (Optionnel)",
           "weather_entity": "Format : weather.xxx. Intégration météo Home Assistant pour les prévisions dans les graphiques. Pas une entité sensor, mais une entité weather ! (Optionnel)",
-          "sensor_battery_soc": "Unité : Pourcentage (0–100). État de charge (SOC) actuel de la batterie. La valeur doit être entre 0 et 100, pas de valeurs décimales comme 0.0–1.0 ! (Optionnel)",
+          "sensor_battery_soc": "Niveau de charge de la batterie en pourcentage (0–100). Obligatoire si un capteur de charge ou de décharge est associé.",
           "sensor_battery_power": "Unité : Watt. Puissance totale de batterie en un seul capteur. Positif = charge, Négatif = décharge. À utiliser uniquement si aucun capteur séparé de charge/décharge disponible ! (Optionnel)",
           "sensor_solar_to_battery": "Unité : Watt. Puissance solaire allant directement dans la batterie. Uniquement la part de charge solaire, pas la charge totale ! (Optionnel)",
           "sensor_battery_to_house": "Unité : Watt. Puissance déchargée de la batterie vers la maison. Uniquement la part de décharge vers la maison, pas la décharge totale ! (Optionnel)",
@@ -378,7 +379,8 @@
       }
     },
     "error": {
-      "invalid_code": "Code d'accès invalide !"
+      "invalid_code": "Code d'accès invalide !",
+      "battery_soc_required": "Sélectionnez un capteur de niveau de charge (SOC) pour le flux de batterie associé."
     }
   },
   "issues": {

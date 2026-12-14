@@ -1,4 +1,4 @@
-# Pyarmor 9.2.4 (basic), 009810, 2026-12-11T12:46:43.437348
+# Pyarmor 9.2.4 (basic), 009810, 2026-12-14T04:33:48.575774
 def __pyarmor__():
     import platform
     import sys

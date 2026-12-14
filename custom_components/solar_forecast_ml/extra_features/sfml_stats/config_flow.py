@@ -243,11 +243,27 @@ def _energy_flow_schema(defaults: dict[str, Any] | None = None) -> vol.Schema:
     })
 
 
+_DIRECTIONAL_BATTERY_FLOWS = (
+    CONF_SENSOR_SOLAR_TO_BATTERY, CONF_SENSOR_GRID_TO_BATTERY, CONF_SENSOR_BATTERY_TO_HOUSE,
+)
+
+
+def _battery_errors(data: dict[str, Any]) -> dict[str, str]:
+    if not data.get(CONF_SENSOR_BATTERY_SOC) and any(
+        data.get(key) for key in (*_DIRECTIONAL_BATTERY_FLOWS, CONF_SENSOR_BATTERY_POWER)
+    ):
+        return {CONF_SENSOR_BATTERY_SOC: "battery_soc_required"}
+    return {}
+
+
 def _battery_schema(defaults: dict[str, Any] | None = None) -> vol.Schema:
-    """Build the optional battery and special fallback schema."""
+    """Require state of charge when a preceding step mapped a battery flow."""
     current = defaults or {}
+    soc_key = _optional_entity_key(CONF_SENSOR_BATTERY_SOC, current)
+    if any(current.get(key) for key in _DIRECTIONAL_BATTERY_FLOWS):
+        soc_key = vol.Required(CONF_SENSOR_BATTERY_SOC, description=soc_key.description)
     return vol.Schema({
-        _optional_entity_key(CONF_SENSOR_BATTERY_SOC, current): _entity(device_class="battery"),
+        soc_key: _entity(device_class="battery"),
         _optional_entity_key(CONF_SENSOR_BATTERY_POWER, current): _entity(device_class="power"),
         _optional_entity_key(CONF_SENSOR_GRID_IMPORT_EXTRA, current): _entity(device_class="energy"),
     })
@@ -354,13 +370,17 @@ class SFMLStatsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         self, user_input: dict[str, Any] | None = None,
     ) -> FlowResult:
         """Configure optional battery and fallback sensors. @zara"""
+        errors = {}
         if user_input is not None:
             _store(self._data, user_input, BATTERY_KEYS)
-            return await self.async_step_consumers()
+            errors = _battery_errors(self._data)
+            if not errors:
+                return await self.async_step_consumers()
 
         return self.async_show_form(
             step_id="optional",
-            data_schema=_battery_schema(),
+            errors=errors,
+            data_schema=_battery_schema(self._data),
         )
 
     async def async_step_consumers(
@@ -440,11 +460,15 @@ class SFMLStatsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         self, user_input: dict[str, Any] | None = None,
     ) -> FlowResult:
         """Update optional battery and fallback sensors. @zara"""
+        errors = {}
         if user_input is not None:
             _store(self._data, user_input, BATTERY_KEYS)
-            return await self.async_step_reconfigure_consumers()
+            errors = _battery_errors(self._data)
+            if not errors:
+                return await self.async_step_reconfigure_consumers()
         return self.async_show_form(
             step_id="reconfigure_optional",
+            errors=errors,
             data_schema=_battery_schema(self._data),
         )
 
@@ -623,23 +647,28 @@ class SFMLStatsOptionsFlow(config_entries.OptionsFlow):
             CONF_SENSOR_WALLBOX_STATE,
         ]
 
+        errors = {}
         if user_input is not None:
             new_data = {**self._config_entry.data}
             # Country is always present
             new_data[CONF_COUNTRY] = user_input.get(CONF_COUNTRY, DEFAULT_COUNTRY)
             sensor_keys = [k for k in all_keys if k != CONF_COUNTRY]
             _store(new_data, user_input, sensor_keys)
-            return self._save(new_data)
+            errors = _battery_errors(new_data)
+            if not errors:
+                return self._save(new_data)
 
         def _sv(key: str) -> dict:
-            return {"suggested_value": self._current(key) or None}
+            value = user_input.get(key) if user_input is not None else self._current(key)
+            return {"suggested_value": value or None}
 
         return self.async_show_form(
             step_id="sensors",
+            errors=errors,
             data_schema=vol.Schema({
                 vol.Required(
                     CONF_COUNTRY,
-                    default=self._current(CONF_COUNTRY, DEFAULT_COUNTRY),
+                    default=(user_input or {}).get(CONF_COUNTRY, self._current(CONF_COUNTRY, DEFAULT_COUNTRY)),
                 ): selector.SelectSelector(
                     selector.SelectSelectorConfig(
                         options=[

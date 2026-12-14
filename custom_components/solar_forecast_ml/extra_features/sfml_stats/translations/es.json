@@ -50,7 +50,7 @@
           "sensor_grid_import_extra": "Energía de red adicional hoy (kWh)"
         },
         "data_description": {
-          "sensor_battery_soc": "Unidad: Porcentaje (0–100). Estado de carga (SOC) actual de la batería. El valor debe estar entre 0 y 100, ¡no valores decimales como 0.0–1.0! (Opcional)",
+          "sensor_battery_soc": "Nivel de carga de la batería en porcentaje (0–100). Obligatorio si se ha asignado un sensor de carga o descarga.",
           "sensor_battery_power": "Unidad: Vatios. Potencia total de batería en un solo sensor. Positivo = carga, Negativo = descarga. ¡Usar solo si no hay sensores separados de carga/descarga! (Opcional)",
           "sensor_grid_import_extra": "Solo como caso especial: energía de red adicional que los sensores de potencia no recogen. Debe dar el valor desde medianoche en kWh. (Opcional)"
         }
@@ -132,7 +132,7 @@
           "sensor_grid_import_extra": "Energía de red adicional hoy (kWh)"
         },
         "data_description": {
-          "sensor_battery_soc": "Unidad: Porcentaje (0–100). Estado de carga (SOC) actual de la batería. El valor debe estar entre 0 y 100, ¡no valores decimales como 0.0–1.0! (Opcional)",
+          "sensor_battery_soc": "Nivel de carga de la batería en porcentaje (0–100). Obligatorio si se ha asignado un sensor de carga o descarga.",
           "sensor_battery_power": "Unidad: Vatios. Potencia total de batería en un solo sensor. Positivo = carga, Negativo = descarga. ¡Usar solo si no hay sensores separados de carga/descarga! (Opcional)",
           "sensor_grid_import_extra": "Solo como caso especial: energía de red adicional que los sensores de potencia no recogen. Debe dar el valor desde medianoche en kWh. (Opcional)"
         }
@@ -174,7 +174,8 @@
     },
     "error": {
       "cannot_connect": "Error de conexión",
-      "unknown": "Error desconocido"
+      "unknown": "Error desconocido",
+      "battery_soc_required": "Selecciona un sensor de nivel de carga (SOC) para el flujo de la batería asignado."
     }
   },
   "options": {
@@ -268,7 +269,7 @@
           "sensor_solar_to_house": "Unidad: Vatios. Parte de la potencia solar que fluye directamente a la casa. No es la producción total — ¡solo la parte de autoconsumo! (Obligatorio)",
           "sensor_inverter_ac_output": "Potencia de salida AC total del inversor en W. No selecciones la potencia PV en DC ni la inyección. (Opcional)",
           "weather_entity": "Formato: weather.xxx. Integración meteorológica de Home Assistant para previsiones en los gráficos. ¡No es una entidad sensor, sino una entidad weather! (Opcional)",
-          "sensor_battery_soc": "Unidad: Porcentaje (0–100). Estado de carga (SOC) actual de la batería. El valor debe estar entre 0 y 100, ¡no valores decimales como 0.0–1.0! (Opcional)",
+          "sensor_battery_soc": "Nivel de carga de la batería en porcentaje (0–100). Obligatorio si se ha asignado un sensor de carga o descarga.",
           "sensor_battery_power": "Unidad: Vatios. Potencia total de batería en un solo sensor. Positivo = carga, Negativo = descarga. ¡Usar solo si no hay sensores separados de carga/descarga! (Opcional)",
           "sensor_solar_to_battery": "Unidad: Vatios. Potencia solar que fluye directamente a la batería. ¡Solo la parte de carga solar, no la carga total! (Opcional)",
           "sensor_battery_to_house": "Unidad: Vatios. Potencia descargada de la batería a la casa. ¡Solo la parte de descarga a la casa, no la descarga total! (Opcional)",
@@ -378,7 +379,8 @@
       }
     },
     "error": {
-      "invalid_code": "¡Código de acceso inválido!"
+      "invalid_code": "¡Código de acceso inválido!",
+      "battery_soc_required": "Selecciona un sensor de nivel de carga (SOC) para el flujo de la batería asignado."
     }
   },
   "issues": {

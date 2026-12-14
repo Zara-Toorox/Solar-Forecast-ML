@@ -21,6 +21,7 @@ class LicenseStatus(StrEnum):
     EXPIRED = "expired"
     MISSING_ENTITLEMENT = "missing_entitlement"
     VALIDATION_ERROR = "validation_error"
+    INSTALLATION_BLOCKED = "installation_blocked"
 
 
 @dataclass(frozen=True, slots=True)

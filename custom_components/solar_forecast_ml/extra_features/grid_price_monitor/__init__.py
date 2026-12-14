@@ -130,8 +130,10 @@ def _require_sfml_storage(hass: HomeAssistant) -> None:
 
 async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     """Register GPM services once per Home Assistant instance."""
+    from .license.installation_block import async_prime_installation_block
     from .services import async_setup_services
 
+    await async_prime_installation_block(hass)
     await async_setup_services(hass)
     return True
 
@@ -163,6 +165,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         hass.config_entries.async_update_entry(entry, data=backfilled)
 
     _abort_open_gpm_reauth_flows(hass, entry.entry_id)
+    from .license.installation_block import async_prime_installation_block
+
+    await async_prime_installation_block(hass)
     if should_remove_stored_license_key(hass, entry):
         cleaned = dict(entry.data)
         cleaned[CONF_LICENSE_KEY] = ""

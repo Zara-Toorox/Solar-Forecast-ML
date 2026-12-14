@@ -50,7 +50,7 @@
           "sensor_grid_import_extra": "Dodatkowa energia z sieci dziś (kWh)"
         },
         "data_description": {
-          "sensor_battery_soc": "Jednostka: procent (0-100). Aktualny poziom naładowania. (Opcjonalnie)",
+          "sensor_battery_soc": "Poziom naładowania akumulatora w procentach (0–100). Pole wymagane po przypisaniu czujnika ładowania lub rozładowania.",
           "sensor_battery_power": "Jednostka: W. Dodatnia = ładowanie, ujemna = rozładowanie. (Opcjonalnie)",
           "sensor_grid_import_extra": "Tylko przypadek szczególny: dodatkowa energia z sieci, której czujniki mocy nie widzą. Musi podawać wartość od północy w kWh. (Opcjonalnie)"
         }
@@ -132,7 +132,7 @@
           "sensor_grid_import_extra": "Dodatkowa energia z sieci dziś (kWh)"
         },
         "data_description": {
-          "sensor_battery_soc": "Jednostka: procent (0-100). Aktualny poziom naładowania. (Opcjonalnie)",
+          "sensor_battery_soc": "Poziom naładowania akumulatora w procentach (0–100). Pole wymagane po przypisaniu czujnika ładowania lub rozładowania.",
           "sensor_battery_power": "Jednostka: W. Dodatnia = ładowanie, ujemna = rozładowanie. (Opcjonalnie)",
           "sensor_grid_import_extra": "Tylko przypadek szczególny: dodatkowa energia z sieci, której czujniki mocy nie widzą. Musi podawać wartość od północy w kWh. (Opcjonalnie)"
         }
@@ -174,7 +174,8 @@
     },
     "error": {
       "cannot_connect": "Połączenie nie powiodło się",
-      "unknown": "Nieznany błąd"
+      "unknown": "Nieznany błąd",
+      "battery_soc_required": "Wybierz czujnik poziomu naładowania (SOC) dla przypisanego przepływu energii akumulatora."
     }
   },
   "options": {
@@ -268,7 +269,7 @@
           "sensor_solar_to_house": "Bezpośredni przepływ mocy PV do domu, w W. (Opcjonalnie)",
           "sensor_inverter_ac_output": "Całkowita moc wyjściowa AC falownika w W. Nie wybieraj mocy PV po DC ani oddawania do sieci. (Opcjonalnie)",
           "weather_entity": "Encja pogody do nakładek na wykresie prognozy. (Opcjonalnie)",
-          "sensor_battery_soc": "Poziom naładowania akumulatora w procentach (0-100). (Opcjonalnie)",
+          "sensor_battery_soc": "Poziom naładowania akumulatora w procentach (0–100). Pole wymagane po przypisaniu czujnika ładowania lub rozładowania.",
           "sensor_battery_power": "Moc ładowania i rozładowania akumulatora w W. Dodatnia = ładowanie, ujemna = rozładowanie. (Opcjonalnie)",
           "sensor_solar_to_battery": "Moc PV płynąca do akumulatora, w W. (Opcjonalnie)",
           "sensor_battery_to_house": "Moc płynąca z akumulatora do domu, w W. (Opcjonalnie)",
@@ -378,7 +379,8 @@
       }
     },
     "error": {
-      "invalid_code": "Nieprawidłowy kod dostępu!"
+      "invalid_code": "Nieprawidłowy kod dostępu!",
+      "battery_soc_required": "Wybierz czujnik poziomu naładowania (SOC) dla przypisanego przepływu energii akumulatora."
     }
   },
   "issues": {

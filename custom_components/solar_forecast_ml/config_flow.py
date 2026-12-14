@@ -1001,6 +1001,12 @@ class SolarForecastMLOptionsFlow(OptionsFlowWithReload):
                 **self.config_entry.options,
                 **{k: v for k, v in user_input.items() if k in valid_keys},
             }
+            # Keep the optional pilot absent on older entries when the form supplies its default.
+            if (
+                CONF_ARM_LSTM_TIMEOUT_PILOT not in self.config_entry.options
+                and updated_options.get(CONF_ARM_LSTM_TIMEOUT_PILOT) is False
+            ):
+                updated_options.pop(CONF_ARM_LSTM_TIMEOUT_PILOT)
             for obsolete_key in (
                 "battery_enabled",
                 "electricity_enabled",

@@ -50,7 +50,7 @@
           "sensor_grid_import_extra": "⚡ Zusätzliche Netzenergie heute (kWh)"
         },
         "data_description": {
-          "sensor_battery_soc": "Einheit: %. Aktueller Ladezustand des Akkus von 0 bis 100. (Optional)",
+          "sensor_battery_soc": "Ladestand des Akkus in Prozent (0–100). Pflichtangabe, wenn ein Sensor für Ladung oder Entladung zugeordnet ist.",
           "sensor_battery_power": "Einheit: W. Positiv = Laden, negativ = Entladen. (Optional)",
           "sensor_grid_import_extra": "Nur als Sonderfall: zusätzliche Netzenergie, die von den Leistungssensoren nicht erfasst wird. Muss den Wert seit Mitternacht in kWh liefern. (Optional)"
         }
@@ -132,7 +132,7 @@
           "sensor_grid_import_extra": "⚡ Zusätzliche Netzenergie heute (kWh)"
         },
         "data_description": {
-          "sensor_battery_soc": "Einheit: %. Aktueller Ladezustand des Akkus von 0 bis 100. (Optional)",
+          "sensor_battery_soc": "Ladestand des Akkus in Prozent (0–100). Pflichtangabe, wenn ein Sensor für Ladung oder Entladung zugeordnet ist.",
           "sensor_battery_power": "Einheit: W. Positiv = Laden, negativ = Entladen. (Optional)",
           "sensor_grid_import_extra": "Nur als Sonderfall: zusätzliche Netzenergie, die von den Leistungssensoren nicht erfasst wird. Muss den Wert seit Mitternacht in kWh liefern. (Optional)"
         }
@@ -174,7 +174,8 @@
     },
     "error": {
       "cannot_connect": "Verbindung fehlgeschlagen",
-      "unknown": "Unbekannter Fehler"
+      "unknown": "Unbekannter Fehler",
+      "battery_soc_required": "Wähle für den zugeordneten Akkufluss einen SOC-Sensor."
     }
   },
   "options": {
@@ -268,7 +269,7 @@
           "sensor_solar_to_house": "Direkter Solarstrom-Fluss ins Hausnetz in Watt. (Optional)",
           "sensor_inverter_ac_output": "Gesamte AC-Ausgangsleistung des Wechselrichters in Watt. Nicht die PV-DC-Leistung oder Netzeinspeisung auswählen. (Optional)",
           "weather_entity": "Wetter-Integration für Diagramm-Overlays. (Optional)",
-          "sensor_battery_soc": "Batterieladezustand in Prozent (0-100). (Optional)",
+          "sensor_battery_soc": "Ladestand des Akkus in Prozent (0–100). Pflichtangabe, wenn ein Sensor für Ladung oder Entladung zugeordnet ist.",
           "sensor_battery_power": "Lade- und Entladeleistung der Batterie in Watt. Positiv = Laden, Negativ = Entladen. (Optional)",
           "sensor_solar_to_battery": "Solarleistung, die in die Batterie fließt, in Watt. (Optional)",
           "sensor_battery_to_house": "Leistung, die aus der Batterie ins Haus fließt, in Watt. (Optional)",
@@ -378,7 +379,8 @@
       }
     },
     "error": {
-      "invalid_code": "Ungültiger Zugangscode!"
+      "invalid_code": "Ungültiger Zugangscode!",
+      "battery_soc_required": "Wähle für den zugeordneten Akkufluss einen SOC-Sensor."
     }
   },
   "issues": {

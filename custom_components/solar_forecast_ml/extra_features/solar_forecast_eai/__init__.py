@@ -41,6 +41,10 @@ from .const import (
     SUPPORTED_WP_TYPES,
 )
 from .license import OfflineLicenseValidator
+from .license.installation_block import (
+    async_prime_installation_block,
+    installation_blocked,
+)
 from .runtime import EAIRuntime
 from .setup_state import (
     hydraulics_setup_incomplete,
@@ -66,15 +70,16 @@ def get_capability_provider(hass: HomeAssistant) -> EAICapabilityProvider:
 
 def get_license_validator(hass: HomeAssistant) -> OfflineLicenseValidator:
     candidate = hass.data.setdefault(DOMAIN, {}).get(VALIDATOR_KEY)
-    return (
-        candidate
-        if isinstance(candidate, OfflineLicenseValidator)
-        else OfflineLicenseValidator()
+    if isinstance(candidate, OfflineLicenseValidator):
+        return candidate
+    return OfflineLicenseValidator(
+        installation_blocked=lambda: installation_blocked(hass)
     )
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     get_capability_provider(hass)
+    await async_prime_installation_block(hass)
     return True
 
 
@@ -162,6 +167,7 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     entry.async_on_unload(entry.add_update_listener(_async_reload_entry))
     provider = get_capability_provider(hass)
+    await async_prime_installation_block(hass)
     result = get_license_validator(hass).validate(entry.data.get(CONF_LICENSE_KEY, ""))
     provider.update_license(result)
     if result.status.value != "valid":

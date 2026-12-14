@@ -1054,6 +1054,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         except Exception as err:
             _LOGGER.error("Hourly billing catch-up failed: %s", err)
 
+        if await hourly_aggregator.async_backfill_soc():
+            from .core import priced_cache
+
+            priced_cache.invalidate()
+            if energy_context_provider is not None:
+                await energy_context_provider.async_refresh()
+
     task_catchup = hass.async_create_task(_hourly_catchup_job())
     hass.data[DOMAIN][entry.entry_id]["_task_hourly_catchup"] = task_catchup
 
@@ -1080,7 +1087,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         for attempt in range(3):
             try:
                 success = await hourly_aggregator.async_aggregate_hourly()
-                if success:
+                filled = await hourly_aggregator.async_backfill_soc()
+                if success or filled:
                     _LOGGER.debug("Hourly billing aggregation completed")
                     from .core import priced_cache
 

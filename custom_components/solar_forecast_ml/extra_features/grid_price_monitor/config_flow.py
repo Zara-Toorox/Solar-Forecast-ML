@@ -1230,6 +1230,9 @@ class GridPriceMonitorConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         self, user_input: dict[str, Any] | None = None
     ) -> FlowResult:
         """Start setup with the license step."""
+        from .license.installation_block import async_prime_installation_block
+
+        await async_prime_installation_block(self.hass)
         return await self.async_step_license()
 
     async def async_step_license(
@@ -1434,6 +1437,9 @@ class GridPriceMonitorConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     ) -> FlowResult:
         """Reconfigure starts at tariff selection with current values."""
         from .license import is_demo_entitlements, resolve_entitlements
+        from .license.installation_block import async_prime_installation_block
+
+        await async_prime_installation_block(self.hass)
 
         entry = self._get_reconfigure_entry()
         self._existing_data = {**entry.data, **entry.options}
@@ -1734,6 +1740,9 @@ class GridPriceMonitorOptionsFlow(OptionsFlowWithReload):
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> FlowResult:
+        from .license.installation_block import async_prime_installation_block
+
+        await async_prime_installation_block(self.hass)
         return self.async_show_menu(
             step_id="init",
             menu_options=[

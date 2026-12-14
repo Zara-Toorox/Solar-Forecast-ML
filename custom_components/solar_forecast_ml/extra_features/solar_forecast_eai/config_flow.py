@@ -12,6 +12,7 @@ from homeassistant.data_entry_flow import FlowResult, section
 from homeassistant.helpers import selector
 
 from . import get_license_validator
+from .license.installation_block import async_prime_installation_block
 from .assignment_policy import is_allowed_shared_assignment
 from .const import (
     ADVANCED_SENSORS,
@@ -1550,6 +1551,7 @@ class SolarForecastEAIConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                         CONF_ONBOARDING_STATE: "demo",
                     },
                 )
+            await async_prime_installation_block(self.hass)
             result = get_license_validator(self.hass).validate(
                 license_key
             )
@@ -1910,6 +1912,7 @@ class SolarForecastEAIConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     ) -> FlowResult:
         errors: dict[str, str] = {}
         if user_input is not None:
+            await async_prime_installation_block(self.hass)
             result = get_license_validator(self.hass).validate(
                 user_input.get(CONF_LICENSE_KEY, "")
             )
@@ -2076,6 +2079,7 @@ class SolarForecastEAIOptionsFlow(config_entries.OptionsFlow):
     ) -> FlowResult:
         errors: dict[str, str] = {}
         if user_input is not None:
+            await async_prime_installation_block(self.hass)
             result = get_license_validator(self.hass).validate(
                 user_input.get(CONF_LICENSE_KEY, "")
             )

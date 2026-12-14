@@ -50,7 +50,7 @@
           "sensor_grid_import_extra": "Additional Grid Energy Today (kWh)"
         },
         "data_description": {
-          "sensor_battery_soc": "Unit: Percent (0-100). Current state of charge. (Optional)",
+          "sensor_battery_soc": "Battery state of charge in percent (0–100). Required when a charging or discharging sensor is mapped.",
           "sensor_battery_power": "Unit: Watt. Positive = charging, Negative = discharging. (Optional)",
           "sensor_grid_import_extra": "Special fallback only: additional grid energy not captured by the configured power sensors. Must report the value since midnight in kWh. (Optional)"
         }
@@ -132,7 +132,7 @@
           "sensor_grid_import_extra": "Additional Grid Energy Today (kWh)"
         },
         "data_description": {
-          "sensor_battery_soc": "Unit: Percent (0-100). Current state of charge. (Optional)",
+          "sensor_battery_soc": "Battery state of charge in percent (0–100). Required when a charging or discharging sensor is mapped.",
           "sensor_battery_power": "Unit: Watt. Positive = charging, Negative = discharging. (Optional)",
           "sensor_grid_import_extra": "Special fallback only: additional grid energy not captured by the configured power sensors. Must report the value since midnight in kWh. (Optional)"
         }
@@ -174,7 +174,8 @@
     },
     "error": {
       "cannot_connect": "Connection failed",
-      "unknown": "Unknown error"
+      "unknown": "Unknown error",
+      "battery_soc_required": "Select a state of charge (SOC) sensor for the mapped battery flow."
     }
   },
   "options": {
@@ -268,7 +269,7 @@
           "sensor_solar_to_house": "Direct solar power flow to household in Watt. (Optional)",
           "sensor_inverter_ac_output": "Total AC output power of the inverter in Watt. Do not select PV DC power or grid export. (Optional)",
           "weather_entity": "Weather entity for forecast chart overlays. (Optional)",
-          "sensor_battery_soc": "Battery State of Charge in percent (0-100). (Optional)",
+          "sensor_battery_soc": "Battery state of charge in percent (0–100). Required when a charging or discharging sensor is mapped.",
           "sensor_battery_power": "Battery charge/discharge power in Watt. Positive = charge, Negative = discharge. (Optional)",
           "sensor_solar_to_battery": "Solar power flowing into battery in Watt. (Optional)",
           "sensor_battery_to_house": "Power flowing from battery to house in Watt. (Optional)",
@@ -378,7 +379,8 @@
       }
     },
     "error": {
-      "invalid_code": "Invalid access code!"
+      "invalid_code": "Invalid access code!",
+      "battery_soc_required": "Select a state of charge (SOC) sensor for the mapped battery flow."
     }
   },
   "issues": {

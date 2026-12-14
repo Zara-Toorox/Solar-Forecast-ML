@@ -17,7 +17,7 @@ from homeassistant.const import Platform
 
 DOMAIN: Final = "sfml_stats"
 NAME: Final = "Solar Forecast STATS"
-VERSION: Final = "60.1.4"
+VERSION: Final = "62.0.0"
 RUNTIME_READY_KEY: Final = "_runtime_ready"
 RUNTIME_READY_TIMEOUT_SECONDS: Final = 15.0
 
@@ -175,6 +175,7 @@ CONF_FEED_IN_TARIFF: Final = "feed_in_tariff"
 CONF_COST_TRACKING_ENABLED: Final = "cost_tracking_enabled"
 CONF_LEGACY_FIXED_PRICE_CT: Final = "legacy_fixed_price_ct"
 
+CONF_AMORTIZATION_FEED_IN_POLICY: Final = "amortization_feed_in_policy"
 CONF_AMORTIZATION_INVESTMENT_EUR: Final = "amortization_investment_eur"
 CONF_AMORTIZATION_SUBSIDY_EUR: Final = "amortization_subsidy_eur"
 CONF_AMORTIZATION_COMMISSIONING_DATE: Final = "amortization_commissioning_date"
