@@ -396,6 +396,29 @@ const SFMLApi = {
     cache: new Map(),
     pendingRequests: new Map(),
     defaultTTL: 30000, // 30 seconds
+    generation: 0,
+    correctionRevision: 0,
+
+    bumpGeneration(revision) {
+        this.generation += 1;
+        this.cache.clear();
+        this.pendingRequests.clear();
+        this._observeRevision(revision);
+    },
+
+    _observeRevision(revision) {
+        if (!Number.isSafeInteger(revision) || revision <= this.correctionRevision) return;
+        this.correctionRevision = revision;
+        for (const [key, entry] of this.cache) {
+            if (!this.isCurrent(entry.data, this.generation)) this.cache.delete(key);
+        }
+    },
+
+    isCurrent(data, generation) {
+        const revision = data?.correction_revision;
+        return generation === this.generation
+            && (!Number.isSafeInteger(revision) || revision >= this.correctionRevision);
+    },
 
     // Navigate the outermost same-origin HA window when STATS is iframed.
     navigateHa(path) {
@@ -631,49 +654,35 @@ const SFMLApi = {
             }
         }
 
-        // Deduplicate concurrent requests to the same endpoint
-        if (this.pendingRequests.has(cacheKey)) {
-            return this.pendingRequests.get(cacheKey);
-        }
+        const generation = this.generation;
+        const pending = this.pendingRequests.get(cacheKey);
+        if (pending?.generation === generation) return pending.promise;
 
-        // Make the request
-        const requestPromise = (async () => {
-            try {
-                if (authenticated) {
-                    const data = await this._getAuthenticated(endpoint);
-                    this.cache.set(cacheKey, { data, timestamp: Date.now() });
-                    return data;
-                }
-                // The in-memory TTL is the single cache authority. Browser HTTP
-                // caches must not retain volatile Home Assistant API snapshots.
-                const response = await fetch(endpoint, {
-                    cache: "no-store",
-                    credentials: "same-origin"
-                });
-                if (response.status === 401) {
-                    const data = await this._getAuthenticated(endpoint);
-                    this.cache.set(cacheKey, { data, timestamp: Date.now() });
-                    return data;
-                }
-                if (!response.ok) {
-                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-                }
-                const data = await response.json();
-
-                // Cache the result
-                this.cache.set(cacheKey, {
-                    data,
-                    timestamp: Date.now()
-                });
-
-                return data;
-            } finally {
+        const promise = this._read(endpoint, authenticated).then(data => {
+            if (!this.isCurrent(data, generation)) {
+                const error = new Error("Superseded by a correction");
+                error.name = "AbortError";
+                throw error;
+            }
+            this._observeRevision(data?.correction_revision);
+            this.cache.set(cacheKey, { data, timestamp: Date.now() });
+            return data;
+        }).finally(() => {
+            if (this.pendingRequests.get(cacheKey)?.promise === promise) {
                 this.pendingRequests.delete(cacheKey);
             }
-        })();
+        });
+        this.pendingRequests.set(cacheKey, { generation, promise });
+        return promise;
+    },
 
-        this.pendingRequests.set(cacheKey, requestPromise);
-        return requestPromise;
+    async _read(endpoint, authenticated) {
+        if (authenticated) return this._getAuthenticated(endpoint);
+        // Only the in-memory cache may retain volatile Home Assistant snapshots.
+        const response = await fetch(endpoint, { cache: "no-store", credentials: "same-origin" });
+        if (response.status === 401) return this._getAuthenticated(endpoint);
+        if (!response.ok) throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+        return response.json();
     },
 
     // Convenience methods for common endpoints

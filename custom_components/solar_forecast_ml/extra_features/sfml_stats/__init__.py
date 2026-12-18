@@ -1233,6 +1233,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     )
     register_provider(sensor_mapping_providers, entry.entry_id, sensor_mapping_provider)
 
+    from .core.update_notifications import UpdateNotifications
+
+    notifications = UpdateNotifications(hass, entry)
+    hass.data[DOMAIN][entry.entry_id]["update_notifications"] = notifications
+    entry.async_create_background_task(hass, notifications.run(), "sfml_stats_update_notifications")
     runtime_ready.set()
     _LOGGER.info("%s v%s successfully set up", NAME, VERSION)
     return True
@@ -1312,6 +1317,9 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     from .core import priced_cache
 
+    from .core import month_cache
+
+    month_cache.clear()
     priced_cache.invalidate()
 
     gpm_coordinator = entry_data.get("gpm_coordinator")

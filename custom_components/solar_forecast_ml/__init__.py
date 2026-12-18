@@ -1408,9 +1408,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     # Forward entry setup to platforms @zara
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 
+    from .services.christmas import async_setup_christmas
     from .services.service_usage_stats import async_setup_usage_stats
 
     async_setup_usage_stats(hass, entry)
+    await async_setup_christmas(hass, entry)
 
     try:
         from .core.core_last_reset_statistics_repair import (

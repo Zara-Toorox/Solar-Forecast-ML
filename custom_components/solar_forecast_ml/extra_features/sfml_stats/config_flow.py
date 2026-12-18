@@ -36,6 +36,7 @@ from .const import (
     CONF_SENSOR_BATTERY_POWER,
     CONF_SENSOR_GRID_IMPORT_EXTRA,
     CONF_COST_TRACKING_ENABLED,
+    CONF_UPDATE_NOTIFICATIONS,
     CONF_AMORTIZATION_INVESTMENT_EUR,
     CONF_AMORTIZATION_SUBSIDY_EUR,
     CONF_AMORTIZATION_COMMISSIONING_DATE,
@@ -98,6 +99,8 @@ from .const import (
 )
 
 _LOGGER = logging.getLogger(__name__)
+
+WEBSITE_PLACEHOLDERS = {"website_url": "https://www.solarforecastml.com"}
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -348,6 +351,7 @@ class SFMLStatsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
         return self.async_show_form(
             step_id="user",
+            description_placeholders=WEBSITE_PLACEHOLDERS,
             data_schema=_basic_schema(),
         )
 
@@ -441,6 +445,7 @@ class SFMLStatsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
         return self.async_show_form(
             step_id="reconfigure",
+            description_placeholders=WEBSITE_PLACEHOLDERS,
             data_schema=_basic_schema(self._data),
         )
 
@@ -527,7 +532,11 @@ class SFMLStatsOptionsFlow(config_entries.OptionsFlow):
         self.hass.config_entries.async_update_entry(
             self._config_entry, data=new_data,
         )
-        return self.async_create_entry(title="", data={})
+        options = self._config_entry.options
+        retained = {}
+        if CONF_UPDATE_NOTIFICATIONS in options:
+            retained[CONF_UPDATE_NOTIFICATIONS] = options[CONF_UPDATE_NOTIFICATIONS]
+        return self.async_create_entry(title="", data=retained)
 
     # ----- Menu -----
 
@@ -664,6 +673,7 @@ class SFMLStatsOptionsFlow(config_entries.OptionsFlow):
 
         return self.async_show_form(
             step_id="sensors",
+            description_placeholders=WEBSITE_PLACEHOLDERS,
             errors=errors,
             data_schema=vol.Schema({
                 vol.Required(

@@ -80,8 +80,11 @@ const _SolarPage = {
                     <span v-for="chip in solarOriginChips" :key="chip.key" class="origin-chip" :title="chip.title">{{ chip.label }}</span>
                 </div>
 
+                <p v-if="blocks.annual && blocks.annual !== 'ready'" role="status" :class="{ 'error-state': blocks.annual === 'error' }">
+                    {{ $t('solar.yearOverview.title') }} · {{ blocks.annual === 'loading' ? $t('common.loading') : $t('common.blockLoadFailed') }}
+                </p>
                 <!-- 4 KPI Cards -->
-                <div class="annual-kpi-grid">
+                <div v-if="blocks.annual === 'ready'" class="annual-kpi-grid">
                     <div class="annual-kpi" style="--kpi-accent: var(--solar);" :title="$t('solar.kpi.measuredYieldHint')">
                         <div class="annual-kpi-value" style="color: var(--solar);">
                             {{ annualKpis.totalKwh }} kWh
@@ -96,9 +99,10 @@ const _SolarPage = {
                     </div>
                     <div class="annual-kpi" style="--kpi-accent: var(--price-cheap);" :title="$t('solar.kpi.last12MonthsHint')">
                         <div class="annual-kpi-value" style="color: var(--price-cheap);">
-                            {{ annualKpis.windowKwh }} kWh
+                            {{ annualKpis.windowYield }}
                         </div>
                         <div class="annual-kpi-label">{{ $t('solar.kpi.last12Months', { range: annualKpis.range }) }}</div>
+                        <div v-if="annualKpis.windowCoverage" class="annual-kpi-coverage">{{ annualKpis.windowCoverage }}</div>
                     </div>
                     <div class="annual-kpi" style="--kpi-accent: var(--chart-series-ai, #a855f7);">
                         <div class="annual-kpi-value" style="color: var(--chart-series-ai, #a855f7);">
@@ -109,7 +113,10 @@ const _SolarPage = {
                 </div>
 
                 <!-- Monthly Bar Chart -->
-                <div ref="monthlyChartEl" class="monthly-chart-target" style="height: 320px; width: 100%; margin-top: var(--space-md);"></div>
+                <p v-if="blocks.summary && blocks.summary !== 'ready'" role="status" :class="{ 'error-state': blocks.summary === 'error' }">
+                    {{ $t('solar.monthlyYield') }} · {{ blocks.summary === 'loading' ? $t('common.loading') : $t('common.blockLoadFailed') }}
+                </p>
+                <div v-show="blocks.summary === 'ready'" ref="monthlyChartEl" class="monthly-chart-target" style="height: 320px; width: 100%; margin-top: var(--space-md);"></div>
             </div>
 
             <!-- ========== KARTE 2: PRODUKTIONS-HEATMAP ========== -->
@@ -117,9 +124,15 @@ const _SolarPage = {
                 <div class="chart-header">
                     <span class="chart-title">🔥 {{ $t('solar.productionHeatmap') }}</span>
                 </div>
-                <div class="heatmap-chart-target" style="height: 320px; width: 100%;"></div>
+                <p v-if="blocks.solar && blocks.solar !== 'ready'" role="status" :class="{ 'error-state': blocks.solar === 'error' }">
+                    {{ $t('solar.productionHeatmap') }} · {{ blocks.solar === 'loading' ? $t('common.loading') : $t('common.blockLoadFailed') }}
+                </p>
+                <div v-show="blocks.solar === 'ready'" class="heatmap-chart-target" style="height: 320px; width: 100%;"></div>
             </div>
 
+            <p v-if="devOn && blocks.comparison && blocks.comparison !== 'ready'" role="status" :class="{ 'error-state': blocks.comparison === 'error' }">
+                {{ $t('solar.forecastComparison.title') }} · {{ blocks.comparison === 'loading' ? $t('common.loading') : $t('common.blockLoadFailed') }}
+            </p>
             <!-- ========== KARTE 2b: PROGNOSE-VERGLEICH ========== -->
             <p v-if="!devOn && publicShadowKwh != null" class="public-result-line">{{ publicShadowSentence }}</p>
             <div class="chart-card" style="margin-bottom: var(--space-lg);" v-if="devOn && forecastComparisonData">
@@ -131,6 +144,9 @@ const _SolarPage = {
             </div>
 
 
+            <p v-if="blocks.shadow && blocks.shadow !== 'ready'" role="status" :class="{ 'error-state': blocks.shadow === 'error' }">
+                {{ $t('solar.shadowAnalysis') }} · {{ blocks.shadow === 'loading' ? $t('common.loading') : $t('common.blockLoadFailed') }}
+            </p>
             <!-- ========== KARTE 3: SCHATTEN-ANALYSE ========== -->
             <div class="chart-card" style="margin-bottom: var(--space-lg);" v-if="devOn && shadowStats">
                 <div class="chart-header" style="margin-bottom: var(--space-md);">
@@ -246,6 +262,9 @@ const _SolarPage = {
                 </template>
             </div>
 
+            <p v-if="devOn && blocks.movement && blocks.movement !== 'ready'" role="status" :class="{ 'error-state': blocks.movement === 'error' }">
+                {{ $t('solar.movement.title') }} · {{ blocks.movement === 'loading' ? $t('common.loading') : $t('common.blockLoadFailed') }}
+            </p>
             <!-- ========== KARTE 3c: SCHATTEN-WANDERUNG ========== -->
             <div class="chart-card" style="margin-bottom: var(--space-lg);" v-if="devOn && shadowMovement.loaded">
                 <div class="chart-header" style="margin-bottom: var(--space-md);">
@@ -531,7 +550,8 @@ const _SolarPage = {
                 return {
                     totalKwh: '--',
                     bestMonth: '--',
-                    windowKwh: '--',
+                    windowYield: '--',
+                    windowCoverage: '',
                     avgMonth: '--',
                     range: '--',
                 };
@@ -551,11 +571,23 @@ const _SolarPage = {
                 if (best) bestMonthName = monthLabel(best);
             }
 
-            const windowKwh = months.reduce((sum, month) => sum + (month.projected_yield_kwh || 0), 0);
-            const ordered = [...months].sort((x, y) => (x.year - y.year) || (x.month - y.month));
-            const range = ordered.length > 0
-                ? monthLabel(ordered[0]) + ' – ' + monthLabel(ordered[ordered.length - 1])
+            const period = a.window;
+            const periodLabel = (key) => {
+                const [year, month] = key.split('-');
+                return monthLabel({ year, month: Number(month) });
+            };
+            const range = period
+                ? periodLabel(period.start_month) + ' – ' + periodLabel(period.end_month)
                 : '--';
+            const windowYield = period?.measured_kwh == null
+                ? t('solar.kpi.noWindowData')
+                : window.SFMLI18n.formatNumber(period.measured_kwh, 0, 3) + ' kWh';
+            const windowCoverage = period ? t('solar.kpi.windowCoverage', {
+                complete: period.complete_months,
+                through_date: new Date(period.through_date).toLocaleDateString(bcp(locale.value), {
+                    timeZone: 'UTC', day: '2-digit', month: '2-digit', year: 'numeric',
+                }),
+            }) : '';
 
             // Average per month (measured only)
             const avgPerMonth = measured.length > 0 ? totalMeasured / measured.length : 0;
@@ -563,7 +595,8 @@ const _SolarPage = {
             return {
                 totalKwh: window.SFMLI18n.formatNumber(totalMeasured, 0),
                 bestMonth: bestMonthName,
-                windowKwh: window.SFMLI18n.formatNumber(windowKwh, 0),
+                windowYield,
+                windowCoverage,
                 avgMonth: window.SFMLI18n.formatNumber(avgPerMonth, 1),
                 range,
             };
@@ -630,9 +663,11 @@ const _SolarPage = {
         async function loadShadowFingerprint(group = shadowFingerprint.selectedGroup) {
             const dev = await SFMLApi.ensureDevMode();
             if (!dev.active) return;
+            if (disposed) return;
             const requestedGroup = group || '_system_';
             const requestId = ++shadowFingerprintRequestId;
             shadowFingerprint.loading = true;
+            shadowFingerprint.loaded = true;
             shadowFingerprint.error = false;
             if (shadowFingerprintChart) {
                 shadowFingerprintChart.dispose();
@@ -1015,32 +1050,23 @@ const _SolarPage = {
         async function loadShadowMovement() {
             const dev = await SFMLApi.ensureDevMode();
             if (!dev.active) return;
-            try {
-                const [movementResult, fingerprintResult] = await Promise.allSettled([
-                    SFMLApi.fetch('/api/sfml_stats/solar/shadow_movement?days=7', { forceRefresh: true }),
-                    SFMLApi.fetch('/api/sfml_stats/solar/shadow_fingerprint', { forceRefresh: true }),
-                ]);
-                const movement = movementResult.status === 'fulfilled' ? movementResult.value : null;
-                const fingerprint = fingerprintResult.status === 'fulfilled' ? fingerprintResult.value : null;
-                syncTimeContext(movement);
-                syncTimeContext(fingerprint);
-                shadowMovement.currentHour = smCurrentHourInRange();
-
-                if (movement?.success) {
-                    shadowMovement.allDates = movement.dates || {};
-                    shadowMovement.groupNames = movement.groups || [];
-                    const avail = movement.available_dates || [];
-                    shadowMovement.availableDates = avail.map(d => {
-                        const today = localDateKey();
-                        const parts = d.split('-').map(Number);
-                        const label = d === today
-                            ? t('common.today')
-                            : formatDateOnly(d, { weekday: 'short' }) + ' ' + parts[2] + '.' + parts[1];
-                        return { key: d, label };
-                    });
-                    shadowMovement.selectedDate = movement.selected_date || avail[avail.length - 1] || null;
-                }
-
+            if (disposed) return;
+            blocks.movement = 'loading';
+            function applyMovement(movement) {
+                shadowMovement.allDates = movement.dates || {};
+                shadowMovement.groupNames = movement.groups || [];
+                const avail = movement.available_dates || [];
+                shadowMovement.availableDates = avail.map(d => {
+                    const today = localDateKey();
+                    const parts = d.split('-').map(Number);
+                    const label = d === today
+                        ? t('common.today')
+                        : formatDateOnly(d, { weekday: 'short' }) + ' ' + parts[2] + '.' + parts[1];
+                    return { key: d, label };
+                });
+                shadowMovement.selectedDate = movement.selected_date || avail[avail.length - 1] || null;
+            }
+            function applyPattern(fingerprint) {
                 const month = haCurrentMonth();
                 (fingerprint?.seasonal || []).filter(s => s.month === month).forEach(s => {
                     shadowMovement.typicalData[s.hour] = {
@@ -1050,13 +1076,28 @@ const _SolarPage = {
                     };
                 });
 
-                shadowMovement.loaded = true;
-                smUpdateHour(shadowMovement.currentHour);
-                await nextTick();
-                setTimeout(() => smRenderTimeline(), 150);
-            } catch (e) {
-                console.error('[SolarPage] shadow movement load error:', e);
             }
+            async function loadPart(url, apply) {
+                try {
+                    const data = await SFMLApi.fetch(url, { forceRefresh: true });
+                    if (disposed) return;
+                    if (!data?.success) throw new Error('Unavailable shadow data');
+                    syncTimeContext(data);
+                    if (!shadowMovement.loaded) shadowMovement.currentHour = smCurrentHourInRange();
+                    apply(data);
+                    shadowMovement.loaded = true;
+                    smUpdateHour(shadowMovement.currentHour);
+                    await nextTick();
+                    setTimeout(() => { if (!disposed) smRenderTimeline(); }, 150);
+                } catch {
+                    if (!disposed) blocks.movement = 'error';
+                }
+            }
+            await Promise.allSettled([
+                loadPart('/api/sfml_stats/solar/shadow_movement?days=7', applyMovement),
+                loadPart('/api/sfml_stats/solar/shadow_fingerprint', applyPattern),
+            ]);
+            if (!disposed && blocks.movement === 'loading') blocks.movement = 'ready';
         }
 
         function smSelectDate(key) {
@@ -1213,14 +1254,14 @@ const _SolarPage = {
             const rec = a.records || {};
             const sys = a.system || {};
             // Get peak from summary daily_stats (alltime_peak)
-            const peakW = rec.peak_power_w || summaryData.value?.alltime_peak?.watts || summaryData.value?.daily_stats?.peak_solar_w || 0;
+            const peakW = rec.peak_power_w || summaryData.value?.alltime_peak?.watts || summaryData.value?.daily_stats?.peak_solar_w || (blocks.summary === 'ready' ? 0 : null);
             return {
                 optimistic: window.SFMLI18n.formatNumber(ann.optimistic_kwh || 0, 0),
                 expected: window.SFMLI18n.formatNumber(ann.yield_kwh || 0, 0),
                 pessimistic: window.SFMLI18n.formatNumber(ann.pessimistic_kwh || 0, 0),
                 bestDay: window.SFMLI18n.formatNumber(rec.best_day_kwh || 0, 2),
                 bestDayDate: rec.best_day_date || '--',
-                peakPower: window.SFMLI18n.formatNumber(peakW, 0),
+                peakPower: peakW == null ? '--' : window.SFMLI18n.formatNumber(peakW, 0),
                 installedKwp: window.SFMLI18n.formatNumber(sys.installed_kwp || 0, 2),
                 panelGroups: (sys.panel_groups || [])
                     .filter(pg => {
@@ -1275,64 +1316,104 @@ const _SolarPage = {
             return formatDateOnly(dateStr, { weekday: 'short', day: 'numeric', month: 'numeric' });
         }
 
+        let disposed = false;
+        const blocks = reactive({
+            annual: 'loading', summary: 'loading', solar: 'loading', shadow: 'loading',
+            comparison: null, movement: null,
+        });
+
         async function loadData() {
-            try {
-                const dev = await SFMLApi.ensureDevMode();
-                const jobs = [
-                    ['annual', SFMLApi.fetch('/api/sfml_stats/annual_forecast', { forceRefresh: true })],
-                    ['summary', SFMLApi.fetch('/api/sfml_stats/summary', { forceRefresh: true })],
-                    ['shadow', SFMLApi.fetch('/api/sfml_stats/shadow_analytics?days=30', { forceRefresh: true })],
-                    ['solar', SFMLApi.fetch('/api/sfml_stats/solar?days=7', { forceRefresh: true })],
-                ];
-                if (dev.active) {
-                    jobs.push(['comparison', SFMLApi.fetch('/api/sfml_stats/forecast_comparison?days=7', { forceRefresh: true })]);
-                }
-                const settled = await Promise.allSettled(jobs.map(([, request]) => request));
-                const picked = {};
-                jobs.forEach(([name], index) => {
-                    picked[name] = settled[index].status === 'fulfilled' ? settled[index].value : null;
-                });
-                const annual = picked.annual;
-                const summary = picked.summary;
-                const shadow = picked.shadow;
-                const solar = picked.solar;
-                const comparison = picked.comparison || null;
-                if (!annual && !summary && !shadow && !solar) {
-                    console.error('[SolarPage] data load error: no primary payload');
-                    return;
-                }
-                annualData.value = annual;
-                syncTimeContext(annual);
-                syncTimeContext(summary);
-                syncTimeContext(shadow);
-                syncTimeContext(solar);
-                syncTimeContext(comparison);
-                shadowData.value = shadow;
-                solarDailyData.value = solar;
-                summaryData.value = summary;
-                forecastComparisonData.value = comparison;
-                if (summary?.monthly_by_year) {
-                    monthlyByYear.value = summary.monthly_by_year;
-                }
-                processData();
-                await nextTick();
-                function tryRender(attempts) {
-                    if (attempts <= 0) return;
-                    const el = document.querySelector('.monthly-chart-target');
-                    if (el && el.offsetWidth > 0) {
+            const generation = SFMLApi.generation;
+            const active = () => !disposed && generation === SFMLApi.generation;
+            const stale = data => data && SFMLApi.isCurrent && !SFMLApi.isCurrent(data, generation);
+            const targets = {
+                annual: annualData, summary: summaryData, solar: solarDailyData,
+                shadow: shadowData, comparison: forecastComparisonData,
+            };
+            const endpoints = {
+                annual: '/api/sfml_stats/annual_forecast', summary: '/api/sfml_stats/summary?scope=solar',
+                solar: '/api/sfml_stats/solar?days=7', shadow: '/api/sfml_stats/shadow_analytics?days=30',
+            };
+            const retried = new Set();
+
+            function draw(name, attempts = 10) {
+                if (!active() || blocks[name] !== 'ready') return;
+                try {
+                    if (name === 'annual' || name === 'summary') {
+                        // Never label a measured month as estimated while history is pending.
+                        if (blocks.summary !== 'ready') return;
+                        const el = document.querySelector('.monthly-chart-target');
+                        if (!el || !el.offsetWidth) {
+                            if (attempts > 1) setTimeout(() => draw(name, attempts - 1), 200);
+                            return;
+                        }
                         monthlyChartEl.value = el;
                         renderMonthlyChart();
-                        renderHeatmapChart();
-                        renderShadowCharts();
-                        renderComparisonChart();
-                    } else {
-                        setTimeout(() => tryRender(attempts - 1), 200);
+                    } else if (name === 'solar') renderHeatmapChart();
+                    else if (name === 'shadow') renderShadowCharts();
+                    else if (name === 'comparison') renderComparisonChart();
+                } catch {
+                    blocks[name] = 'error';
+                }
+            }
+
+            function refresh(name) {
+                targets[name].value = null;
+                if (name === 'summary') monthlyByYear.value = [];
+                if ((name === 'annual' || name === 'summary') && monthlyChart) {
+                    monthlyChart.dispose(); monthlyChart = null;
+                }
+                if (retried.has(name)) {
+                    blocks[name] = 'error';
+                    return;
+                }
+                retried.add(name);
+                return loadBlock(name);
+            }
+
+            async function loadBlock(name) {
+                blocks[name] = 'loading';
+                try {
+                    const data = await SFMLApi.fetch(endpoints[name], { forceRefresh: true });
+                    if (!active()) return;
+                    if (stale(data)) return refresh(name);
+                    if (!data || data.success === false || data.error) throw new Error('Unavailable section');
+                    syncTimeContext(data);
+                    targets[name].value = data;
+                    if (name === 'summary') monthlyByYear.value = data.monthly_by_year || [];
+                    if (name === 'annual' || name === 'summary') {
+                        const other = name === 'annual' ? 'summary' : 'annual';
+                        if (stale(targets[other].value)) refresh(other);
+                    }
+                    if (name === 'solar') processWeek();
+                    if (name === 'shadow') processShadow();
+                    blocks[name] = 'ready';
+                    await nextTick();
+                    draw(name);
+                } catch (error) {
+                    if (!active()) return;
+                    if (error?.name === 'AbortError') return refresh(name);
+                    blocks[name] = 'error';
+                }
+            }
+
+            const jobs = Object.keys(endpoints).map(loadBlock);
+            try {
+                const dev = await SFMLApi.ensureDevMode();
+                if (!active()) return;
+                if (dev.active) {
+                    endpoints.comparison = '/api/sfml_stats/forecast_comparison?days=7';
+                    jobs.push(loadBlock('comparison'), loadShadowFingerprint(), loadShadowMovement());
+                    if (blocks.shadow === 'ready') {
+                        processShadow();
+                        await nextTick();
+                        draw('shadow');
                     }
                 }
-                tryRender(10);
-            } catch (err) {
-                console.error('[SolarPage] data load error:', err);
+            } catch {
+                if (active() && devOn.value) blocks.comparison = 'error';
             }
+            await Promise.allSettled(jobs);
         }
 
         function formatDiscardedLearning(o) {
@@ -1366,7 +1447,7 @@ const _SolarPage = {
             return parts.length > 0 ? parts.join(', ') : `${discarded} h`;
         }
 
-        function processData() {
+        function processWeek() {
             // Weekly rows
             const daily = solarDailyData.value?.data?.daily || [];
             weeklyRows.value = daily.slice(-7).map(d => {
@@ -1413,7 +1494,9 @@ const _SolarPage = {
                     peak: o.actual_peak_kwh != null ? window.SFMLI18n.formatNumber(o.actual_peak_kwh, 2) + ' kWh' : '--',
                 };
             });
+        }
 
+        function processShadow() {
             // Shadow stats
             const sh = shadowData.value?.data;
             publicShadowKwh.value = sh?.public_summary?.today_loss_kwh ?? null;
@@ -1827,7 +1910,7 @@ const _SolarPage = {
         watch(() => props.config?.theme, () => {
             nextTick(() => {
                 if (monthlyChart) { monthlyChart.dispose(); monthlyChart = null; }
-                renderMonthlyChart();
+                if (blocks.summary === 'ready') renderMonthlyChart();
                 if (heatmapChart) { heatmapChart.dispose(); heatmapChart = null; }
                 renderHeatmapChart();
                 if (causesChart) { causesChart.dispose(); causesChart = null; }
@@ -1843,23 +1926,13 @@ const _SolarPage = {
         });
 
         onMounted(async () => {
-            await loadData();
-            loadShadowFingerprint();
-            loadShadowMovement();
             window.addEventListener('resize', handleResize);
-            // Ensure chart renders after DOM is fully ready
-            setTimeout(() => {
-                if (!monthlyChart) {
-                    const el = document.querySelector('.monthly-chart-target');
-                    if (el && el.offsetWidth > 0) {
-                        monthlyChartEl.value = el;
-                        renderMonthlyChart();
-                    }
-                }
-            }, 500);
+            await loadData();
         });
 
         onUnmounted(() => {
+            disposed = true;
+            shadowFingerprintRequestId++;
             window.removeEventListener('resize', handleResize);
             monthlyChart?.dispose(); monthlyChart = null;
             heatmapChart?.dispose(); heatmapChart = null;
@@ -1900,7 +1973,7 @@ const _SolarPage = {
         const solarOriginChips = computed(() => originChips(summaryData.value?.provenance));
 
         return {
-            solarOriginChips,
+            blocks, solarOriginChips,
             monthlyChartEl,
             comparisonChartEl,
             forecastComparisonData,
@@ -1958,6 +2031,12 @@ const _SolarPage = {
             font-weight: 700;
             font-family: var(--font-mono);
             line-height: 1.2;
+        }
+
+        .annual-kpi-coverage {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-top: var(--space-xs);
         }
 
         .annual-kpi-label {

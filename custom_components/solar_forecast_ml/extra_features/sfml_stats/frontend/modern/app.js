@@ -61,6 +61,7 @@ const ICON_PATHS = {
     trophy: "M8 21h8M12 17v4M7 4h10v4a5 5 0 0 1-10 0V4ZM7 6H3v2a4 4 0 0 0 4 4M17 6h4v2a4 4 0 0 1-4 4",
     trend: "m3 17 6-6 4 4 8-9M17 6h4v4",
     layers: "m12 3 9 5-9 5-9-5 9-5ZM3 12l9 5 9-5M3 16.5l9 5 9-5",
+    pylon: "M12 2 6.5 22M12 2l5.5 20M4 7h16M6 12h12M9.2 7l5.6 5M14.8 7l-5.6 5M8 17h8M4 22h16",
 };
 
 const UiIcon = {
@@ -109,6 +110,7 @@ const COPY = {
             settings: ["Systemstatus", "Konfiguration, Sensoren und Datenqualität"],
             corrections: ["Korrektur-Manager", "Tageswerte prüfen und berichtigen"],
             statistics: ["Auswertungen", "Kennzahlen für frei wählbare Zeiträume"],
+            grid_live: ["Stromnetz live", "Netzampel, CO₂, Strommix, Import und Export"],
             quality: ["Prognosegenauigkeit", "Wie gut die Prognose trifft, im Verlauf"],
             weather_energy: ["Wetter & Energie", "Bedingungen, Prognose und Ertrag gemeinsam analysieren"],
             eai: ["Wärmepumpe", "Verbrauch, Betrieb, Effizienz und Gebäudeverhalten"],
@@ -156,6 +158,7 @@ const COPY = {
             settings: ["System Status", "Configuration, sensors and data quality"],
             corrections: ["Correction manager", "Check and correct daily values"],
             statistics: ["Reports", "Key figures for any period you choose"],
+            grid_live: ["Grid live", "Traffic light, CO₂, power mix, imports and exports"],
             quality: ["Forecast accuracy", "How well the forecast hits, over time"],
             weather_energy: ["Weather & Energy", "Analyse conditions, forecast and yield together"],
             eai: ["Heat Pump", "Consumption, operation, efficiency and building response"],
@@ -203,6 +206,7 @@ const COPY = {
             settings: ["Stan systemu", "Konfiguracja, czujniki i jakość danych"],
             corrections: ["Menedżer korekt", "Sprawdzanie i korekta wartości dziennych"],
             statistics: ["Raporty", "Wskaźniki dla dowolnie wybranego okresu"],
+            grid_live: ["Sieć na żywo", "Sygnał, CO₂, miks energii, import i eksport"],
             quality: ["Dokładność prognozy", "Jak trafna jest prognoza w czasie"],
             weather_energy: ["Pogoda i energia", "Wspólna analiza warunków, prognozy i uzysku"],
             eai: ["Pompa ciepła", "Zużycie, praca, efektywność i reakcja budynku"],
@@ -563,11 +567,11 @@ const ModernApp = {
 
                 <main id="main-content" class="modern-content" tabindex="-1">
                     <div v-if="currentPage !== 'dashboard' && !hasLoaded"
-                         class="initial-state" role="status" aria-live="polite">
+                         class="sr-only" role="status" aria-live="polite">
                         <span class="loading-indicator" aria-hidden="true"></span>
                         <strong>{{ copy.status.loading }}</strong>
                     </div>
-                    <transition v-else name="modern-page" mode="out-in">
+                    <transition name="modern-page" mode="out-in">
                         <div :key="currentPage" class="modern-page-frame">
                             <component :is="currentPageComponent"
                                        :live-data="liveData"
@@ -671,6 +675,7 @@ const ModernApp = {
                 items: [
                     { id: "energy", icon: "energy" },
                     { id: "gpm", icon: "energy" },
+                    { id: "grid_live", icon: "pylon", license: "locked" },
                     { id: "statistics", icon: "quality", license: "locked" },
                 ],
             },
@@ -748,6 +753,7 @@ const ModernApp = {
             ems: window.ModernEMSPage,
             corrections: window.ModernCorrectionsPage,
             statistics: window.ModernStatisticsPage,
+            grid_live: window.GridLivePage,
             settings: window.SettingsPage,
             tablet: window.TabletModesPage,
             support: window.ModernSupportPage,

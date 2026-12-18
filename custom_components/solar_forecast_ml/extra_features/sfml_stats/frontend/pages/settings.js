@@ -611,11 +611,8 @@ const SettingsPage = {
                     </button>
                     <div class="accordion-body" v-show="openSection === 'updateInfo'">
                         <p class="update-info-text">{{ $t('settings.updateInfo.intro') }}</p>
-                        <p class="update-info-text">{{ $t('settings.updateInfo.pingLead') }}<a href="https://www.solarforecastml.com" target="_blank" rel="noopener noreferrer">www.solarforecastml.com</a>{{ $t('settings.updateInfo.pingMid') }} <strong>{{ $t('settings.updateInfo.pingOnly') }}</strong> {{ $t('settings.updateInfo.pingRest') }} {{ $t('settings.updateInfo.scriptNote') }}</p>
+                        <p class="update-info-text">{{ $t('settings.updateInfo.ping') }}</p>
                         <button type="button" class="button secondary compact update-info-download" @click="downloadUpdateInfoScript" :disabled="updateInfoDownloading">{{ $t('settings.updateInfo.download') }}</button>
-                        <p class="update-info-text"><strong>{{ $t('settings.updateInfo.flowTitle') }}</strong><br>{{ $t('settings.updateInfo.flowLead') }} <strong>Home Assistant</strong> {{ $t('settings.updateInfo.flowRest') }}</p>
-                        <p class="update-info-text">{{ $t('settings.updateInfo.generic') }}</p>
-                        <p class="update-info-text update-info-ask">{{ $t('settings.updateInfo.ask') }}</p>
                         <p v-if="updateInfoKnown && !updateInfoAvailable" class="dev-access-status">{{ $t('settings.updateInfo.unavailable') }}</p>
                         <label v-else class="update-info-switch">
                             <input type="checkbox" :checked="updateInfoEnabled" @change="saveUpdateInfo" :disabled="!updateInfoCanWrite || updateInfoSaving || !updateInfoKnown">
@@ -1001,7 +998,7 @@ const SettingsPage = {
         const updateInfoSaving = vRef(false);
         const updateInfoCanWrite = vRef(true);
         const updateInfoNotice = vRef('');
-        const UPDATE_INFO_ENDPOINT = '/api/sfml_stats/update_info';
+        const UPDATE_INFO_ENDPOINT = '/api/sfml_stats/update_notifications';
         const UPDATE_INFO_SCRIPT_ENDPOINT = '/api/sfml_stats/update_info/script';
         const updateInfoDownloading = vRef(false);
 

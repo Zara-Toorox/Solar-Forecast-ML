@@ -11,7 +11,7 @@
         },
         "data_description": {
           "country": "Wybierz kraj dla VAT i domyślnych cen energii.",
-          "sensor_home_consumption": "Jednostka: W. Aktualne całkowite zapotrzebowanie domu. STATS liczy z tego czujnika energię od północy. (Wymagane)",
+          "sensor_home_consumption": "Całkowita moc pobierana przez dom w watach, łącznie z wallboxem, pompą ciepła i grzałką. STATS nie dolicza poboru mocy osobno przypisanych urządzeń. Na tej podstawie STATS oblicza zużycie energii od północy. Jeśli używasz evcc, nie wybieraj samej mocy domu z evcc. [Instrukcja]({website_url}/en/docs/#help-home-consumption-scope) (Wymagane)",
           "weather_entity": "Encja pogody do nakładek na wykresach. (Opcjonalnie)"
         }
       },
@@ -67,7 +67,7 @@
         "data_description": {
           "sensor_heatpump_power": "Pobierane automatycznie z EAI, gdy ustawiono tam czujnik mocy pompy ciepła w W, kW lub MW. W przeciwnym razie używany jest czujnik zapisany tutaj. (Opcjonalnie)",
           "sensor_heatingrod_power": "Aktualny pobór elektryczny grzałki. (Opcjonalnie)",
-          "sensor_wallbox_power": "Aktualna moc ładowania wallboxa. (Opcjonalnie)",
+          "sensor_wallbox_power": "Aktualna moc ładowania wallboxa. STATS pokazuje tę moc jako część całkowitego poboru mocy domu i nie dolicza jej do sumy. (Opcjonalnie)",
           "sensor_wallbox_state": "Aktualny stan wallboxa, na przykład ładowanie, podłączony lub gotowy. (Opcjonalnie)"
         }
       },
@@ -93,7 +93,7 @@
         },
         "data_description": {
           "country": "Wybierz kraj dla VAT i domyślnych cen energii.",
-          "sensor_home_consumption": "Jednostka: W. Aktualne całkowite zapotrzebowanie domu. STATS liczy z tego czujnika energię od północy. (Wymagane)",
+          "sensor_home_consumption": "Całkowita moc pobierana przez dom w watach, łącznie z wallboxem, pompą ciepła i grzałką. STATS nie dolicza poboru mocy osobno przypisanych urządzeń. Na tej podstawie STATS oblicza zużycie energii od północy. Jeśli używasz evcc, nie wybieraj samej mocy domu z evcc. [Instrukcja]({website_url}/en/docs/#help-home-consumption-scope) (Wymagane)",
           "weather_entity": "Encja pogody do nakładek na wykresach. Zostaw puste, aby usunąć dotychczasowy wybór. (Opcjonalnie)"
         }
       },
@@ -149,7 +149,7 @@
         "data_description": {
           "sensor_heatpump_power": "Pobierane automatycznie z EAI, gdy ustawiono tam czujnik mocy pompy ciepła w W, kW lub MW. W przeciwnym razie używany jest czujnik zapisany tutaj. (Opcjonalnie)",
           "sensor_heatingrod_power": "Aktualny pobór elektryczny grzałki. (Opcjonalnie)",
-          "sensor_wallbox_power": "Aktualna moc ładowania wallboxa. (Opcjonalnie)",
+          "sensor_wallbox_power": "Aktualna moc ładowania wallboxa. STATS pokazuje tę moc jako część całkowitego poboru mocy domu i nie dolicza jej do sumy. (Opcjonalnie)",
           "sensor_wallbox_state": "Aktualny stan wallboxa, na przykład ładowanie, podłączony lub gotowy. (Opcjonalnie)"
         }
       },
@@ -265,7 +265,7 @@
         },
         "data_description": {
           "country": "Wybierz kraj dla VAT i domyślnych cen.",
-          "sensor_home_consumption": "Aktualne zużycie mocy domu w W. (Wymagane)",
+          "sensor_home_consumption": "Całkowita moc pobierana przez dom w watach, łącznie z wallboxem, pompą ciepła i grzałką. STATS nie dolicza poboru mocy osobno przypisanych urządzeń. Jeśli używasz evcc, nie wybieraj samej mocy domu z evcc. [Instrukcja]({website_url}/en/docs/#help-home-consumption-scope) (Wymagane)",
           "sensor_solar_to_house": "Bezpośredni przepływ mocy PV do domu, w W. (Opcjonalnie)",
           "sensor_inverter_ac_output": "Całkowita moc wyjściowa AC falownika w W. Nie wybieraj mocy PV po DC ani oddawania do sieci. (Opcjonalnie)",
           "weather_entity": "Encja pogody do nakładek na wykresie prognozy. (Opcjonalnie)",
@@ -281,7 +281,7 @@
           "sensor_grid_import_extra": "Dodatkowy pobór z sieci, którego licznik inteligentny nie mierzy, w kWh. (Opcjonalnie)",
           "sensor_heatpump_power": "Pobierane automatycznie z EAI, gdy ustawiono tam czujnik mocy pompy ciepła w W, kW lub MW. W przeciwnym razie używany jest czujnik zapisany tutaj. (Opcjonalnie)",
           "sensor_heatingrod_power": "Aktualny pobór elektryczny grzałki w W. (Opcjonalnie)",
-          "sensor_wallbox_power": "Aktualna moc ładowania wallboxa w W. (Opcjonalnie)",
+          "sensor_wallbox_power": "Aktualna moc ładowania wallboxa w W. STATS pokazuje tę moc jako część całkowitego poboru mocy domu i nie dolicza jej do sumy. (Opcjonalnie)",
           "sensor_wallbox_state": "Czujnik stanu wallboxa (np. ładowanie, podłączony, gotowy). (Opcjonalnie)"
         }
       },

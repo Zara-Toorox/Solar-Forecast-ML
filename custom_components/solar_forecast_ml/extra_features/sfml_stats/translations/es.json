@@ -11,7 +11,7 @@
         },
         "data_description": {
           "country": "Selecciona tu país para el IVA y los precios de la electricidad predeterminados.",
-          "sensor_home_consumption": "Unidad: Vatios. Consumo eléctrico total actual del hogar, incluyendo todos los consumidores. Necesario para el diagrama de flujo energético en tiempo real. (Obligatorio)",
+          "sensor_home_consumption": "Potencia total consumida en la vivienda en vatios, incluidos el cargador del vehículo, la bomba de calor y la resistencia eléctrica. STATS no suma los consumos asignados por separado. STATS utiliza este sensor para mostrar el flujo de energía en tiempo real y calcular el consumo desde medianoche. Con evcc, no uses solo la potencia de la vivienda que indica evcc. [Guía de configuración]({website_url}/en/docs/#help-home-consumption-scope) (Obligatorio)",
           "weather_entity": "Formato: weather.xxx. Integración meteorológica de Home Assistant para previsiones en los gráficos. ¡No es una entidad sensor, sino una entidad weather! (Opcional)"
         }
       },
@@ -67,7 +67,7 @@
         "data_description": {
           "sensor_heatpump_power": "Se toma automáticamente de EAI si allí hay un sensor de potencia de la bomba de calor en W, kW o MW. Si no, se usa el sensor guardado aquí. (Opcional)",
           "sensor_heatingrod_power": "Unidad: Vatios. Consumo eléctrico actual de la resistencia. Se muestra como consumidor separado en el flujo energético. (Opcional)",
-          "sensor_wallbox_power": "Unidad: Vatios. Potencia de carga actual del wallbox/estación de carga. ¡Solo potencia de carga real, no consumo en espera! (Opcional)",
+          "sensor_wallbox_power": "Unidad: Vatios. Potencia de carga actual del wallbox/estación de carga. ¡Solo potencia de carga real, no consumo en espera! STATS muestra esta potencia como parte del consumo de la vivienda y no la suma al total. (Opcional)",
           "sensor_wallbox_state": "Formato: Texto. Valores posibles: 'charging' = vehículo cargando, 'idle' = listo/sin carga. Otros valores se ignoran. (Opcional)"
         }
       },
@@ -93,7 +93,7 @@
         },
         "data_description": {
           "country": "Selecciona tu país para el IVA y los precios de la electricidad predeterminados.",
-          "sensor_home_consumption": "Unidad: Vatios. Consumo eléctrico total actual del hogar, incluyendo todos los consumidores. Necesario para el diagrama de flujo energético en tiempo real. (Obligatorio)",
+          "sensor_home_consumption": "Potencia total consumida en la vivienda en vatios, incluidos el cargador del vehículo, la bomba de calor y la resistencia eléctrica. STATS no suma los consumos asignados por separado. STATS utiliza este sensor para mostrar el flujo de energía en tiempo real y calcular el consumo desde medianoche. Con evcc, no uses solo la potencia de la vivienda que indica evcc. [Guía de configuración]({website_url}/en/docs/#help-home-consumption-scope) (Obligatorio)",
           "weather_entity": "Formato: weather.xxx. Integración meteorológica de Home Assistant para previsiones en los gráficos. ¡No es una entidad sensor, sino una entidad weather! (Opcional)"
         }
       },
@@ -149,7 +149,7 @@
         "data_description": {
           "sensor_heatpump_power": "Se toma automáticamente de EAI si allí hay un sensor de potencia de la bomba de calor en W, kW o MW. Si no, se usa el sensor guardado aquí. (Opcional)",
           "sensor_heatingrod_power": "Unidad: Vatios. Consumo eléctrico actual de la resistencia. Se muestra como consumidor separado en el flujo energético. (Opcional)",
-          "sensor_wallbox_power": "Unidad: Vatios. Potencia de carga actual del wallbox/estación de carga. ¡Solo potencia de carga real, no consumo en espera! (Opcional)",
+          "sensor_wallbox_power": "Unidad: Vatios. Potencia de carga actual del wallbox/estación de carga. ¡Solo potencia de carga real, no consumo en espera! STATS muestra esta potencia como parte del consumo de la vivienda y no la suma al total. (Opcional)",
           "sensor_wallbox_state": "Formato: Texto. Valores posibles: 'charging' = vehículo cargando, 'idle' = listo/sin carga. Otros valores se ignoran. (Opcional)"
         }
       },
@@ -265,7 +265,7 @@
         },
         "data_description": {
           "country": "Selecciona el país para el IVA y los precios predeterminados.",
-          "sensor_home_consumption": "Unidad: Vatios. Consumo eléctrico total actual del hogar, incluyendo todos los consumidores. Necesario para el diagrama de flujo energético en tiempo real. (Obligatorio)",
+          "sensor_home_consumption": "Potencia total consumida en la vivienda en vatios, incluidos el cargador del vehículo, la bomba de calor y la resistencia eléctrica. STATS no suma los consumos asignados por separado. STATS utiliza este sensor para mostrar el flujo de energía en tiempo real y calcular el consumo desde medianoche. Con evcc, no uses solo la potencia de la vivienda que indica evcc. [Guía de configuración]({website_url}/en/docs/#help-home-consumption-scope) (Obligatorio)",
           "sensor_solar_to_house": "Unidad: Vatios. Parte de la potencia solar que fluye directamente a la casa. No es la producción total — ¡solo la parte de autoconsumo! (Obligatorio)",
           "sensor_inverter_ac_output": "Potencia de salida AC total del inversor en W. No selecciones la potencia PV en DC ni la inyección. (Opcional)",
           "weather_entity": "Formato: weather.xxx. Integración meteorológica de Home Assistant para previsiones en los gráficos. ¡No es una entidad sensor, sino una entidad weather! (Opcional)",
@@ -281,7 +281,7 @@
           "sensor_grid_import_extra": "Consumo de red adicional no medido por el contador inteligente, en kWh. (Opcional)",
           "sensor_heatpump_power": "Se toma automáticamente de EAI si allí hay un sensor de potencia de la bomba de calor en W, kW o MW. Si no, se usa el sensor guardado aquí. (Opcional)",
           "sensor_heatingrod_power": "Unidad: Vatios. Consumo eléctrico actual de la resistencia. Se muestra como consumidor separado en el flujo energético. (Opcional)",
-          "sensor_wallbox_power": "Unidad: Vatios. Potencia de carga actual del wallbox/estación de carga. ¡Solo potencia de carga real, no consumo en espera! (Opcional)",
+          "sensor_wallbox_power": "Unidad: Vatios. Potencia de carga actual del wallbox/estación de carga. ¡Solo potencia de carga real, no consumo en espera! STATS muestra esta potencia como parte del consumo de la vivienda y no la suma al total. (Opcional)",
           "sensor_wallbox_state": "Formato: Texto. Valores posibles: 'charging' = vehículo cargando, 'idle' = listo/sin carga. Otros valores se ignoran. (Opcional)"
         }
       },

@@ -15,6 +15,7 @@ import re
 from dataclasses import dataclass
 from enum import IntFlag
 from pathlib import Path
+from typing import Any
 
 from homeassistant.core import callback
 from homeassistant.helpers import entity_registry as er
@@ -239,6 +240,17 @@ def get_AnkerSolixVehicleInfo(data: dict, identifier: str) -> DeviceInfo:
         hw_version=str(data.get("productive_year")),
         name=data.get("vehicle_name"),
     )
+
+
+def device_info_dict(info: DeviceInfo) -> dict[str, Any]:
+    """Return the set fields of a DeviceInfo as a plain dict.
+
+    DeviceInfo is a dataclass since HA 2026.12, where dict-style access is
+    deprecated; older cores use a TypedDict without as_dict().
+    """
+    if (as_dict := getattr(info, "as_dict", None)) is not None:
+        return as_dict()
+    return dict(info)
 
 
 def sinv_identity(

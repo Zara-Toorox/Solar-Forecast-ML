@@ -11,7 +11,7 @@
         },
         "data_description": {
           "country": "Sélectionnez votre pays pour la TVA et les prix de l'électricité par défaut.",
-          "sensor_home_consumption": "Unité : Watt. Consommation électrique totale actuelle du foyer, tous consommateurs inclus. Nécessaire pour le diagramme de flux énergétique en temps réel. (Obligatoire)",
+          "sensor_home_consumption": "Puissance totale consommée dans le logement en watts, borne de recharge, pompe à chaleur et résistance chauffante comprises. STATS ne rajoute pas les consommations des appareils renseignés séparément. STATS utilise ce capteur pour afficher les flux en temps réel et calculer la consommation depuis minuit. Avec evcc, n’utilisez pas la puissance du logement indiquée par evcc seule. [Guide de configuration]({website_url}/en/docs/#help-home-consumption-scope) (Obligatoire)",
           "weather_entity": "Format : weather.xxx. Intégration météo Home Assistant pour les prévisions dans les graphiques. Pas une entité sensor, mais une entité weather ! (Optionnel)"
         }
       },
@@ -67,7 +67,7 @@
         "data_description": {
           "sensor_heatpump_power": "Repris automatiquement d'EAI si un capteur de puissance de la pompe à chaleur en W, kW ou MW y est défini. Sinon, le capteur enregistré ici est utilisé. (Optionnel)",
           "sensor_heatingrod_power": "Unité : Watt. Consommation électrique actuelle de la résistance. Affichée comme consommateur séparé dans le flux énergétique. (Optionnel)",
-          "sensor_wallbox_power": "Unité : Watt. Puissance de charge actuelle du wallbox/station de charge. Uniquement la puissance de charge réelle, pas la consommation en veille ! (Optionnel)",
+          "sensor_wallbox_power": "Unité : Watt. Puissance de charge actuelle du wallbox/station de charge. Uniquement la puissance de charge réelle, pas la consommation en veille ! STATS affiche cette puissance comme une part de la consommation du logement sans l’ajouter au total. (Optionnel)",
           "sensor_wallbox_state": "Format : Texte. Valeurs possibles : 'charging' = véhicule en charge, 'idle' = prêt/pas de charge. Les autres valeurs sont ignorées. (Optionnel)"
         }
       },
@@ -93,7 +93,7 @@
         },
         "data_description": {
           "country": "Sélectionnez votre pays pour la TVA et les prix de l'électricité par défaut.",
-          "sensor_home_consumption": "Unité : Watt. Consommation électrique totale actuelle du foyer, tous consommateurs inclus. Nécessaire pour le diagramme de flux énergétique en temps réel. (Obligatoire)",
+          "sensor_home_consumption": "Puissance totale consommée dans le logement en watts, borne de recharge, pompe à chaleur et résistance chauffante comprises. STATS ne rajoute pas les consommations des appareils renseignés séparément. STATS utilise ce capteur pour afficher les flux en temps réel et calculer la consommation depuis minuit. Avec evcc, n’utilisez pas la puissance du logement indiquée par evcc seule. [Guide de configuration]({website_url}/en/docs/#help-home-consumption-scope) (Obligatoire)",
           "weather_entity": "Format : weather.xxx. Intégration météo Home Assistant pour les prévisions dans les graphiques. Pas une entité sensor, mais une entité weather ! (Optionnel)"
         }
       },
@@ -149,7 +149,7 @@
         "data_description": {
           "sensor_heatpump_power": "Repris automatiquement d'EAI si un capteur de puissance de la pompe à chaleur en W, kW ou MW y est défini. Sinon, le capteur enregistré ici est utilisé. (Optionnel)",
           "sensor_heatingrod_power": "Unité : Watt. Consommation électrique actuelle de la résistance. Affichée comme consommateur séparé dans le flux énergétique. (Optionnel)",
-          "sensor_wallbox_power": "Unité : Watt. Puissance de charge actuelle du wallbox/station de charge. Uniquement la puissance de charge réelle, pas la consommation en veille ! (Optionnel)",
+          "sensor_wallbox_power": "Unité : Watt. Puissance de charge actuelle du wallbox/station de charge. Uniquement la puissance de charge réelle, pas la consommation en veille ! STATS affiche cette puissance comme une part de la consommation du logement sans l’ajouter au total. (Optionnel)",
           "sensor_wallbox_state": "Format : Texte. Valeurs possibles : 'charging' = véhicule en charge, 'idle' = prêt/pas de charge. Les autres valeurs sont ignorées. (Optionnel)"
         }
       },
@@ -265,7 +265,7 @@
         },
         "data_description": {
           "country": "Sélectionnez le pays pour la TVA et les prix par défaut.",
-          "sensor_home_consumption": "Unité : Watt. Consommation électrique totale actuelle du foyer, tous consommateurs inclus. Nécessaire pour le diagramme de flux énergétique en temps réel. (Obligatoire)",
+          "sensor_home_consumption": "Puissance totale consommée dans le logement en watts, borne de recharge, pompe à chaleur et résistance chauffante comprises. STATS ne rajoute pas les consommations des appareils renseignés séparément. STATS utilise ce capteur pour afficher les flux en temps réel et calculer la consommation depuis minuit. Avec evcc, n’utilisez pas la puissance du logement indiquée par evcc seule. [Guide de configuration]({website_url}/en/docs/#help-home-consumption-scope) (Obligatoire)",
           "sensor_solar_to_house": "Unité : Watt. Part de la puissance solaire allant directement vers la maison. Pas la production totale — uniquement la part d'autoconsommation ! (Obligatoire)",
           "sensor_inverter_ac_output": "Puissance de sortie AC totale de l'onduleur en W. Ne sélectionnez pas la puissance PV en DC ni l'injection. (Optionnel)",
           "weather_entity": "Format : weather.xxx. Intégration météo Home Assistant pour les prévisions dans les graphiques. Pas une entité sensor, mais une entité weather ! (Optionnel)",
@@ -281,7 +281,7 @@
           "sensor_grid_import_extra": "Soutirage supplémentaire non mesuré par le compteur intelligent, en kWh. (Optionnel)",
           "sensor_heatpump_power": "Repris automatiquement d'EAI si un capteur de puissance de la pompe à chaleur en W, kW ou MW y est défini. Sinon, le capteur enregistré ici est utilisé. (Optionnel)",
           "sensor_heatingrod_power": "Unité : Watt. Consommation électrique actuelle de la résistance. Affichée comme consommateur séparé dans le flux énergétique. (Optionnel)",
-          "sensor_wallbox_power": "Unité : Watt. Puissance de charge actuelle du wallbox/station de charge. Uniquement la puissance de charge réelle, pas la consommation en veille ! (Optionnel)",
+          "sensor_wallbox_power": "Unité : Watt. Puissance de charge actuelle du wallbox/station de charge. Uniquement la puissance de charge réelle, pas la consommation en veille ! STATS affiche cette puissance comme une part de la consommation du logement sans l’ajouter au total. (Optionnel)",
           "sensor_wallbox_state": "Format : Texte. Valeurs possibles : 'charging' = véhicule en charge, 'idle' = prêt/pas de charge. Les autres valeurs sont ignorées. (Optionnel)"
         }
       },

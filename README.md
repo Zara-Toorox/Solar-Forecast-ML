@@ -10,11 +10,11 @@
 
 <p align="center">
   <em>Your data. Your property.<br>
-  Nothing leaves your Home Assistant. No cloud AI, no external services.</em>
+  Your solar forecast is calculated in Home Assistant on your own hardware.</em>
 </p>
 
 <p align="center">
-  <a href="https://github.com/Zara-Toorox/ha-solar-forecast-ml"><img src="https://img.shields.io/badge/version-62.0.0-blue.svg" alt="Version"></a>
+  <a href="https://github.com/Zara-Toorox/ha-solar-forecast-ml"><img src="https://img.shields.io/badge/version-62.0.2-blue.svg" alt="Version"></a>
   <a href="https://github.com/Zara-Toorox/ha-solar-forecast-ml"><img src="https://img.shields.io/badge/codename-Hubble-purple.svg" alt="Codename"></a>
   <a href="https://hacs.xyz/"><img src="https://img.shields.io/badge/HACS-Custom-orange.svg" alt="HACS"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Proprietary%20Non--Commercial-green.svg" alt="License"></a>
@@ -178,11 +178,11 @@ The [installation guide](https://solarforecastml.com/en/installation/) walks thr
 
 **Local AI only.** Training, forecasting and every recommendation run inside your own Home Assistant instance. No cloud language models. No external AI services.
 
-**No telemetry, no analytics, no tracking.** The integration contains no usage tracking, no error-reporting endpoints and no background callbacks. I cannot see whether you installed it, how you use it or what your system produces.
+**Daily version report.** SFML sends its integration name and installed version to solarforecastml.com once per UTC day. The report contains no installation identifier, sensor readings or configuration.
 
-**Nothing is shared.** Production data, sensor readings, location and learned model state never leave your system — not to me, not to third parties. The learned model weights are stored encrypted in the local database.
+**Optional release notices.** In STATS settings, turn on **Update notification** to receive Home Assistant notices about newer versions. STATS fetches the published version list without an identifier and compares versions locally. The setting is off by default.
 
-**Weather requests only.** Public weather APIs are queried with coordinates alone: no personal data, no identifiers, no usage metadata. Once configured, everything else works without an internet connection.
+**Local measurements and models.** Production readings and learned model weights stay in Home Assistant. The weights are stored encrypted in the local database. Weather requests use the configured coordinates.
 
 ---
 

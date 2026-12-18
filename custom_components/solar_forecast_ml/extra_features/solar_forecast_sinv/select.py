@@ -38,7 +38,6 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.restore_state import RestoreEntity
-from homeassistant.helpers.typing import UNDEFINED
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import (
@@ -88,6 +87,11 @@ from .solixapi.apitypes import (
 from .solixapi.helpers import get_enum_name
 from .solixapi.mqtt_device import SolixMqttDevice
 from .solixapi.mqttcmdmap import SolixMqttCommands
+
+try:
+    from homeassistant.helpers.typing import Undefined as UNDEFINED
+except ImportError:  # HA < 2026.12
+    from homeassistant.helpers.typing import UNDEFINED
 
 
 @dataclass(frozen=True)

@@ -11,7 +11,7 @@
         },
         "data_description": {
           "country": "Wähle dein Land für Standard-Steuersätze und Strompreise.",
-          "sensor_home_consumption": "Einheit: W. Aktueller Gesamtbedarf des Haushalts. STATS berechnet daraus den Verbrauch seit Mitternacht. (Erforderlich)",
+          "sensor_home_consumption": "Gesamter Stromverbrauch des Hauses in Watt, einschließlich Wallbox, Wärmepumpe und Heizstab. STATS rechnet separat zugeordnete Verbraucher nicht hinzu. STATS berechnet daraus den Verbrauch seit Mitternacht. Bei evcc nicht die evcc-Hausleistung allein verwenden. [Anleitung]({website_url}/de/docs/#help-home-consumption-scope) (Erforderlich)",
           "weather_entity": "Wetter-Entität für Diagramme. (Optional)"
         }
       },
@@ -67,7 +67,7 @@
         "data_description": {
           "sensor_heatpump_power": "Wird automatisch aus EAI übernommen, falls dort eine Wärmepumpen-Leistung mit Einheit W, kW oder MW gesetzt ist. Sonst gilt der hier gespeicherte Sensor. (Optional)",
           "sensor_heatingrod_power": "Aktuelle elektrische Leistungsaufnahme des Heizstabs. (Optional)",
-          "sensor_wallbox_power": "Aktuelle Ladeleistung der Wallbox. (Optional)",
+          "sensor_wallbox_power": "Aktuelle Ladeleistung der Wallbox. STATS zeigt diese Leistung als Anteil des Hausverbrauchs an und rechnet sie nicht hinzu. (Optional)",
           "sensor_wallbox_state": "Aktueller Zustand der Wallbox, zum Beispiel Laden, Verbunden oder Bereit. (Optional)"
         }
       },
@@ -93,7 +93,7 @@
         },
         "data_description": {
           "country": "Wähle dein Land für Standard-Steuersätze und Strompreise.",
-          "sensor_home_consumption": "Einheit: W. Aktueller Gesamtbedarf des Haushalts. STATS berechnet daraus den Verbrauch seit Mitternacht. (Erforderlich)",
+          "sensor_home_consumption": "Gesamter Stromverbrauch des Hauses in Watt, einschließlich Wallbox, Wärmepumpe und Heizstab. STATS rechnet separat zugeordnete Verbraucher nicht hinzu. STATS berechnet daraus den Verbrauch seit Mitternacht. Bei evcc nicht die evcc-Hausleistung allein verwenden. [Anleitung]({website_url}/de/docs/#help-home-consumption-scope) (Erforderlich)",
           "weather_entity": "Wetter-Entität für Diagramme. Leer lassen, um die bisherige Auswahl zu entfernen. (Optional)"
         }
       },
@@ -149,7 +149,7 @@
         "data_description": {
           "sensor_heatpump_power": "Wird automatisch aus EAI übernommen, falls dort eine Wärmepumpen-Leistung mit Einheit W, kW oder MW gesetzt ist. Sonst gilt der hier gespeicherte Sensor. (Optional)",
           "sensor_heatingrod_power": "Aktuelle elektrische Leistungsaufnahme des Heizstabs. (Optional)",
-          "sensor_wallbox_power": "Aktuelle Ladeleistung der Wallbox. (Optional)",
+          "sensor_wallbox_power": "Aktuelle Ladeleistung der Wallbox. STATS zeigt diese Leistung als Anteil des Hausverbrauchs an und rechnet sie nicht hinzu. (Optional)",
           "sensor_wallbox_state": "Aktueller Zustand der Wallbox, zum Beispiel Laden, Verbunden oder Bereit. (Optional)"
         }
       },
@@ -265,7 +265,7 @@
         },
         "data_description": {
           "country": "Land für MwSt. und Strompreis-Standardwerte wählen.",
-          "sensor_home_consumption": "Aktueller Hausverbrauch der gesamten Last in Watt. (Erforderlich)",
+          "sensor_home_consumption": "Gesamter Stromverbrauch des Hauses in Watt, einschließlich Wallbox, Wärmepumpe und Heizstab. STATS rechnet separat zugeordnete Verbraucher nicht hinzu. Bei evcc nicht die evcc-Hausleistung allein verwenden. [Anleitung]({website_url}/de/docs/#help-home-consumption-scope) (Erforderlich)",
           "sensor_solar_to_house": "Direkter Solarstrom-Fluss ins Hausnetz in Watt. (Optional)",
           "sensor_inverter_ac_output": "Gesamte AC-Ausgangsleistung des Wechselrichters in Watt. Nicht die PV-DC-Leistung oder Netzeinspeisung auswählen. (Optional)",
           "weather_entity": "Wetter-Integration für Diagramm-Overlays. (Optional)",
@@ -281,7 +281,7 @@
           "sensor_grid_import_extra": "Zusätzlicher Netzbezug außerhalb des Smartmeters in kWh. (Optional)",
           "sensor_heatpump_power": "Wird automatisch aus EAI übernommen, falls dort eine Wärmepumpen-Leistung mit Einheit W, kW oder MW gesetzt ist. Sonst gilt der hier gespeicherte Sensor. (Optional)",
           "sensor_heatingrod_power": "Aktuelle elektrische Leistungsaufnahme des Heizstabs in Watt. (Optional)",
-          "sensor_wallbox_power": "Aktuelle Ladeleistung der Wallbox in Watt. (Optional)",
+          "sensor_wallbox_power": "Aktuelle Ladeleistung der Wallbox in Watt. STATS zeigt diese Leistung als Anteil des Hausverbrauchs an und rechnet sie nicht hinzu. (Optional)",
           "sensor_wallbox_state": "Wallbox-Status-Sensor (z.B. Laden, Verbunden, Standby). (Optional)"
         }
       },

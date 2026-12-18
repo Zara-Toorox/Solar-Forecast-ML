@@ -11,7 +11,7 @@
         },
         "data_description": {
           "country": "Select your country for VAT and electricity price defaults.",
-          "sensor_home_consumption": "Unit: W. Current total power demand of the household. STATS calculates the energy used since midnight from this sensor. (Required)",
+          "sensor_home_consumption": "Total household power consumption in watts, including the wallbox, heat pump and heating rod. STATS does not add separately assigned loads to this total. STATS uses this sensor to calculate energy consumed since midnight. With evcc, do not use evcc home power alone. [Setup guide]({website_url}/en/docs/#help-home-consumption-scope) (Required)",
           "weather_entity": "Weather entity for chart overlays. (Optional)"
         }
       },
@@ -67,7 +67,7 @@
         "data_description": {
           "sensor_heatpump_power": "Taken automatically from EAI when a heat-pump power sensor with unit W, kW or MW is set there. Otherwise the sensor stored here is used. (Optional)",
           "sensor_heatingrod_power": "Current electrical power input of the heating rod. (Optional)",
-          "sensor_wallbox_power": "Current charging power of the wallbox. (Optional)",
+          "sensor_wallbox_power": "Current charging power of the wallbox. STATS shows this power as a share of household consumption and does not add it to the total. (Optional)",
           "sensor_wallbox_state": "Current wallbox state, such as charging, connected or idle. (Optional)"
         }
       },
@@ -93,7 +93,7 @@
         },
         "data_description": {
           "country": "Select your country for VAT and electricity price defaults.",
-          "sensor_home_consumption": "Unit: W. Current total power demand of the household. STATS calculates the energy used since midnight from this sensor. (Required)",
+          "sensor_home_consumption": "Total household power consumption in watts, including the wallbox, heat pump and heating rod. STATS does not add separately assigned loads to this total. STATS uses this sensor to calculate energy consumed since midnight. With evcc, do not use evcc home power alone. [Setup guide]({website_url}/en/docs/#help-home-consumption-scope) (Required)",
           "weather_entity": "Weather entity for chart overlays. Leave empty to remove the current selection. (Optional)"
         }
       },
@@ -149,7 +149,7 @@
         "data_description": {
           "sensor_heatpump_power": "Taken automatically from EAI when a heat-pump power sensor with unit W, kW or MW is set there. Otherwise the sensor stored here is used. (Optional)",
           "sensor_heatingrod_power": "Current electrical power input of the heating rod. (Optional)",
-          "sensor_wallbox_power": "Current charging power of the wallbox. (Optional)",
+          "sensor_wallbox_power": "Current charging power of the wallbox. STATS shows this power as a share of household consumption and does not add it to the total. (Optional)",
           "sensor_wallbox_state": "Current wallbox state, such as charging, connected or idle. (Optional)"
         }
       },
@@ -265,7 +265,7 @@
         },
         "data_description": {
           "country": "Select country for VAT and price defaults.",
-          "sensor_home_consumption": "Current household power consumption in Watt. (Required)",
+          "sensor_home_consumption": "Total household power consumption in watts, including the wallbox, heat pump and heating rod. STATS does not add separately assigned loads to this total. With evcc, do not use evcc home power alone. [Setup guide]({website_url}/en/docs/#help-home-consumption-scope) (Required)",
           "sensor_solar_to_house": "Direct solar power flow to household in Watt. (Optional)",
           "sensor_inverter_ac_output": "Total AC output power of the inverter in Watt. Do not select PV DC power or grid export. (Optional)",
           "weather_entity": "Weather entity for forecast chart overlays. (Optional)",
@@ -281,7 +281,7 @@
           "sensor_grid_import_extra": "Additional grid import not measured by smartmeter in kWh. (Optional)",
           "sensor_heatpump_power": "Taken automatically from EAI when a heat-pump power sensor with unit W, kW or MW is set there. Otherwise the sensor stored here is used. (Optional)",
           "sensor_heatingrod_power": "Current heating rod electrical power input in Watt. (Optional)",
-          "sensor_wallbox_power": "Current wallbox charging power in Watt. (Optional)",
+          "sensor_wallbox_power": "Current wallbox charging power in Watt. STATS shows this power as a share of household consumption and does not add it to the total. (Optional)",
           "sensor_wallbox_state": "Wallbox status sensor (e.g. charging, connected, idle). (Optional)"
         }
       },

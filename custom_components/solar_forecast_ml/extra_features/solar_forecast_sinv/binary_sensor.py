@@ -50,6 +50,7 @@ from .entity import (
     AnkerSolixEntityRequiredKeyMixin,
     AnkerSolixEntityType,
     SinvEntity,
+    device_info_dict,
     get_AnkerSolixAccountInfo,
     get_AnkerSolixDeviceInfo,
     get_AnkerSolixSubdeviceInfo,
@@ -389,7 +390,7 @@ async def async_setup_entry(
                 # Unique key for site_id entry in data
                 entity_type = AnkerSolixEntityType.SITE
                 entity_list = SITE_SENSORS
-                dev_info = get_AnkerSolixSystemInfo(data, context)
+                dev_info = device_info_dict(get_AnkerSolixSystemInfo(data, context))
                 dev_entry = device_registry.async_get_or_create(
                     config_entry_id=entry.entry_id,
                     identifiers=dev_info.get("identifiers"),
@@ -407,7 +408,7 @@ async def async_setup_entry(
                 # Unique key for account entry in data
                 entity_type = AnkerSolixEntityType.ACCOUNT
                 entity_list = ACCOUNT_SENSORS
-                dev_info = get_AnkerSolixAccountInfo(data, context)
+                dev_info = device_info_dict(get_AnkerSolixAccountInfo(data, context))
                 dev_entry = device_registry.async_get_or_create(
                     config_entry_id=entry.entry_id,
                     identifiers=dev_info.get("identifiers"),
@@ -424,7 +425,7 @@ async def async_setup_entry(
                 # vehicle entry in data
                 entity_type = AnkerSolixEntityType.VEHICLE
                 entity_list = VEHICLE_SENSORS
-                dev_info = get_AnkerSolixVehicleInfo(data, context)
+                dev_info = device_info_dict(get_AnkerSolixVehicleInfo(data, context))
                 dev_entry = device_registry.async_get_or_create(
                     config_entry_id=entry.entry_id,
                     identifiers=dev_info.get("identifiers"),
@@ -446,9 +447,13 @@ async def async_setup_entry(
                 # create device and subdevice only if not excluded to avoid empty devices
                 if {data.get("type") or ""} - excluded:
                     if data.get("is_subdevice"):
-                        dev_info = get_AnkerSolixSubdeviceInfo(data, context)
+                        dev_info = device_info_dict(
+                            get_AnkerSolixSubdeviceInfo(data, context)
+                        )
                     else:
-                        dev_info = get_AnkerSolixDeviceInfo(data, context)
+                        dev_info = device_info_dict(
+                            get_AnkerSolixDeviceInfo(data, context)
+                        )
                     dev_entry = device_registry.async_get_or_create(
                         config_entry_id=entry.entry_id,
                         identifiers=dev_info.get("identifiers"),

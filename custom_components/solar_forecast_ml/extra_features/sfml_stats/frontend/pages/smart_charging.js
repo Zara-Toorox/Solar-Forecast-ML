@@ -718,19 +718,19 @@ const SmartChargingPage = ((Vue) => {
                             <div class="advisor-subcard-content">
                                 <div class="advisor-metric-row">
                                     <span class="metric-label">{{ localText('totalYield') }}</span>
-                                    <span class="metric-value" style="color: var(--solar);">{{ formatKwh(dashboardData.advisor.total_solar_yield_kwh) }}</span>
+                                    <span class="metric-value" style="color: var(--solar);">{{ dashboardData.advisor.total_solar_yield_kwh == null ? '–' : formatKwh(dashboardData.advisor.total_solar_yield_kwh) }}</span>
                                 </div>
                                 <div class="metric-help-text">{{ localText('totalYieldSub') }}</div>
                                 
                                 <div class="advisor-metric-row">
                                     <span class="metric-label">{{ localText('avgDailyYield') }}</span>
-                                    <span class="metric-value">{{ $n(dashboardData.advisor.avg_solar_yield_kwh, 2) }} kWh</span>
+                                    <span class="metric-value">{{ dashboardData.advisor.avg_solar_yield_kwh == null ? '–' : $n(dashboardData.advisor.avg_solar_yield_kwh, 2) + ' kWh' }}</span>
                                 </div>
                                 <div class="metric-help-text">{{ localText('avgDailyYieldSub') }}</div>
                                 
                                 <div class="advisor-metric-row">
                                     <span class="metric-label">{{ localText('houseConsumption') }}</span>
-                                    <span class="metric-value">{{ $n(dashboardData.advisor.avg_house_consumption_kwh, 2) }} kWh</span>
+                                    <span class="metric-value">{{ dashboardData.advisor.avg_house_consumption_kwh == null ? '–' : $n(dashboardData.advisor.avg_house_consumption_kwh, 2) + ' kWh' }}</span>
                                 </div>
                                 <div class="metric-help-text">{{ localText('houseConsumptionSub') }}</div>
                                 
@@ -767,7 +767,7 @@ const SmartChargingPage = ((Vue) => {
                                     <span class="metric-value">{{ dashboardData.advisor.has_battery ? knownPart(dashboardData.advisor, dashboardData.advisor.battery_cycles, (value) => $n(value, 1)) : localText('noBattery') }}</span>
                                 </div>
                                 <div class="metric-help-text" v-if="dashboardData.advisor.has_battery">
-                                    {{ localText('batteryCyclesSub').replace('{cycles}', knownPart(dashboardData.advisor, dashboardData.advisor.battery_cycles / dashboardData.advisor.total_days, (value) => $n(value, 2))) }}
+                                    {{ localText('batteryCyclesSub').replace('{cycles}', knownPart(dashboardData.advisor, cyclesPerDay(dashboardData.advisor), (value) => $n(value, 2))) }}
                                 </div>
                                 
                                 <!-- Simple Cycle Progress Bar -->
@@ -1652,12 +1652,18 @@ const SmartChargingPage = ((Vue) => {
                 }
             }
 
-            function flowUnknown(record) {
-                return Boolean(record?.price_reasons?.flow_unknown);
+            function cyclesPerDay(advisor) {
+                const days = advisor.known_days?.battery_cycles ?? advisor.total_days;
+                return days > 0 && advisor.battery_cycles != null ? advisor.battery_cycles / days : null;
             }
 
-            // The sum of the known part of a window that also has unknown grid charge.
+            function flowUnknown(record) {
+                return Boolean(record?.charge_incomplete || record?.price_reasons?.flow_unknown);
+            }
+
+            // A partial charge total is a lower bound.
             function knownPart(record, value, format) {
+                if (value == null) return '–';
                 if (!flowUnknown(record)) return format(value);
                 return Number(value) > 0 ? `≥ ${format(value)}` : '–';
             }
@@ -1952,6 +1958,7 @@ const SmartChargingPage = ((Vue) => {
                 kpiPriceHint,
                 openGpmCsvImport,
                 localText,
+                cyclesPerDay,
                 knownPart,
                 chargeShare,
                 getSizingRecommendation,

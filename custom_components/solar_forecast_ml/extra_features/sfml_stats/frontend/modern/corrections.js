@@ -5,6 +5,7 @@ const CORRECTIONS_BRIDGE_PATH = "/sfml-stats-corrections-bridge";
 const CORRECTIONS_REQUEST_LIMIT = 8192;
 const CORRECTIONS_RESPONSE_LIMIT = 262144;
 const CORRECTIONS_OPERATIONS = new Set(["status", "context", "history", "preview", "commit", "undo", "range_preview", "range_commit", "csv_commit", "undo_batch"]);
+const CORRECTIONS_MUTATIONS = new Set(["commit", "range_commit", "csv_commit", "undo", "undo_batch"]);
 const CORRECTIONS_API = "sfml_stats/corrections";
 
 const correctionRandomId = () => {
@@ -584,7 +585,7 @@ const CORRECTION_TEMPLATE = `
                         <div v-if="review.rows.length" class="corrections-table-wrap"><table data-correction-table="days"><caption class="corrections-sr">{{ t('corrections.review.tableCaption') }}</caption>
                             <thead><tr><th scope="col">{{ t('corrections.col.date') }}</th><th scope="col">{{ t('corrections.col.metric') }}</th><th scope="col">{{ t('corrections.col.before') }}</th><th scope="col">{{ t('corrections.col.after') }}</th><th scope="col">{{ t('corrections.col.delta') }}</th></tr></thead>
                             <tbody><tr v-for="row in pagedRows" :key="row.key" :class="{ flagged: row.flagged }"><td>{{ formatDate(row.date) }}</td><td>{{ metricLabel(row.metric) }}</td><td>{{ kwh(row.before) }}</td><td>{{ kwh(row.after) }}</td><td :class="['corrections-delta', row.deltaClass]">{{ row.deltaClass === 'same' ? '' : signedKwh(row.delta) }} <small>{{ t('corrections.delta.' + row.deltaClass) }}</small></td></tr></tbody></table></div>
-                        <p v-else-if="!reviewBusy" class="corrections-hint">{{ t('corrections.review.noChanges') }}</p>
+                        <p v-else-if="!reviewBusy && review.kind !== 'day'" class="corrections-hint">{{ t('corrections.review.noChanges') }}</p>
                         <div v-if="pageCount > 1" class="corrections-pager"><button class="button secondary compact" type="button" :disabled="rowPage === 0" @click="rowPage -= 1">{{ t('corrections.pager.prev') }}</button><span>{{ t('corrections.pager.page', { page: rowPage + 1, pages: pageCount }) }}</span><button class="button secondary compact" type="button" :disabled="rowPage + 1 >= pageCount" @click="rowPage += 1">{{ t('corrections.pager.next') }}</button></div>
 
                         <details v-if="review.rejections.length" class="corrections-rejections" data-correction-rejections>
@@ -723,8 +724,14 @@ const ModernCorrectionsPage = {
             showMessage(info.text, true, info.code);
         };
         const call = async (operation, payload = {}) => {
-            try { return unwrap(await bridge.request(operation, payload)); }
-            catch (error) { lockFrom(error); throw error; }
+            try {
+                const response = await bridge.request(operation, payload);
+                const result = unwrap(response);
+                if (CORRECTIONS_MUTATIONS.has(operation) && response?.success !== false) {
+                    window.SFMLApi?.bumpGeneration(result?.correction_revision ?? response?.correction_revision);
+                }
+                return result;
+            } catch (error) { lockFrom(error); throw error; }
         };
         const codedError = (code) => { const error = new Error(code); error.code = code; return error; };
 
@@ -887,8 +894,9 @@ const ModernCorrectionsPage = {
                 unchanged: 0, rejections: [], detected: null, spans: [], fallback: false, ...extra,
             };
         };
-        const reviewFromDay = (data) => buildReview("day", data,
-            [makeRow(data.target_date, data.metric, data.before_kwh, data.after_kwh, null)]);
+        const reviewFromDay = (data) => data.unchanged === true
+            ? buildReview("day", data, [], { unchanged: 1, token: null })
+            : buildReview("day", data, [makeRow(data.target_date, data.metric, data.before_kwh, data.after_kwh, null)]);
         const reviewFromRange = (data) => buildReview("range", data,
             (data.days || []).map((item) => makeRow(item.date, data.metric, item.before_kwh, item.after_kwh, null)),
             { fallback: Boolean(data.fallback_reason), unknownFallback: data.fallback_reason === "raw_unknown" });
@@ -1001,6 +1009,7 @@ const ModernCorrectionsPage = {
         const summaryText = computed(() => {
             const value = review.value;
             if (!value) return "";
+            if (value.kind === "day" && value.unchanged) return t("corrections.review.noChanges");
             const changed = new Set(value.rows.map((row) => row.date)).size;
             const parts = [t(changed === 1 ? "corrections.review.changedOne" : "corrections.review.changedMany", { count: changed })];
             if (value.kind === "file") {

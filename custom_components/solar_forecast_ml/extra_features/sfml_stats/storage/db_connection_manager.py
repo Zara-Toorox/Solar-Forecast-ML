@@ -16,7 +16,7 @@ import random
 import sqlite3
 import sys
 import time
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, contextmanager
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -34,6 +34,7 @@ from ..utils.time_utils import naive_ha_local
 _LOGGER = logging.getLogger(__name__)
 
 _SLOW_WRITE_TRANSACTION_SECONDS = 2.0
+_LOOP_SAMPLE_SECONDS = 0.25
 # A write transaction still open after this time is reported once while it runs.
 _OPEN_WRITE_WARN_SECONDS = 60.0
 # Longer than busy_timeout (30 s): a transaction waiting for a foreign lock can still end.
@@ -50,6 +51,93 @@ _CONNECTION_ERRORS: tuple[tuple[type[Exception], tuple[str, ...]], ...] = (
 
 def _connection_id(conn: object) -> str:
     return f"{id(conn):#x}"
+
+
+class _WriteTiming:
+    def __init__(self, conn: aiosqlite.Connection) -> None:
+        self.conn = conn
+        self.owner = asyncio.current_task()
+        self.loop = asyncio.get_running_loop()
+        self.lag_max = 0.0
+        self.worker_wait = 0.0
+        self.worker_timed = False
+        self.phases: dict[str, float] = {}
+        self.phase: str | None = None
+        self.phase_since = 0.0
+        self.efficiency_rows: int | None = None
+        self.handle = self.loop.call_later(_LOOP_SAMPLE_SECONDS, self._tick)
+
+    def _sample(self) -> None:
+        self.lag_max = max(self.lag_max, self.loop.time() - self.handle.when())
+
+    def _tick(self) -> None:
+        self._sample()
+        self.handle = self.loop.call_later(_LOOP_SAMPLE_SECONDS, self._tick)
+
+    def stop(self) -> None:
+        # The final deadline may be overdue before the loop can dispatch it.
+        self._sample()
+        self.handle.cancel()
+
+    def mark(self, label: str | None, now: float) -> None:
+        if self.phase is not None:
+            elapsed = now - self.phase_since
+            self.phases[self.phase] = self.phases.get(self.phase, 0.0) + elapsed
+        self.phase = label
+        self.phase_since = now
+
+    @contextmanager
+    def measure_worker_wait(self):
+        # aiosqlite funnels both connection and cursor calls through this hook.
+        # Time dispatch to worker entry without adding anything to the queue.
+        execute = getattr(self.conn, "_execute", None)
+        if execute is None:
+            yield
+            return
+        self.worker_timed = True
+        previous = vars(self.conn).get("_execute")
+
+        async def measured(fn, *args, **kwargs):
+            if asyncio.current_task() is not self.owner:
+                return await execute(fn, *args, **kwargs)
+            queued = time.monotonic()
+
+            def run():
+                self.worker_wait += time.monotonic() - queued
+                return fn(*args, **kwargs)
+
+            return await execute(run)
+
+        self.conn._execute = measured
+        try:
+            yield
+        finally:
+            if previous is None:
+                del self.conn._execute
+            else:
+                self.conn._execute = previous
+
+    def details(self) -> str:
+        worker_wait = f"{self.worker_wait:.3f}s" if self.worker_timed else "unavailable"
+        items = [f"{key}={value:.3f}s" for key, value in self.phases.items()]
+        if self.efficiency_rows is not None:
+            items.append(f"efficiency_rows={self.efficiency_rows}")
+        phases = " phases: " + ", ".join(items) if items else ""
+        return f"worker_wait={worker_wait}{phases}"
+
+
+_active_write_timings: dict[int, _WriteTiming] = {}
+
+
+def mark_write_phase(
+    conn: aiosqlite.Connection | None, label: str | None, *, efficiency_rows: int | None = None
+) -> None:
+    """Start a named phase, or end the last phase with None."""
+    timing = _active_write_timings.get(id(conn))
+    if timing is not None and timing.conn is conn and timing.owner is asyncio.current_task():
+        timing.mark(label, time.monotonic())
+        if efficiency_rows is not None:
+            timing.efficiency_rows = efficiency_rows
 
 
 @dataclass
@@ -774,13 +862,30 @@ class DatabaseConnectionManager:
         """
         if name is None:
             name = self._caller_name()
+        waiting_since = time.monotonic()
         async with self._write_lock:
+            opening_since = time.monotonic()
             conn = await self._open_write_transaction()
             held_since = time.monotonic()
             record = self._track_open_write(conn, name)
+            timing = _WriteTiming(conn)
+            _active_write_timings[id(conn)] = timing
+            commit = 0.0
+            body = 0.0
             try:
-                yield conn
-                await conn.commit()
+                with timing.measure_worker_wait():
+                    body_since = time.monotonic()
+                    try:
+                        yield conn
+                    finally:
+                        body_end = time.monotonic()
+                        body = body_end - body_since
+                        timing.mark(None, body_end)
+                    commit_since = time.monotonic()
+                    try:
+                        await conn.commit()
+                    finally:
+                        commit = time.monotonic() - commit_since
             except BaseException:
                 # CancelledError is not an Exception. Roll back to the end, then re-raise.
                 await self._rollback_to_end(conn)
@@ -788,8 +893,16 @@ class DatabaseConnectionManager:
             finally:
                 self._untrack_open_write(record)
                 held = time.monotonic() - held_since
+                timing.stop()
+                del _active_write_timings[id(conn)]
                 if held >= _SLOW_WRITE_TRANSACTION_SECONDS:
-                    _LOGGER.warning("Stats DB write transaction held %.1fs (%s)", held, name)
+                    _LOGGER.warning(
+                        "Stats DB write transaction held %.1fs (%s)"
+                        " lock_wait=%.3fs open=%.3fs body=%.3fs commit=%.3fs"
+                        " loop_lag_max=%.3fs %s",
+                        held, name, opening_since - waiting_since, held_since - opening_since,
+                        body, commit, timing.lag_max, timing.details(),
+                    )
 
     @staticmethod
     async def _table_columns(conn: aiosqlite.Connection, table: str) -> dict[str, str]:
