@@ -10,7 +10,7 @@
 """Minimal read-only Modbus TCP client (functions 0x03 and 0x04). @zara
 
 S-INV only reads holding (0x03) or input (0x04) registers; there is deliberately
-no write function. One connection per read cycle, requests strictly one after
+no write function. Requests run strictly one after
 another, optionally with a minimum gap the device requires between requests.
 """
 
@@ -51,6 +51,8 @@ class ModbusTcpClient:
         unit_id: int,
         timeout: float = 10.0,
         min_gap: float = 0.0,
+        *,
+        retry_disconnect: bool = True,
     ) -> None:
         """Remember the target; connect in ``__aenter__``. @zara"""
         self.host = host
@@ -58,6 +60,7 @@ class ModbusTcpClient:
         self.unit_id = unit_id
         self.timeout = timeout
         self.min_gap = min_gap
+        self._retry_disconnect = retry_disconnect
         self._last_request = 0.0
         self._reader: asyncio.StreamReader | None = None
         self._writer: asyncio.StreamWriter | None = None
@@ -133,6 +136,31 @@ class ModbusTcpClient:
         self, address: int, count: int, function: int = READ_HOLDING_REGISTERS
     ) -> list[int]:
         """Read ``count`` holding (0x03) or input (0x04) registers. @zara"""
+        try:
+            return await self._read_once(address, count, function)
+        except (
+            EOFError,
+            ConnectionResetError,
+            ConnectionAbortedError,
+            BrokenPipeError,
+        ) as err:
+            if not self._retry_disconnect or (
+                isinstance(err, asyncio.IncompleteReadError) and err.partial
+            ):
+                raise
+        # The failed stream has been closed. Keep the device's request gap
+        # across the reconnect and give the repeated read a new transaction ID.
+        await self.connect()
+        values = await self._read_once(address, count, function)
+        _LOGGER.debug(
+            "Modbus %s:%s read at %s succeeded after reconnect",
+            self.host,
+            self.port,
+            address,
+        )
+        return values
+
+    async def _read_once(self, address: int, count: int, function: int) -> list[int]:
         if self._reader is None or self._writer is None:
             raise ModbusError("not connected")
         if function not in READ_FUNCTIONS:
@@ -163,6 +191,7 @@ class ModbusTcpClient:
         except (ModbusError, OSError, TimeoutError, EOFError):
             # a malformed or half-read frame leaves the stream out of step:
             # the connection is never reused after it
+            self._last_request = asyncio.get_running_loop().time()
             await self.close()
             raise
         # exception answers count too, so the next request still keeps the gap

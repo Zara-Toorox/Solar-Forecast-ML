@@ -33,7 +33,10 @@ from .vendors import huawei
 
 
 def _client(host: str, port: int, unit_id: int) -> ModbusTcpClient:
-    return ModbusTcpClient(host, port, unit_id, min_gap=huawei.REQUEST_GAP_SECONDS)
+    # The coordinator manages retries and the post-connect delay for this dongle.
+    return ModbusTcpClient(
+        host, port, unit_id, min_gap=huawei.REQUEST_GAP_SECONDS, retry_disconnect=False
+    )
 
 
 async def _read(

@@ -8,29 +8,36 @@ const OPERATIONS = Object.freeze({
   context: {
     method: "GET",
     path: (payload) => {
-      const values = pick(payload, ["target_date", "metric"]);
+      const values = pick(payload, ["target_date", "metric", "mode"]);
       return `context?target_date=${encodeURIComponent(values.target_date || "")}`
-        + `&metric=${encodeURIComponent(values.metric || "")}`;
+        + `&metric=${encodeURIComponent(values.metric || "")}`
+        + (values.mode === "backfill" ? "&mode=backfill" : "");
     },
     payload: () => undefined,
   },
   history: {
     method: "GET",
     path: (payload) => {
-      const limit = Number(payload?.limit ?? 100);
+      const limit = Number(payload?.limit ?? 50);
       if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw new Error("Ungültiges Verlaufslimit");
-      return `history?limit=${limit}`;
+      const offset = Number(payload?.offset ?? 0);
+      if (!Number.isSafeInteger(offset) || offset < 0) throw new Error("Invalid history offset");
+      return `history?limit=${limit}&offset=${offset}`;
     },
     payload: () => undefined,
   },
   preview: {
     method: "POST", path: () => "preview",
     payload: (payload) => pick(payload, ["target_date", "metric", "target_value_kwh",
-      "reason_note", "idempotency_key"]),
+      "reason_note", "idempotency_key", "mode", "evidence_type", "accept_findings"]),
   },
   commit: {
     method: "POST", path: () => "commit",
     payload: (payload) => pick(payload, ["preview_token", "idempotency_key", "confirmed_large_change"]),
+  },
+  undo_batch: {
+    method: "POST", path: () => "undo_batch",
+    payload: (payload) => pick(payload, ["batch_id", "idempotency_key"]),
   },
   undo: {
     method: "POST", path: () => "undo",

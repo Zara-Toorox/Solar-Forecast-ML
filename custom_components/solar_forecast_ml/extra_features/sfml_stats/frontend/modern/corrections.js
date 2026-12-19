@@ -34,9 +34,11 @@ const correctionApiOperation = (operation, payload) => {
             + (values.mode && values.mode !== "correct" ? `&mode=${encodeURIComponent(values.mode)}` : "") };
     }
     if (operation === "history") {
-        const limit = Number(payload?.limit ?? 100);
+        const limit = Number(payload?.limit ?? 50);
         if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw new Error("Ungültiges Verlaufslimit");
-        return { method: "GET", path: `history?limit=${limit}` };
+        const offset = Number(payload?.offset ?? 0);
+        if (!Number.isSafeInteger(offset) || offset < 0) throw new Error("Invalid history offset");
+        return { method: "GET", path: `history?limit=${limit}&offset=${offset}` };
     }
     if (operation === "preview") return { method: "POST", path: "preview",
         payload: correctionPick(payload, ["target_date", "metric", "target_value_kwh", "reason_note", "idempotency_key", "mode", "evidence_type", "accept_findings"]) };
@@ -231,6 +233,7 @@ class CorrectionsBridgeClient {
 // Correction wizard helpers (pure functions, also exported for node tests)
 // ---------------------------------------------------------------------------
 const CORRECTION_PAGE_SIZE = 50;
+const BALANCE_PAGE_SIZE = 8;
 const CORRECTION_URL_LIMIT = 6000;
 const CORRECTION_MAX_BYTES = 5 * 1024 * 1024;
 const CORRECTION_REJECTION_SHOWN = 200;
@@ -437,8 +440,15 @@ const CORRECTION_TEMPLATE = `
                     <div v-else-if="contextError" class="corrections-context-error" role="alert">{{ contextError }}</div>
                     <template v-else-if="contextData">
                         <template v-if="dayBackfill">
-                            <strong>{{ t('corrections.day.backfillTitle') }}</strong>
-                            <p>{{ t('corrections.day.backfillHelp') }}</p>
+                            <template v-if="contextData.is_corrected">
+                                <div class="corrections-current-value" data-correction-current>{{ t('corrections.day.backfilled', { value: kwh(contextData.effective_value_kwh) }) }}</div>
+                                <p>{{ t('corrections.day.noMeasurement') }}</p>
+                                <button v-if="contextData.active_event_id" type="button" class="button secondary compact" :disabled="undoBusy" @click="undoEntry({ single: true, eventId: contextData.active_event_id })">{{ t('corrections.undo') }}</button>
+                            </template>
+                            <template v-else>
+                                <strong>{{ t('corrections.day.backfillTitle') }}</strong>
+                                <p>{{ t('corrections.day.backfillHelp') }}</p>
+                            </template>
                         </template>
                         <template v-else>
                             <span class="corrections-eyebrow">{{ t('corrections.day.currentLabel') }}</span>
@@ -461,7 +471,7 @@ const CORRECTION_TEMPLATE = `
                 </details>
                 <div class="corrections-actions">
                     <button class="button secondary" type="button" @click="goBack">{{ t('corrections.back') }}</button>
-                    <button class="button" type="button" :disabled="reviewBusy || contextBusy || !contextData || !dayValue.ok" @click="startReview()">{{ t('corrections.preview') }}</button>
+                    <button class="button" type="button" :disabled="reviewBusy || contextBusy || !contextData || undoBusy || !dayValue.ok" @click="startReview()">{{ t('corrections.preview') }}</button>
                 </div>
             </article>
 
@@ -537,6 +547,7 @@ const CORRECTION_TEMPLATE = `
 
             <article v-else-if="step === 4" class="corrections-card" data-correction-step="review" :aria-busy="reviewBusy ? 'true' : 'false'">
                 <h3 ref="stepHeading" tabindex="-1">{{ t('corrections.review.title') }}</h3>
+                <p class="corrections-hint">{{ t('corrections.review.saveHint') }}</p>
                 <div v-if="reviewBusy" class="corrections-state" role="status">{{ t('corrections.review.busy') }}</div>
                 <div v-if="reviewError" class="corrections-state error" role="alert">{{ reviewError }}<small v-if="reviewErrorCode" class="corrections-code">{{ reviewErrorCode }}</small>
                     <button v-if="hasDecisions" class="button secondary compact" type="button" @click="resetAndReview">{{ t('corrections.review.resetDecisions') }}</button></div>
@@ -580,11 +591,27 @@ const CORRECTION_TEMPLATE = `
                             <button class="button secondary compact" type="button" :disabled="reviewBusy" @click="resetAndReview">{{ t('corrections.review.resetDecisions') }}</button>
                         </div>
 
-                        <div v-if="review.balance.length" class="corrections-danger" data-correction-balance><div v-for="(warning, index) in review.balance" :key="index">{{ balanceText(warning) }}</div></div>
+                        <section v-if="review.balance.length" class="corrections-state corrections-balance" data-correction-balance>
+                            <h4>{{ t('corrections.balance.title') }}</h4>
+                            <p>{{ t('corrections.balance.help') }}</p>
+                            <details v-for="group in review.balance" :key="group.rule">
+                                <summary>{{ balanceText(group) }}</summary>
+                                <ul>
+                                    <li v-for="item in group.days.slice(group.page * balancePageSize, (group.page + 1) * balancePageSize)" :key="item.date" data-balance-day>
+                                        <span>{{ formatDate(item.date) }}</span><strong>{{ number(item.percent, 0, 3) }} %</strong>
+                                    </li>
+                                </ul>
+                                <div v-if="group.pages > 1" class="corrections-pager">
+                                    <button class="button secondary compact" type="button" :disabled="group.page === 0" @click="group.page--">{{ t('corrections.pager.prev') }}</button>
+                                    <span aria-live="polite">{{ t('corrections.pager.page', { page: group.page + 1, pages: group.pages }) }}</span>
+                                    <button class="button secondary compact" type="button" :disabled="group.page + 1 >= group.pages" @click="group.page++">{{ t('corrections.pager.next') }}</button>
+                                </div>
+                            </details>
+                        </section>
 
                         <div v-if="review.rows.length" class="corrections-table-wrap"><table data-correction-table="days"><caption class="corrections-sr">{{ t('corrections.review.tableCaption') }}</caption>
                             <thead><tr><th scope="col">{{ t('corrections.col.date') }}</th><th scope="col">{{ t('corrections.col.metric') }}</th><th scope="col">{{ t('corrections.col.before') }}</th><th scope="col">{{ t('corrections.col.after') }}</th><th scope="col">{{ t('corrections.col.delta') }}</th></tr></thead>
-                            <tbody><tr v-for="row in pagedRows" :key="row.key" :class="{ flagged: row.flagged }"><td>{{ formatDate(row.date) }}</td><td>{{ metricLabel(row.metric) }}</td><td>{{ kwh(row.before) }}</td><td>{{ kwh(row.after) }}</td><td :class="['corrections-delta', row.deltaClass]">{{ row.deltaClass === 'same' ? '' : signedKwh(row.delta) }} <small>{{ t('corrections.delta.' + row.deltaClass) }}</small></td></tr></tbody></table></div>
+                            <tbody><tr v-for="row in pagedRows" :key="row.key" :class="{ flagged: row.flagged }"><td>{{ formatDate(row.date) }}</td><td>{{ metricLabel(row.metric) }}</td><td>{{ row.before == null ? t('corrections.col.unknown') : kwh(row.before) }}</td><td>{{ kwh(row.after) }}</td><td :class="['corrections-delta', row.deltaClass]">{{ row.delta == null || row.deltaClass === 'same' ? '' : signedKwh(row.delta) }} <small>{{ t('corrections.delta.' + row.deltaClass) }}</small></td></tr></tbody></table></div>
                         <p v-else-if="!reviewBusy && review.kind !== 'day'" class="corrections-hint">{{ t('corrections.review.noChanges') }}</p>
                         <div v-if="pageCount > 1" class="corrections-pager"><button class="button secondary compact" type="button" :disabled="rowPage === 0" @click="rowPage -= 1">{{ t('corrections.pager.prev') }}</button><span>{{ t('corrections.pager.page', { page: rowPage + 1, pages: pageCount }) }}</span><button class="button secondary compact" type="button" :disabled="rowPage + 1 >= pageCount" @click="rowPage += 1">{{ t('corrections.pager.next') }}</button></div>
 
@@ -594,20 +621,22 @@ const CORRECTION_TEMPLATE = `
                                 <tbody><tr v-for="item in rejectionRows" :key="item.key"><td>{{ item.line }}</td><td class="corrections-wrap">{{ item.text }}</td><td><button v-if="item.canRestore" class="button secondary compact" type="button" :disabled="reviewBusy" @click="restoreLine(item.line)">{{ t('corrections.review.restore') }}</button></td></tr></tbody></table></div>
                             <p v-if="review.rejections.length > rejectionRows.length" class="corrections-muted">{{ t('corrections.review.rejectionsMore', { count: review.rejections.length - rejectionRows.length }) }}</p>
                         </details>
-
-                        <div v-if="review.needsConfirm" class="corrections-danger">{{ t('corrections.review.largeChange') }}</div>
-                        <label v-if="review.needsConfirm" class="corrections-confirm"><input v-model="confirmLarge" type="checkbox"><span>{{ t('corrections.review.confirmLarge') }}</span></label>
                     </div>
                 </template>
                 <p v-if="applyHint" class="corrections-hint" role="status" data-correction-hint>{{ applyHint }}</p>
-                <div class="corrections-actions">
+                <div class="corrections-actions" :class="{ 'corrections-submit': review && review.needsConfirm }">
                     <button class="button secondary" type="button" @click="goBack">{{ t('corrections.back') }}</button>
+                    <label v-if="review && review.needsConfirm" class="corrections-confirm">
+                        <input v-model="confirmLarge" type="checkbox" :disabled="reviewBusy || commitBusy">
+                        <span>{{ t(review.balance.length ? 'corrections.review.confirmBalance' : 'corrections.review.confirmLarge') }}</span>
+                    </label>
                     <button class="button" type="button" :disabled="!canApply" @click="commit">{{ commitBusy ? t('corrections.saving') : label('corrections.apply', 'Übernehmen') }}</button>
                 </div>
             </article>
 
             <article v-else-if="step === 5 && done" class="corrections-card corrections-done" data-correction-step="done">
                 <h3 ref="stepHeading" tabindex="-1">{{ done.undone ? t('corrections.done.undoneTitle') : t('corrections.done.title') }}</h3>
+                <p v-if="!done.undone" role="status"><strong>{{ t('corrections.done.savedDays', { count: done.days }) }}</strong></p>
                 <p v-if="!done.undone" data-correction-pages>{{ t('corrections.done.pages') }}</p>
                 <p v-if="!done.undone" class="corrections-hint" data-correction-note>{{ t('corrections.done.note') }}</p>
                 <p v-else>{{ t('corrections.done.undoneText') }}</p>
@@ -623,8 +652,18 @@ const CORRECTION_TEMPLATE = `
             <p>{{ t('corrections.history.help') }}</p>
             <div v-if="!historyEntries.length" class="corrections-hint">{{ t('corrections.history.empty') }}</div>
             <div v-else class="corrections-table-wrap"><table data-correction-table="history"><thead><tr><th scope="col">{{ t('corrections.history.changedAt') }}</th><th scope="col">{{ t('corrections.affectedDays') }}</th><th scope="col">{{ t('corrections.col.metric') }}</th><th scope="col">{{ t('corrections.history.change') }}</th><th scope="col">{{ t('corrections.history.origin') }}</th><th scope="col">{{ t('corrections.history.note') }}</th><th scope="col"></th></tr></thead>
-                <tbody><tr v-for="entry in historyEntries" :key="entry.key"><td>{{ entry.createdText }}</td><td>{{ entry.daysText }}</td><td>{{ entry.metricText }}</td><td>{{ entry.changeText }}</td><td>{{ entry.originText }}</td><td class="corrections-wrap">{{ entry.note || '–' }}</td><td><span v-if="entry.undone" class="corrections-chip">{{ t('corrections.history.undone') }}</span><button v-else-if="entry.undoable" class="button secondary compact" type="button" @click="undoEntry(entry)">{{ entry.single ? t('corrections.undo') : t('corrections.undoBatch') }}</button></td></tr></tbody></table></div>
-            <p v-if="history.length >= 100" class="corrections-muted">{{ t('corrections.history.limit') }}</p>
+                <tbody><tr v-for="entry in historyEntries" :key="entry.key">
+                    <td>{{ entry.createdText }}</td><td>{{ entry.daysText }}</td><td>{{ entry.metricText }}</td>
+                    <td class="corrections-wrap"><strong v-if="entry.preview" class="corrections-danger">{{ entry.changeText }}</strong><template v-else>{{ entry.changeText }}</template></td>
+                    <td>{{ entry.originText }}</td><td class="corrections-wrap">{{ entry.note || '–' }}</td>
+                    <td><template v-if="!entry.preview">
+                        <span v-if="entry.undone" class="corrections-chip">{{ t('corrections.history.undone') }}</span>
+                        <span v-else-if="entry.partial" class="corrections-chip">{{ t('corrections.history.partial') }}</span>
+                        <span v-else-if="!entry.undoable" class="corrections-chip">{{ t('corrections.history.superseded') }}</span>
+                        <button v-if="entry.undoable" class="button secondary compact" type="button" :disabled="undoBusy" @click="undoEntry(entry)">{{ entry.single ? t('corrections.undo') : t('corrections.undoBatch') }}</button>
+                    </template></td>
+                </tr></tbody></table></div>
+            <button v-if="historyMore" type="button" class="button secondary" :disabled="historyBusy" @click="loadMore">{{ t('corrections.history.more') }}</button>
         </article>
 
         <aside class="corrections-gpm" data-correction-card="prices">
@@ -879,9 +918,24 @@ const ModernCorrectionsPage = {
             detail: item.detail && typeof item.detail === "object" ? item.detail : {}, accepted: item.accepted === true,
         }));
         const makeRow = (date, metric, before, after, line) => {
-            const delta = Number(after) - Number(before);
+            const delta = before == null ? null : Number(after) - Number(before);
             return { key: `${date}:${metric}`, date, metric, before, after, delta, line: line ?? null,
-                deltaClass: Math.abs(delta) <= 0.0005 ? "same" : (delta > 0 ? "up" : "down"), flagged: false };
+                deltaClass: delta === null ? "new" : Math.abs(delta) <= 0.0005 ? "same" : (delta > 0 ? "up" : "down"), flagged: false };
+        };
+        const groupBalances = (warnings, fallbackDate) => {
+            const rules = new Map();
+            for (const warning of warnings || []) {
+                const day = warning.date || fallbackDate;
+                if (!rules.has(warning.rule)) rules.set(warning.rule, new Map());
+                const days = rules.get(warning.rule);
+                days.set(day, Math.max(days.get(day) || 0, warning.deviation_percent));
+            }
+            return Array.from(rules, ([rule, byDate]) => {
+                const days = Array.from(byDate, ([date, percent]) => ({ date, percent }))
+                    .sort((a, b) => a.date.localeCompare(b.date));
+                return { rule, days, maximum: days.reduce((max, day) => Math.max(max, day.percent), 0),
+                    page: 0, pages: Math.ceil(days.length / BALANCE_PAGE_SIZE) };
+            });
         };
         const buildReview = (kind, data, rows, extra = {}) => {
             const findings = normalizeFindings(data.findings);
@@ -889,7 +943,7 @@ const ModernCorrectionsPage = {
             for (const row of rows) row.flagged = flagged.has(`${row.date}:${row.metric}`);
             return {
                 kind, token: data.preview_token || null, rows, findings, findingsOpen: data.findings_open === true,
-                balance: Array.isArray(data.balance_warnings) ? data.balance_warnings : [],
+                balance: groupBalances(data.balance_warnings, rows[0]?.date || ""),
                 needsConfirm: data.requires_second_confirmation === true,
                 unchanged: 0, rejections: [], detected: null, spans: [], fallback: false, ...extra,
             };
@@ -1066,10 +1120,12 @@ const ModernCorrectionsPage = {
             };
             return correctionTranslate(`corrections.finding.${key}`, params) || t("corrections.finding.unknown", params);
         };
-        const balanceText = (warning) => {
-            const params = { percent: number(warning.deviation_percent, 0, 1), metric: metricLabel(warning.metric) };
-            return correctionTranslate(`corrections.balance.${warning.rule}`, params)
-                || correctionTranslate("corrections.balanceWarning", params) || t("corrections.balance.unknown", params);
+        const balanceText = (group) => {
+            const count = group.days.length;
+            const period = t(count === 1 ? "corrections.balance.one" : "corrections.balance.many", { count });
+            const rule = correctionTranslate(`corrections.balance.${group.rule}`, { period })
+                || t("corrections.balance.unknown", { period });
+            return `${rule} ${t("corrections.balance.maximum", { percent: number(group.maximum, 0, 3) })}`;
         };
         const ambiguity = computed(() => {
             const items = review.value?.rejections || [];
@@ -1115,7 +1171,9 @@ const ModernCorrectionsPage = {
             if (ambiguity.value) return t("corrections.review.hintAmbiguous");
             if (value.findingsOpen) return t("corrections.review.hintFindings");
             if (!value.rows.length) return t("corrections.review.hintEmpty");
-            if (value.needsConfirm && !confirmLarge.value) return t("corrections.review.hintConfirm");
+            if (value.needsConfirm && !confirmLarge.value) {
+                return t(value.balance.length ? "corrections.review.hintConfirm" : "corrections.review.largeChange");
+            }
             return "";
         });
 
@@ -1213,7 +1271,7 @@ const ModernCorrectionsPage = {
                     result = await call("context", { target_date: day.date, metric: sel.metric, mode });
                 }
                 if (!current()) return;
-                dayMode.value = mode;
+                dayMode.value = result.has_measurement === false ? "backfill" : mode;
                 contextData.value = result;
             } catch (error) {
                 if (generation === contextGeneration) contextError.value = friendly(error).text;
@@ -1254,6 +1312,7 @@ const ModernCorrectionsPage = {
         };
         const showTab = (name) => {
             tab.value = name;
+            if (name === "history") loadHistory().catch(showError);
             nextTick(() => { if (stepHeading.value && stepHeading.value.focus) stepHeading.value.focus(); });
         };
         const restart = () => {
@@ -1295,55 +1354,70 @@ const ModernCorrectionsPage = {
         };
 
         // ----- history, commit, undo ---------------------------------------
-        const loadHistory = async () => {
-            const result = await call("history", { limit: 100 });
-            history.value = Array.isArray(result) ? result : [];
+        const historyMore = ref(false);
+        const historyBusy = ref(false);
+        let historyGeneration = 0;
+        const historyKey = (row) => row.event_type === "preview" ? `p:${row.outcome_id}`
+            : row.batch_id ? `b:${row.batch_id}` : `e:${row.event_id}`;
+        const loadHistory = async (append = false) => {
+            if (append && historyBusy.value) return;
+            const generation = ++historyGeneration;
+            historyBusy.value = true;
+            try {
+                const result = await call("history", { limit: CORRECTION_PAGE_SIZE + 1,
+                    offset: append ? history.value.length : 0 });
+                if (generation !== historyGeneration) return;
+                const rows = Array.isArray(result) ? result : [];
+                historyMore.value = rows.length > CORRECTION_PAGE_SIZE;
+                const page = rows.slice(0, CORRECTION_PAGE_SIZE);
+                const entries = append ? [...history.value, ...page] : page;
+                history.value = Array.from(new Map(entries.map(row => [historyKey(row), row])).values());
+            } finally {
+                if (generation === historyGeneration) historyBusy.value = false;
+            }
         };
+        const loadMore = () => loadHistory(true).catch(showError);
         const originOf = (row) => {
             const reference = String(row.evidence_reference || "");
             if (reference.startsWith("range:")) return "range";
             if (reference.startsWith("csv:")) return "file";
             return row.mode === "backfill" ? "backfill" : "day";
         };
-        const historyEntries = computed(() => {
-            const entries = [];
-            const batches = new Map();
-            for (const row of history.value) {
-                if (row.event_type !== "correction") continue;
-                if (row.batch_id) {
-                    let entry = batches.get(row.batch_id);
-                    if (!entry) {
-                        entry = { key: `b:${row.batch_id}`, batchId: row.batch_id, single: false, createdAt: row.created_at,
-                            dates: new Set(), metrics: new Set(), delta: 0, origin: originOf(row), undoable: false, undone: true, note: "" };
-                        batches.set(row.batch_id, entry);
-                        entries.push(entry);
-                    }
-                    entry.dates.add(row.target_date);
-                    entry.metrics.add(row.metric);
-                    entry.delta += Number(row.delta_kwh || 0);
-                    if (row.undoable) entry.undoable = true;
-                    if (!row.undone) entry.undone = false;
-                } else {
-                    entries.push({ key: `e:${row.event_id}`, eventId: row.event_id, single: true, createdAt: row.created_at,
-                        dates: new Set([row.target_date]), metrics: new Set([row.metric]), before: row.previous_effective_kwh,
-                        after: row.absolute_value_kwh, origin: originOf(row), undoable: row.undoable === true,
-                        undone: row.undone === true, note: row.reason_note || "" });
-                }
-            }
-            return entries.map((entry) => {
-                const dates = Array.from(entry.dates).sort();
+        const historyEntries = computed(() => history.value.map(row => {
+            const start = formatDate(row.start_date || row.target_date);
+            const end = formatDate(row.end_date || row.target_date);
+            const common = {
+                key: historyKey(row), createdText: correctionDateTime(row.created_at),
+                daysText: start === end ? start : `${start} – ${end}`,
+                metricText: (row.metrics || [row.metric]).map(metricLabel).join(", "),
+            };
+            if (row.event_type === "preview") {
+                const confirmation = row.requires_confirmation == null ? "–"
+                    : t(row.requires_confirmation ? "corrections.history.required" : "corrections.history.optional");
                 return {
-                    ...entry,
-                    createdText: correctionDateTime(entry.createdAt),
-                    daysText: dates.length === 1 ? formatDate(dates[0])
-                        : t("corrections.history.days", { count: dates.length, start: formatDate(dates[0]), end: formatDate(dates[dates.length - 1]) }),
-                    metricText: Array.from(entry.metrics).map(metricLabel).join(", "),
-                    changeText: entry.single ? `${kwh(entry.before)} → ${kwh(entry.after)}`
-                        : t("corrections.history.sumChange", { value: signedKwh(entry.delta) }),
-                    originText: t(`corrections.history.origin_${entry.origin}`),
+                    ...common, preview: true,
+                    changeText: row.reason === "expired" ? t("corrections.history.expired")
+                        : t("corrections.history.rejected", {
+                            reason: correctionTranslate(`corrections.history.reasons.${row.reason}`)
+                                || friendly({ code: row.reason }).text,
+                        }),
+                    originText: t("corrections.history.preview"),
+                    note: t("corrections.history.details", { rows: row.input_rows,
+                        findings: row.findings_open ?? "–", confirmation }),
                 };
-            });
-        });
+            }
+            const single = !row.batch_id;
+            const change = signedKwh(row.delta_kwh);
+            return {
+                ...common, single, batchId: row.batch_id, eventId: row.event_id,
+                daysText: row.days > 1 ? t("corrections.history.days", { count: row.days, start, end }) : start,
+                undoable: Boolean(row.undoable), undone: Boolean(row.undone), partial: Boolean(row.partially_undone),
+                note: row.reason_note,
+                changeText: single ? `${kwh(row.previous_effective_kwh)} → ${kwh(row.absolute_value_kwh)} (${change})`
+                    : t("corrections.history.sumChange", { value: change }),
+                originText: t(`corrections.history.origin_${originOf(row)}`),
+            };
+        }));
         const commit = async () => {
             const value = review.value;
             if (!value || !canApply.value) return;
@@ -1353,7 +1427,8 @@ const ModernCorrectionsPage = {
                 const result = await call(operation, { preview_token: value.token,
                     idempotency_key: reviewKey.value, confirmed_large_change: confirmLarge.value });
                 invalidateReview();
-                done.value = { kind: value.kind, eventId: result?.event_id ?? null,
+                done.value = { kind: value.kind, days: new Set(value.rows.map(row => row.date)).size,
+                    eventId: result?.event_id ?? null,
                     batchId: value.kind === "day" ? null : (result?.batch_id ?? null), undone: false };
                 showMessage("");
                 setStep(5);
@@ -1361,8 +1436,14 @@ const ModernCorrectionsPage = {
             } catch (error) {
                 const info = friendly(error);
                 lockFrom(error);
-                reviewError.value = info.text;
-                reviewErrorCode.value = info.code;
+                if (error.code === "second_confirmation_required" && !value.needsConfirm) {
+                    // Another participant became known or changed after the review.
+                    invalidateReview();
+                    reviewError.value = t("corrections.review.refreshBalance");
+                } else {
+                    reviewError.value = info.text;
+                    reviewErrorCode.value = info.code;
+                }
             } finally { commitBusy.value = false; }
         };
         const undoDone = async () => {
@@ -1378,13 +1459,16 @@ const ModernCorrectionsPage = {
             finally { undoBusy.value = false; }
         };
         const undoEntry = async (entry) => {
-            if (!window.confirm(t(entry.single ? "corrections.undoAsk" : "corrections.undoBatchConfirm"))) return;
+            if (undoBusy.value || !window.confirm(t(entry.single ? "corrections.undoAsk" : "corrections.undoBatchConfirm"))) return;
+            undoBusy.value = true;
             try {
                 if (entry.single) await call("undo", { event_id: entry.eventId, idempotency_key: correctionRandomId() });
                 else await call("undo_batch", { batch_id: entry.batchId, idempotency_key: correctionRandomId() });
                 showMessage(t("corrections.undone"));
+                if (step.value === 3 && sel.form === "day") await loadContext();
                 await loadHistory();
             } catch (error) { showError(error); }
+            finally { undoBusy.value = false; }
         };
         const downloadTemplate = async () => {
             if (templateProblem.value) return;
@@ -1430,13 +1514,13 @@ const ModernCorrectionsPage = {
         });
         return {
             bridgeHost, stepHeading, loading, locked, message, messageError, messageCode, tab, step, stepItems, crumb,
-            latestCompletedDate, history, historyEntries, batteryOpen, mainTiles, batteryTiles, flowTiles, sel, day, range,
+            latestCompletedDate, history, historyEntries, historyBusy, historyMore, loadMore, batteryOpen, mainTiles, batteryTiles, flowTiles, sel, day, range,
             meter, fileOpts, fileObj, fileName, fileInputKey, fileError, formIds, isFile, dayBackfill, dayValue, dayValueHint,
             weightingModel, rangePlan, templateProblem, templateBusy, formatBox, contextData, contextBusy, contextError,
             review, reviewBusy, reviewError, reviewErrorCode, confirmLarge, commitBusy, undoBusy, rowPage, findingPage, done,
             pageCount, pagedRows, findingPageCount, pagedFindings, summaryText, detectedText, rejectionRows, ambiguity,
             canApply, applyHint, decisions, decisionsLocked, hasDecisions, t, label, number, kwh, signedKwh, formatDate, hourLabel,
-            metricLabel, findingText, balanceText, rowLocked, acceptFinding, skipFinding, canSuggest, suggestFinding,
+            metricLabel, findingText, balanceText, balancePageSize: BALANCE_PAGE_SIZE, rowLocked, acceptFinding, skipFinding, canSuggest, suggestFinding,
             canWithdraw, withdraw, decideAll, restoreLine, resetAndReview, chooseAmbiguity, chooseTile, chooseForm,
             goInput, goBack, showTab, restart, onFile, startReview, commit, undoDone, undoEntry, downloadTemplate,
         };

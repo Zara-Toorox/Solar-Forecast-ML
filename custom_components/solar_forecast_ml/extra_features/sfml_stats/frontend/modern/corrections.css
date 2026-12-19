@@ -105,8 +105,15 @@
 .corrections-chip { display: inline-block; padding: 4px 9px; border-radius: 999px; background: var(--surface-inset); color: var(--text-secondary); font-size: .75rem; font-weight: 800; }
 .corrections-chip.ok { color: var(--success); background: color-mix(in srgb, var(--success) 14%, transparent); }
 .corrections-danger { color: var(--danger); font-weight: 800; display: grid; gap: 6px; }
-.corrections-confirm { grid-template-columns: auto 1fr !important; align-items: center; }
-.corrections-confirm input { width: auto; min-height: auto; }
+.corrections-balance { margin: 12px 0; border-left: 4px solid var(--warning); }
+.corrections-balance h4 { color: var(--warning); }
+.corrections-balance summary { cursor: pointer; font-weight: 700; color: var(--text-primary); padding: 6px 0; }
+.corrections-balance ul { display: grid; gap: 5px; list-style: none; padding: 0; margin: 6px 0 12px; }
+.corrections-balance li { display: flex; justify-content: space-between; gap: 12px; font-variant-numeric: tabular-nums; }
+.corrections-balance .corrections-pager { flex-wrap: wrap; }
+.corrections-submit { position: sticky; bottom: 0; z-index: 1; padding: 12px; align-items: center; background: var(--bg-card); border: 1px solid var(--warning); border-radius: var(--radius-lg); }
+.corrections-submit .corrections-confirm { grid-template-columns: auto 1fr; align-items: center; flex: 1 1 230px; cursor: pointer; color: var(--text-primary); }
+.corrections-submit .corrections-confirm input { width: 20px; height: 20px; min-height: auto; accent-color: var(--accent); }
 .corrections-pager { display: flex; align-items: center; justify-content: center; gap: 12px; color: var(--text-secondary); font-size: .85rem; }
 .corrections-rejections { border: 1px solid var(--border-default); border-radius: var(--radius-lg); padding: 10px 14px; }
 .corrections-rejections summary { cursor: pointer; font-weight: 800; color: var(--text-primary); min-height: 32px; display: flex; align-items: center; }
@@ -133,6 +140,12 @@
     .corrections-tiles, .corrections-options { grid-template-columns: 1fr; }
     .corrections-tab-link { margin-left: 0; }
     .corrections-actions .button { flex: 1 1 100%; }
+    .corrections-submit .corrections-confirm { order: -1; flex-basis: 100%; }
+    .corrections-submit .button { flex: 1 1 auto; }
     .corrections-step-label { display: none; }
     .corrections-steps li.active .corrections-step-label { display: inline; }
+}
+
+@media (max-height: 480px) {
+    .corrections-submit { position: static; }
 }
