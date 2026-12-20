@@ -569,6 +569,7 @@ const buildWeatherChartModel = ({ history = {}, current = {}, hourly = [], metri
 };
 
 const ModernEAIWeatherPage = {
+    components: { WeatherMap: globalThis.window?.WeatherMap },
     template: `
         <section class="eai-weather-page" aria-labelledby="eai-weather-title">
             <header class="eai-weather-hero">
@@ -600,6 +601,8 @@ const ModernEAIWeatherPage = {
             <div v-else-if="error" class="eai-weather-state error" role="alert"><strong>Daten nicht verfügbar</strong><span>{{ error }}</span></div>
 
             <template v-else>
+                <weather-map :key="status.is_demo" :demo="status.is_demo"></weather-map>
+
                 <section class="eai-weather-now" aria-labelledby="weather-now-title">
                     <header><div><span class="eai-weather-eyebrow">{{ currentSourceEyebrow }}</span><h3 id="weather-now-title">Aktuelle Messwerte</h3></div><time>{{ dateTime(current.observed_at) }}</time></header>
                     <div class="eai-weather-now-grid">
