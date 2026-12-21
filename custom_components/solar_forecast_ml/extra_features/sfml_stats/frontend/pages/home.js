@@ -517,13 +517,11 @@ const _HomePage = {
                     <button v-if="!isSelectedToday" class="day-nav-today" type="button" @click="selectToday">{{ $t('common.today') }}</button>
                 </div>
             </div>
-            <!-- Hubble-Vertrauensband: ±Band um die Prognose, Dot-Skala, ein Begleiter-Satz -->
+            <!-- Hubble line: the forecast error of the tile below, its scale and one sentence -->
             <div class="hubble-trust-band" :class="'state-' + trustBand.state" role="status" :aria-label="$t('home.trustBand.title')">
                 <span class="hubble-trust-dot" :class="trustBand.state" :title="$t('home.trustBand.state.' + trustBand.state)"></span>
                 <span class="hubble-trust-title">{{ $t('home.trustBand.title') }}</span>
-                <span class="hubble-trust-value" :title="$t('home.trustBand.valueTitle')">{{ trustBand.label }}</span>
-                <span v-if="trustBand.bandPct != null" class="hubble-trust-meter" aria-hidden="true">
-                    <span class="hubble-trust-meter-band" :style="{ left: trustBand.bandLeft + '%', width: trustBand.bandWidth + '%' }"></span>
+                <span v-if="trustBand.markerLeft != null" class="hubble-trust-meter" aria-hidden="true">
                     <span class="hubble-trust-meter-center"></span>
                     <span v-if="trustBand.markerLeft != null" class="hubble-trust-meter-marker" :class="trustBand.state" :style="{ left: trustBand.markerLeft + '%' }"></span>
                 </span>
@@ -1584,62 +1582,40 @@ const _HomePage = {
 
         const trustBand = computed(() => {
             const forecast = forecastData.forecast || [];
-            const confidence = forecastData.confidence || [];
-            let sum = 0;
-            let spread = 0;
-            forecast.forEach((value, index) => {
-                if (value == null) return;
-                const kwh = Number(value) || 0;
-                const conf = confidence[index] || 50;
-                sum += kwh;
-                // Same half-width as the drawn P10/P90 band in updateForecastChart
-                spread += kwh * (100 - conf) / 150;
-            });
-            if (!(sum > 0)) {
-                return { state: 'idle', bandPct: null, label: '—', devLabel: '', markerLeft: null, bandLeft: 50, bandWidth: 0, sentence: t('home.trustBand.sentence.idle') };
+            const total = forecast.reduce((sum, value) => sum + (Number(value) || 0), 0);
+            if (!(total > 0)) {
+                return { state: 'idle', devLabel: '', markerLeft: null, sentence: t('home.trustBand.sentence.idle') };
             }
-            const bandPct = Math.max(1, Math.round((spread / sum) * 100));
-
-            // Running deviation over completed hours (whole day for past days)
-            const cutoff = isSelectedToday.value ? haCurrentHour() : 24;
-            const actual = actualChartRows();
-            let fcSoFar = 0;
-            let acSoFar = 0;
-            forecastData.hours.forEach((hour, index) => {
-                if (Number(hour) >= cutoff) return;
-                const act = actual[index];
-                const fc = forecast[index];
-                if (act == null || fc == null) return;
-                fcSoFar += Number(fc) || 0;
-                acSoFar += Number(act) || 0;
-            });
-            const dev = fcSoFar >= 0.3 ? Math.round(((acSoFar - fcSoFar) / fcSoFar) * 100) : null;
-
-            let state = bandPct <= 15 ? 'ok' : 'normal';
-            if (dev != null && Math.abs(dev) > bandPct) state = 'warn';
-
-            const capped = Math.min(bandPct, 50);
-            const bandLeft = 50 - capped;
-            const bandWidth = capped * 2;
+            // Same value as the "forecast error" tile; this line only puts it into words.
+            const raw = todayForecastErrorPercent.value;
+            const dev = raw == null || Number.isNaN(Number(raw)) ? null : Math.round(Number(raw) * 10) / 10;
+            const size = dev == null ? null : Math.abs(dev);
+            const state = size == null ? 'active' : size <= 15 ? 'ok' : size <= 35 ? 'normal' : 'warn';
             const markerLeft = dev == null ? null : 50 + Math.max(-50, Math.min(50, dev));
+            const final = forecastData.finalForecast || [];
+            const corrected = (forecastData.forecastRaw || []).some((value, index) => (
+                value != null && final[index] != null && Math.abs(Number(value) - Number(final[index])) > 0.0005
+            ));
+            const devText = size == null ? '' : window.SFMLI18n.formatNumber(size, 1);
 
             const shadow = shadowTimeline.value;
             let sentence;
-            if (state === 'warn') {
-                sentence = dev > 0
-                    ? t('home.trustBand.sentence.aboveBand', { dev: Math.abs(dev) })
-                    : t('home.trustBand.sentence.belowBand', { dev: Math.abs(dev) });
+            if (size != null && size > 15) {
+                const key = (dev > 0 ? 'aboveBand' : 'belowBand') + (corrected ? 'Corrected' : '');
+                sentence = t('home.trustBand.sentence.' + key, { dev: devText });
             } else if (shadow && shadow.afternoonWindow) {
                 sentence = t('home.trustBand.sentence.shadowAfternoon', { time: shadow.afternoonWindow.start, group: shadow.afternoonWindow.label });
             } else if (shadow && shadow.firstWindow) {
                 sentence = t('home.trustBand.sentence.shadowShort', { time: shadow.firstWindow.start, group: shadow.firstWindow.label });
-            } else if (state === 'normal') {
-                sentence = t('home.trustBand.sentence.wide');
-            } else {
+            } else if (size != null) {
                 sentence = t('home.trustBand.sentence.tight');
+            } else {
+                sentence = t('home.trustBand.sentence.pending');
             }
-            const devLabel = dev == null ? '' : t('home.trustBand.devLabel', { dev: `${dev >= 0 ? '+' : '−'}${Math.abs(dev)}` });
-            return { state, bandPct, label: `±${bandPct} %`, devLabel, markerLeft, bandLeft, bandWidth, sentence };
+            const devLabel = dev == null
+                ? ''
+                : t('home.trustBand.devLabel', { dev: `${dev > 0 ? '+' : dev < 0 ? '−' : ''}${devText}` });
+            return { state, devLabel, markerLeft, sentence };
         });
 
         const hasHybridForecast = computed(() => {
@@ -4373,7 +4349,7 @@ const _HomePage = {
             background: var(--accent, #22d3ee);
         }
         .hubble-energy-chain-route::after {
-            content: ;
+            content: "";
             position: absolute;
             top: 50%;
             right: -1px;
@@ -4431,7 +4407,7 @@ const _HomePage = {
         }
         .hubble-energy-chain-summary {
             display: grid;
-            grid-template-columns: minmax(230px, auto) minmax(0, 1fr);
+            grid-template-columns: minmax(0, 1fr) auto;
             align-items: center;
             gap: 12px 24px;
             margin-top: 9px;
@@ -4457,7 +4433,7 @@ const _HomePage = {
             font-size: 0.75rem;
         }
         .hubble-energy-chain-branch::before {
-            content: ;
+            content: "";
             width: 7px;
             height: 7px;
             border-radius: 50%;
@@ -5252,9 +5228,7 @@ const _HomePage = {
         .hubble-trust-dot.idle { background: var(--status-idle, #94a3b8); }
         .hubble-trust-dot.active, .hubble-trust-dot.demo { background: var(--status-active, #3ec9ff); box-shadow: 0 0 8px color-mix(in srgb, var(--accent, rgb(62, 201, 255)) 70%, transparent); }
         .hubble-trust-title { font-weight: 600; color: var(--text-primary); }
-        .hubble-trust-value { font-family: var(--font-mono); color: var(--solar, #fbbf24); font-weight: 700; }
         .hubble-trust-meter { position: relative; width: 96px; height: 8px; border-radius: 4px; background: rgba(148,163,184,0.15); overflow: hidden; flex: 0 0 96px; }
-        .hubble-trust-meter-band { position: absolute; top: 0; bottom: 0; background: color-mix(in srgb, var(--solar, rgb(251, 191, 36)) 35%, transparent); border-radius: 4px; }
         .hubble-trust-meter-center { position: absolute; top: 0; bottom: 0; left: 50%; width: 1px; background: color-mix(in srgb, var(--text-primary) 35%, transparent); }
         .hubble-trust-meter-marker { position: absolute; top: -1px; width: 4px; height: 10px; margin-left: -2px; border-radius: 2px; background: var(--status-ok, #22c55e); }
         .hubble-trust-meter-marker.normal { background: var(--status-normal, #f59e0b); }

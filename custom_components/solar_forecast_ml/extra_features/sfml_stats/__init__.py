@@ -1201,18 +1201,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         import asyncio
 
         try:
-            from .readers.forecast_comparison_reader import ForecastComparisonReader
-
-            reader = ForecastComparisonReader(
-                config_path / SOLAR_FORECAST_DB, hass=hass
-            )
-            needs_historical = not reader.is_available
+            needs_historical = not (config_path / SOLAR_FORECAST_DB).exists()
             if not needs_historical:
-                days = await reader.async_get_comparison_days(days=7)
-                needs_historical = sum(1 for d in days if d.has_data) < 7
+                needs_historical = await forecast_comparison_collector.async_days_with_data(7) < 7
             if needs_historical:
                 await asyncio.sleep(60)
                 await forecast_comparison_collector.async_collect_historical(days=7)
+            await forecast_comparison_collector.async_backfill_day_quality()
         except Exception as err:
             _LOGGER.error("Initial forecast collection failed: %s", err)
 

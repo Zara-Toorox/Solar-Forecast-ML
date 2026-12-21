@@ -23,7 +23,6 @@ const SFML_EXTERNAL_AUTH_TIMEOUT_MS = 10000;
 const SFML_API_BRIDGE_POST_TIMEOUT_MS = 60000;
 const SFML_DEV_MODE_TTL_MS = 30000;
 const SFML_DEV_GATED_PATHS = new Set([
-    "/api/sfml_stats/forecast_comparison",
     "/api/sfml_stats/weather_comparison",
     "/api/sfml_stats/ai_status",
     "/api/sfml_stats/solar/shadow_fingerprint",
