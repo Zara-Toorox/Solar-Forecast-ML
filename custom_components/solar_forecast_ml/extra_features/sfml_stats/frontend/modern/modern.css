@@ -649,7 +649,7 @@ textarea:focus-visible,
 
 .theme-control {
     display: grid;
-    grid-template-columns: repeat(3, 32px);
+    grid-template-columns: repeat(4, 32px);
     gap: 2px;
     padding: 3px;
     border: 1px solid var(--border-default);
@@ -1388,7 +1388,7 @@ textarea:focus-visible,
     }
 
     .theme-control {
-        grid-template-columns: repeat(3, 30px);
+        grid-template-columns: repeat(4, 30px);
     }
 
     .theme-control button {
@@ -1492,7 +1492,7 @@ textarea:focus-visible,
 
 @media (max-width: 480px) {
     .theme-control {
-        grid-template-columns: repeat(3, 28px);
+        grid-template-columns: repeat(4, 28px);
     }
 
     .theme-control button {
