@@ -61,6 +61,7 @@ const ICON_PATHS = {
     trophy: "M8 21h8M12 17v4M7 4h10v4a5 5 0 0 1-10 0V4ZM7 6H3v2a4 4 0 0 0 4 4M17 6h4v2a4 4 0 0 1-4 4",
     trend: "m3 17 6-6 4 4 8-9M17 6h4v4",
     layers: "m12 3 9 5-9 5-9-5 9-5ZM3 12l9 5 9-5M3 16.5l9 5 9-5",
+    neon: "M12 3l1.9 5.6 5.6 1.9-5.6 1.9L12 18l-1.9-5.6L4.5 10.5l5.6-1.9zM19 16v5M16.5 18.5h5",
     pylon: "M12 2 6.5 22M12 2l5.5 20M4 7h16M6 12h12M9.2 7l5.6 5M14.8 7l-5.6 5M8 17h8M4 22h16",
 };
 
@@ -120,7 +121,7 @@ const COPY = {
             support: ["Fehler melden", "Direkter Kanal zum Entwickler – mit Log-Auszug, ohne persönliche Daten"],
         },
         status: { live: "Aktuell", stale: "Veraltet", offline: "Nicht erreichbar", loading: "Verbinden" },
-        theme: { label: "Darstellung", auto: "Automatisch", light: "Hell", dark: "Dunkel" },
+        theme: { label: "Darstellung", auto: "Automatisch", light: "Hell", dark: "Dunkel", neon: "Neon" },
         updated: "Aktualisiert",
         navigation: "Navigation",
         skip: "Zum Inhalt springen",
@@ -168,7 +169,7 @@ const COPY = {
             support: ["Report a defect", "Direct channel to the developer – with log excerpt, without personal data"],
         },
         status: { live: "Current", stale: "Stale", offline: "Unavailable", loading: "Connecting" },
-        theme: { label: "Appearance", auto: "Automatic", light: "Light", dark: "Dark" },
+        theme: { label: "Appearance", auto: "Automatic", light: "Light", dark: "Dark", neon: "Neon" },
         updated: "Updated",
         navigation: "Navigation",
         skip: "Skip to content",
@@ -216,7 +217,7 @@ const COPY = {
             support: ["Zgłoś błąd", "Bezpośredni kanał do dewelopera – z fragmentem logu, bez danych osobowych"],
         },
         status: { live: "Aktualne", stale: "Nieaktualne", offline: "Niedostępne", loading: "Łączenie" },
-        theme: { label: "Wygląd", auto: "Automatyczny", light: "Jasny", dark: "Ciemny" },
+        theme: { label: "Wygląd", auto: "Automatyczny", light: "Jasny", dark: "Ciemny", neon: "Neon" },
         updated: "Aktualizacja",
         navigation: "Nawigacja",
         skip: "Przejdź do treści",
@@ -730,6 +731,7 @@ const ModernApp = {
             { id: "auto", icon: "monitor" },
             { id: "light", icon: "sun" },
             { id: "dark", icon: "moon" },
+            { id: "neon", icon: "neon" },
         ];
 
         const pages = {
@@ -792,6 +794,7 @@ const ModernApp = {
         }
 
         function resolveTheme() {
+            if (themeMode.value === "neon") return "dark";
             return themeMode.value === "auto"
                 ? (systemDark.value ? "dark" : "light")
                 : themeMode.value;
@@ -807,13 +810,26 @@ const ModernApp = {
                 window.dispatchEvent(new Event("sfml-modern-themechange"));
                 window.dispatchEvent(new Event("resize"));
             });
+            if (themeMode.value === "neon") window.SfmlNeon?.start();
         }
 
         function setThemeMode(mode) {
-            if (!["auto", "light", "dark"].includes(mode)) return;
-            themeMode.value = mode;
+            if (!["auto", "light", "dark", "neon"].includes(mode)) return;
+            // Neon also adjusts texts and charts, so it is switched on and off with a clean page.
+            const reload = mode !== themeMode.value && [mode, themeMode.value].includes("neon");
             localStorage.setItem("sfml-stats-modern-theme", mode);
+            if (reload) {
+                window.location.reload();
+                return;
+            }
+            themeMode.value = mode;
             applyTheme();
+        }
+
+        // Neon colours have to be in place before the first chart reads them.
+        if (themeMode.value === "neon") {
+            document.documentElement.setAttribute("data-theme", "dark");
+            document.documentElement.setAttribute("data-theme-mode", "neon");
         }
 
         function handlePageTheme(theme) {
