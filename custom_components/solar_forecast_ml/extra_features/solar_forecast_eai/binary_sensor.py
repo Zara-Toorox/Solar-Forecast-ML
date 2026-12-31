@@ -68,6 +68,10 @@ async def async_setup_entry(
             EAIWeatherIntelligenceBinarySensor(runtime, entry, description)
             for description in WEATHER_INTELLIGENCE_BINARY_SENSORS
         )
+    from .air_conditioning_entities import binary_sensors as air_conditioning_binary_sensors
+
+    if entities := air_conditioning_binary_sensors(runtime, entry):
+        async_add_entities(entities)
 
 
 class EAIBinarySensor(BinarySensorEntity):

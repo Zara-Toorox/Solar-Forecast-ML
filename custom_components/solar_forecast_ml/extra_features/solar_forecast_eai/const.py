@@ -3,7 +3,7 @@
 from datetime import timedelta
 
 DOMAIN = "solar_forecast_eai"
-VERSION = "62.0.2"
+VERSION = "80.0.0"
 CONFIG_ENTRY_VERSION = 4
 CONF_LICENSE_KEY = "license_key"
 CONF_LICENSE_STATUS = "license_status"
@@ -103,6 +103,11 @@ CONF_FEED_IN_TARIFF_UNIT = "feed_in_tariff_unit"
 CONF_LOW_PRICE_THRESHOLD_CT = "low_price_threshold_ct"
 CONF_WALLBOX_ENABLED = "wallbox_enabled"
 CONF_HEATING_ENABLED = "heating_enabled"
+CONF_AIR_CONDITIONING_ENABLED = "air_conditioning_enabled"
+CONF_AC_BALANCE_INCLUDED = "ac_balance_included"
+CONF_AC_DEVICE_CHOICE_OPT_IN = "ac_device_choice_opt_in"
+CONF_AC_OUTDOOR_UNITS = "ac_outdoor_units"
+CONF_AC_INDOOR_UNITS = "ac_indoor_units"
 CONF_WALLBOX_NAME = "wallbox_name"
 CONF_WALLBOX_POWER_ENTITY = "wallbox_power_entity"
 CONF_WALLBOX_ENERGY_TODAY_ENTITY = "wallbox_energy_today_entity"

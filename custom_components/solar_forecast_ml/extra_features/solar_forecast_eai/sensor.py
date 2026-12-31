@@ -423,6 +423,10 @@ async def async_setup_entry(
             EAIWeatherIntelligenceSensor(runtime, entry, description)
             for description in WEATHER_INTELLIGENCE_SENSORS
         )
+    from .air_conditioning_entities import sensors as air_conditioning_sensors
+
+    if entities := air_conditioning_sensors(runtime, entry):
+        async_add_entities(entities)
 
 
 class EAISensor(SensorEntity):

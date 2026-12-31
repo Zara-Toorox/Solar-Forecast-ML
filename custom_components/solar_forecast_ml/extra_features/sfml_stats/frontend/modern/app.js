@@ -31,6 +31,7 @@ function spockQuote(now = new Date()) {
 }
 
 const ICON_PATHS = {
+    report: "M5 3h10l4 4v14H5zM14 3v5h5M8 16l3-4 2 2 3-4M8 18h8",
     home: "M3 11.5 12 4l9 7.5M5.5 10v10h13V10M9.5 20v-6h5v6",
     solar: "M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.65 6.35l1.42-1.42M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8",
     weather: "M17.5 19H7a5 5 0 1 1 1.8-9.67A6 6 0 0 1 20 12a3.5 3.5 0 0 1-2.5 7ZM8 5l1-2M4.5 7.5 2-1M3 12H1",
@@ -110,11 +111,12 @@ const COPY = {
             settings: ["Systemstatus", "Konfiguration, Sensoren und Datenqualität"],
             corrections: ["Korrektur-Manager", "Tageswerte prüfen und berichtigen"],
             statistics: ["Auswertungen", "Kennzahlen für frei wählbare Zeiträume"],
+            energy_report: ["Energie-Report", "Jahre vergleichen, Monate auswerten und Messwerte prüfen"],
             grid_live: ["Stromnetz live", "Netzampel, CO₂, Strommix, Import und Export"],
             quality: ["Prognosegenauigkeit", "Wie gut die Prognose trifft, im Verlauf"],
             weather_energy: ["Wetter & Energie", "Bedingungen, Prognose und Ertrag gemeinsam analysieren"],
             eai: ["Wärmepumpe", "Verbrauch, Betrieb, Effizienz und Gebäudeverhalten"],
-            heating: ["AI-Heizung", "Räume, Thermostate, Abwesenheit"],
+            heating: ["Raumklima", "Räume, Thermostate, Abwesenheit"],
             mobility: ["E-Auto & Wallbox", "Laden nach PV, Preis und Abfahrtszeit"],
             eai_weather: ["Wetter / Klima", "Vorhersage für deinen Standort, Historie, Rekorde, Warnungen"],
             support: ["Fehler melden", "Direkter Kanal zum Entwickler – mit Log-Auszug, ohne persönliche Daten"],
@@ -158,11 +160,12 @@ const COPY = {
             settings: ["System Status", "Configuration, sensors and data quality"],
             corrections: ["Correction manager", "Check and correct daily values"],
             statistics: ["Reports", "Key figures for any period you choose"],
+            energy_report: ["Energy report", "Compare years, explore monthly totals and review readings"],
             grid_live: ["Grid live", "Traffic light, CO₂, power mix, imports and exports"],
             quality: ["Forecast accuracy", "How well the forecast hits, over time"],
             weather_energy: ["Weather & Energy", "Analyse conditions, forecast and yield together"],
             eai: ["Heat Pump", "Consumption, operation, efficiency and building response"],
-            heating: ["AI heating", "Rooms, thermostats, absence"],
+            heating: ["Room climate", "Rooms, thermostats, absence"],
             mobility: ["EV & wallbox", "Charging by PV, price and departure time"],
             eai_weather: ["Weather / climate", "Forecast for your location, history, records, warnings"],
             support: ["Report a defect", "Direct channel to the developer – with log excerpt, without personal data"],
@@ -206,11 +209,12 @@ const COPY = {
             settings: ["Stan systemu", "Konfiguracja, czujniki i jakość danych"],
             corrections: ["Menedżer korekt", "Sprawdzanie i korekta wartości dziennych"],
             statistics: ["Raporty", "Wskaźniki dla dowolnie wybranego okresu"],
+            energy_report: ["Raport energii", "Porównaj lata, podsumuj miesiące i sprawdź odczyty"],
             grid_live: ["Sieć na żywo", "Sygnał, CO₂, miks energii, import i eksport"],
             quality: ["Dokładność prognozy", "Jak trafna jest prognoza w czasie"],
             weather_energy: ["Pogoda i energia", "Wspólna analiza warunków, prognozy i uzysku"],
             eai: ["Pompa ciepła", "Zużycie, praca, efektywność i reakcja budynku"],
-            heating: ["Ogrzewanie AI", "Pomieszczenia, termostaty, nieobecność"],
+            heating: ["Klimat w pomieszczeniach", "Pomieszczenia, termostaty, nieobecność"],
             mobility: ["Auto elektryczne i wallbox", "Ładowanie wg PV, ceny i godziny wyjazdu"],
             eai_weather: ["Pogoda / klimat", "Prognoza dla twojej lokalizacji, historia, rekordy, ostrzeżenia"],
             support: ["Zgłoś błąd", "Bezpośredni kanał do dewelopera – z fragmentem logu, bez danych osobowych"],
@@ -420,6 +424,13 @@ function installModernChartDefaults() {
             chart.resize();
         };
         chartRefreshers.add(refreshTheme);
+        if (typeof chart.dispose === "function") {
+            const dispose = chart.dispose.bind(chart);
+            chart.dispose = () => {
+                chartRefreshers.delete(refreshTheme);
+                dispose();
+            };
+        }
         return chart;
     };
     window.addEventListener("sfml-modern-themechange", () => {
@@ -677,6 +688,7 @@ const ModernApp = {
                     { id: "gpm", icon: "energy" },
                     { id: "grid_live", icon: "pylon", license: "locked" },
                     { id: "statistics", icon: "quality", license: "locked" },
+                    { id: "energy_report", icon: "report", license: "demo" },
                 ],
             },
             {
@@ -753,6 +765,7 @@ const ModernApp = {
             ems: window.ModernEMSPage,
             corrections: window.ModernCorrectionsPage,
             statistics: window.ModernStatisticsPage,
+            energy_report: window.EnergyReportPage,
             grid_live: window.GridLivePage,
             settings: window.SettingsPage,
             tablet: window.TabletModesPage,
@@ -853,6 +866,7 @@ const ModernApp = {
         }
 
         function navigate(page, detail = "") {
+            if (page === "energy_report" && !detail) detail = "comparison";
             if (page === "smart_charging") {
                 page = "ems";
                 detail = "akku";
@@ -895,6 +909,10 @@ const ModernApp = {
             currentPage.value = page;
             if (page === "weather") {
                 currentDetail.value = weatherTab || "now";
+            } else if (page === "corrections") {
+                currentDetail.value = window.location.hash.slice("#corrections/".length);
+            } else if (page === "energy_report") {
+                currentDetail.value = hashDetail || "comparison";
             } else {
                 currentDetail.value = ["quality", "tomorrow"].includes(page) ? hashDetail : "";
             }

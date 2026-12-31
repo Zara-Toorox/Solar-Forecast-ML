@@ -32,6 +32,10 @@ async def async_setup_entry(
 ) -> None:
     runtime = hass.data[DOMAIN][entry.entry_id]
     config = {**entry.data, **entry.options}
+    from .air_conditioning_entities import switches as air_conditioning_switches
+
+    if entities := air_conditioning_switches(runtime, entry):
+        async_add_entities(entities)
     if not (config.get(CONF_HEAT_PUMP_ENABLED, True) or wallbox_enabled(entry)):
         return
     descriptions = tuple(

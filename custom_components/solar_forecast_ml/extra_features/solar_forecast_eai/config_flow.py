@@ -12,10 +12,13 @@ from homeassistant.data_entry_flow import FlowResult, section
 from homeassistant.helpers import selector
 
 from . import get_license_validator
+from . import air_conditioning_flow as ac_flow
 from .license.installation_block import async_prime_installation_block
 from .assignment_policy import is_allowed_shared_assignment
 from .const import (
     ADVANCED_SENSORS,
+    CONF_AC_BALANCE_INCLUDED,
+    CONF_AIR_CONDITIONING_ENABLED,
     CONF_BUILDING_REF,
     CONF_CAPABILITY_LEVEL,
     CONF_CIRCULATION_PUMP_ENTITY,
@@ -848,6 +851,12 @@ def _features_schema(defaults: dict[str, Any]) -> vol.Schema:
                 ),
             ): bool,
             vol.Required(
+                CONF_AIR_CONDITIONING_ENABLED,
+                default=_safe_bool_default(
+                    defaults.get(CONF_AIR_CONDITIONING_ENABLED), False
+                ),
+            ): bool,
+            vol.Required(
                 CONF_WEATHER_INTELLIGENCE_ENABLED,
                 default=_safe_bool_default(
                     defaults.get(CONF_WEATHER_INTELLIGENCE_ENABLED), False
@@ -1580,6 +1589,7 @@ class SolarForecastEAIConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     CONF_HEAT_PUMP_ENABLED,
                     CONF_WALLBOX_ENABLED,
                     CONF_HEATING_ENABLED,
+                    CONF_AIR_CONDITIONING_ENABLED,
                     CONF_WEATHER_INTELLIGENCE_ENABLED,
                 )
             ):
@@ -1839,9 +1849,33 @@ class SolarForecastEAIConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             step_id="automation_inputs", data_schema=_automation_schema()
         )
 
+    async def async_step_ac_add_unit(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            unit, errors = ac_flow.validate_unit(self.hass, self._data, user_input)
+            if unit is not None:
+                self._data[CONF_AC_BALANCE_INCLUDED] = user_input.get(
+                    CONF_AC_BALANCE_INCLUDED, True
+                ) is not False
+                ac_flow.add_unit(
+                    self._data, self._data, unit, user_input.get("outdoor_unit")
+                )
+                return await self.async_step_validation()
+        return self.async_show_form(
+            step_id="ac_add_unit",
+            data_schema=ac_flow.unit_schema(self._data, include_balance=True),
+            errors=errors,
+        )
+
     async def async_step_validation(
         self, user_input: dict[str, Any] | None = None
     ) -> FlowResult:
+        if self._data.get(CONF_AIR_CONDITIONING_ENABLED) and not ac_flow.units_configured(
+            self._data
+        ):
+            return await self.async_step_ac_add_unit()
         missing = _required_sensor_errors(self.hass, self._data)
         sensor_keys = (
             REQUIRED_SENSORS + STANDARD_SENSORS + ADVANCED_SENSORS + TECHNICAL_START_SENSORS
@@ -1961,6 +1995,7 @@ class SolarForecastEAIOptionsFlow(config_entries.OptionsFlow):
                 "hydraulics",
                 "sensors",
                 "wallbox",
+                "air_conditioning",
                 "weather_intelligence",
                 "automation",
             ],
@@ -1995,6 +2030,12 @@ class SolarForecastEAIOptionsFlow(config_entries.OptionsFlow):
                     or not _has_wallbox_demand_source(merged)
                 ):
                     self._pending_feature_steps.append("wallbox")
+                self._ac_from_features = bool(
+                    merged.get(CONF_AIR_CONDITIONING_ENABLED)
+                    and not ac_flow.units_configured(merged)
+                )
+                if self._ac_from_features:
+                    self._pending_feature_steps.append("ac_add_unit")
                 weather_entry_ids = {
                     entry.entry_id
                     for entry in self.hass.config_entries.async_entries(
@@ -2241,6 +2282,106 @@ class SolarForecastEAIOptionsFlow(config_entries.OptionsFlow):
             ),
             errors=errors,
         )
+
+    def _ac_config(self) -> dict[str, Any]:
+        return {**self.config_entry.data, **self._options}
+
+    async def async_step_air_conditioning(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        self._ac_from_features = False
+        return self.async_show_menu(
+            step_id="air_conditioning",
+            menu_options=ac_flow.menu_options(self._ac_config()),
+        )
+
+    async def async_step_ac_settings(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        if user_input is not None:
+            self._options.update(user_input)
+            if user_input.get(CONF_AIR_CONDITIONING_ENABLED) and not ac_flow.units_configured(
+                self._ac_config()
+            ):
+                return await self.async_step_ac_add_unit()
+            return await self.async_step_air_conditioning()
+        return self.async_show_form(
+            step_id="ac_settings",
+            data_schema=ac_flow.settings_schema(self._ac_config(), include_enabled=True),
+        )
+
+    async def async_step_ac_add_unit(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        errors: dict[str, str] = {}
+        config = self._ac_config()
+        if user_input is not None:
+            unit, errors = ac_flow.validate_unit(self.hass, config, user_input)
+            if unit is not None:
+                ac_flow.add_unit(self._options, config, unit, user_input.get("outdoor_unit"))
+                if getattr(self, "_ac_from_features", False):
+                    self._ac_from_features = False
+                    return await self._async_finish_feature_sequence()
+                return await self.async_step_air_conditioning()
+        return self.async_show_form(
+            step_id="ac_add_unit",
+            data_schema=ac_flow.unit_schema(config, include_balance=False),
+            errors=errors,
+        )
+
+    async def async_step_ac_remove_unit(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        config = self._ac_config()
+        if user_input is not None:
+            ac_flow.remove_units(self._options, config, list(user_input.get("units") or []))
+            return await self.async_step_air_conditioning()
+        if not ac_flow.units_configured(config):
+            return await self.async_step_air_conditioning()
+        return self.async_show_form(
+            step_id="ac_remove_unit", data_schema=ac_flow.remove_schema(config)
+        )
+
+    async def async_step_ac_outdoor_select(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        config = self._ac_config()
+        if user_input is not None:
+            self._ac_outdoor_id = str(user_input.get("outdoor_unit") or "")
+            return await self.async_step_ac_outdoor_edit()
+        if not ac_flow.units_configured(config):
+            return await self.async_step_air_conditioning()
+        return self.async_show_form(
+            step_id="ac_outdoor_select", data_schema=ac_flow.outdoor_select_schema(config)
+        )
+
+    async def async_step_ac_outdoor_edit(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        config = self._ac_config()
+        outdoor_id = getattr(self, "_ac_outdoor_id", "")
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            errors = ac_flow.update_outdoor(self._options, config, outdoor_id, user_input)
+            if not errors:
+                return await self.async_step_air_conditioning()
+        return self.async_show_form(
+            step_id="ac_outdoor_edit",
+            data_schema=ac_flow.outdoor_schema(config, outdoor_id),
+            errors=errors,
+        )
+
+    async def async_step_ac_save(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        config = self._ac_config()
+        if config.get(CONF_AIR_CONDITIONING_ENABLED) and not ac_flow.units_configured(config):
+            return self.async_show_form(
+                step_id="ac_settings",
+                data_schema=ac_flow.settings_schema(config, include_enabled=True),
+                errors={"base": "ac_unit_required"},
+            )
+        return self.async_create_entry(title="", data=self._options)
 
     async def async_step_wallbox(
         self, user_input: dict[str, Any] | None = None

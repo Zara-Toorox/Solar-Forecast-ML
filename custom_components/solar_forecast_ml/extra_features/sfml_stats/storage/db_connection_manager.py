@@ -240,6 +240,10 @@ _STATS_TABLES: dict[str, str] = {
         consumer_wallbox_cost_ct REAL, battery_soc_min REAL,
         battery_soc_avg REAL, battery_soc_max REAL, battery_soc_end REAL,
         data_source TEXT DEFAULT 'aggregator')""",
+    "stats_hourly_quality": """CREATE TABLE IF NOT EXISTS stats_hourly_quality (
+        hour_key TEXT NOT NULL, metric TEXT NOT NULL, date TEXT NOT NULL, hour INTEGER NOT NULL,
+        reason TEXT NOT NULL, raw_value REAL, detected_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY(hour_key, metric))""",
     "stats_hourly_billing_legacy_shadow": """CREATE TABLE IF NOT EXISTS stats_hourly_billing_legacy_shadow (
         hour_key TEXT PRIMARY KEY,
         price_ct_kwh REAL,

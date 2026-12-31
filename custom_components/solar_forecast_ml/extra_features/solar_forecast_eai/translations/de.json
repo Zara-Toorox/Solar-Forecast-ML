@@ -19,14 +19,16 @@
           "wallbox_enabled": "E-Mobilitäts-Intelligenz verwenden",
           "heating_enabled": "Raumheizung (Thermostate)",
           "weather_intelligence_enabled": "Weather-Fusion-Intelligenz verwenden",
-          "grid_price_enabled": "Strompreis-Intelligenz (GPM) verwenden"
+          "grid_price_enabled": "Strompreis-Intelligenz (GPM) verwenden",
+          "air_conditioning_enabled": "Klimaanlagen (Luft/Luft)"
         },
         "data_description": {
           "heat_pump_enabled": "Richtet Wärmepumpen-, Gebäude- und Thermikanalysen ein.",
           "wallbox_enabled": "Richtet passive Ladeempfehlungen für Wallbox oder Fahrzeug ein.",
           "heating_enabled": "Blendet in STATS die Seite Heizung ein (Premium).",
           "weather_intelligence_enabled": "Wertet eine installierte Weather-Fusion-AI-Prognose, lokale Messungen und Wetterrisiken aus.",
-          "grid_price_enabled": "Der dynamische Tarif läuft weiter. Aus schaltet nur die Premium-Gates: Tarifmodelle, CSV-Import und Monatskorrekturen."
+          "grid_price_enabled": "Der dynamische Tarif läuft weiter. Aus schaltet nur die Premium-Gates: Tarifmodelle, CSV-Import und Monatskorrekturen.",
+          "air_conditioning_enabled": "Richtet Empfehlungen für Split- und Multisplit-Klimaanlagen ein. Die STATS-Raumklima-Regelung schaltet die Geräte, EAI empfiehlt nur. Infrarot-Geräte werden nicht unterstützt."
         }
       },
       "sensor_sources": {
@@ -359,6 +361,38 @@
           "data_quality_tier": "Gemessen = Wärmemengenzähler, herstellerintern = WP-Schätzung, modelliert = EAI-Rechnung. Die Oberfläche zeigt diese Herkunft immer an.",
           "heat_supply_forecast_entity": "Optionaler Sensor mit Stundenwerten: Zeitzonenbehafteter Stundenbeginn, Einheit kW, Netto-Raumheizleistung nach Warmwasser und Abtauung sowie zugeordnete Zusatzwärme. Siehe Integrationsdokumentation."
         }
+      },
+      "ac_add_unit": {
+        "title": "Klimaanlage hinzufügen",
+        "description": "Ordne ein Innengerät zu. Unterstützt werden nur Geräte, die ihren Zustand zurückmelden; Infrarot-Steuerungen werden abgelehnt. Mehrere Innengeräte können sich ein Außengerät teilen.",
+        "data": {
+          "name": "Name",
+          "climate_entity": "Climate-Entität des Innengeräts",
+          "outdoor_unit": "Außengerät",
+          "priority": "Priorität (1 = höchste)",
+          "comfort_cool_c": "Komforttemperatur Kühlen",
+          "comfort_heat_c": "Komforttemperatur Heizen",
+          "room_temp_entity": "Raumtemperatursensor (optional)",
+          "humidity_entity": "Raumfeuchtesensor (optional)",
+          "power_entity": "Leistungssensor (optional)",
+          "energy_entity": "Energiezähler (optional)",
+          "window_entity": "Fensterkontakt (optional)",
+          "ac_balance_included": "Klimaverbrauch ist im gemessenen Hausverbrauch enthalten"
+        },
+        "data_description": {
+          "name": "Wird in EAI und STATS angezeigt.",
+          "climate_entity": "Innengerät mit Kühl- oder Heizbetrieb, das seinen Zustand zurückmeldet.",
+          "outdoor_unit": "Vorhandenes Außengerät wählen oder neuen Namen eingeben. Leer legt eines für dieses Innengerät an.",
+          "priority": "Geräte mit höherer Priorität erhalten PV-Überschuss zuerst.",
+          "comfort_cool_c": "Raumtemperatur, die EAI beim Kühlen anstrebt.",
+          "comfort_heat_c": "Raumtemperatur, die EAI beim Heizen anstrebt.",
+          "room_temp_entity": "Ohne Sensor nutzt EAI die vom Gerät gemeldete Temperatur.",
+          "humidity_entity": "Ermöglicht Empfehlungen zum Entfeuchten.",
+          "power_entity": "Live-Leistung ermöglicht PV-Bilanz, Taktdiagnose und das Lernen des Verbrauchs.",
+          "energy_entity": "Fortlaufender Zähler in kWh; dient dem Lernen des Verbrauchs.",
+          "window_entity": "Bei offenem Fenster lautet die Empfehlung „aus“.",
+          "ac_balance_included": "An (Standard): Der Hauszähler misst die Klimaanlagen mit. EAI zählt ihre Energie bei der Verteilung des PV-Überschusses dann nicht doppelt. Aus: Die Klimaanlagen hängen an einem eigenen Zähler außerhalb des Hausverbrauchs."
+        }
       }
     },
     "error": {
@@ -386,7 +420,16 @@
       "energy_today_not_daily": "Das ist ein Lebensdauer-Energiezähler. Stelle die Art der Energiezähler auf automatisch oder auf Lebensdauerzähler, damit EAI den Tageswert ableitet.",
       "invalid_energy_unit": "Diese Entität liefert keine Energie in Wh, kWh oder MWh.",
       "invalid_power_unit": "Diese Entität liefert keine Leistung in W, kW oder MW.",
-      "invalid_temperature_unit": "Diese Entität liefert keine Temperatur in °C, °F oder K."
+      "invalid_temperature_unit": "Diese Entität liefert keine Temperatur in °C, °F oder K.",
+      "ac_entity_missing": "Die Entität wurde nicht gefunden.",
+      "ac_assumed_state": "Dieses Gerät meldet seinen Zustand nicht zurück (zum Beispiel Infrarot). Es wird nicht unterstützt.",
+      "ac_no_cool_heat": "Das Gerät bietet keinen Kühlbetrieb. Es können nur Klimaanlagen mit Kühlfunktion hinzugefügt werden.",
+      "ac_duplicate": "Diese Climate-Entität ist bereits zugeordnet.",
+      "ac_limit": "Die Höchstzahl an Klimageräten ist erreicht.",
+      "ac_invalid_unit": "Die Eingaben konnten nicht gespeichert werden.",
+      "ac_min_max": "Die Höchstleistung darf nicht unter der Mindestleistung liegen.",
+      "ac_unit_required": "Füge mindestens ein Innengerät hinzu oder schalte die Funktion aus.",
+      "ac_duplicate_meter": "Dieser Zähler ist bereits einem anderen Innengerät zugeordnet. Ein gemeinsamer Zähler des Außengeräts gehört nur zu einem Innengerät."
     },
     "abort": {
       "not_confirmed": "Die Einrichtung wurde nicht bestätigt.",
@@ -409,7 +452,8 @@
           "wallbox": "E-Mobilität und Wallbox",
           "weather_intelligence": "Wetterintelligenz",
           "automation": "Automationssignale",
-          "hydraulics": "Einbau und Herkunft der Wärmemengen"
+          "hydraulics": "Einbau und Herkunft der Wärmemengen",
+          "air_conditioning": "Klimaanlagen"
         }
       },
       "features": {
@@ -420,14 +464,16 @@
           "wallbox_enabled": "E-Mobilitäts-Intelligenz verwenden",
           "heating_enabled": "Raumheizung (Thermostate)",
           "weather_intelligence_enabled": "Weather-Fusion-Intelligenz verwenden",
-          "grid_price_enabled": "Strompreis-Intelligenz (GPM) verwenden"
+          "grid_price_enabled": "Strompreis-Intelligenz (GPM) verwenden",
+          "air_conditioning_enabled": "Klimaanlagen (Luft/Luft)"
         },
         "data_description": {
           "heat_pump_enabled": "Aktiviert Wärmepumpen- und Gebäudeanalysen.",
           "wallbox_enabled": "Aktiviert Wallbox- und Fahrzeugempfehlungen.",
           "heating_enabled": "Blendet in STATS die Seite Heizung ein (Premium).",
           "weather_intelligence_enabled": "Aktiviert WFAI-Prognoseauswertung und Wetterrisiken.",
-          "grid_price_enabled": "Der dynamische Tarif läuft weiter. Aus schaltet nur die Premium-Gates: Tarifmodelle, CSV-Import und Monatskorrekturen."
+          "grid_price_enabled": "Der dynamische Tarif läuft weiter. Aus schaltet nur die Premium-Gates: Tarifmodelle, CSV-Import und Monatskorrekturen.",
+          "air_conditioning_enabled": "Richtet Empfehlungen für Split- und Multisplit-Klimaanlagen ein. Die STATS-Raumklima-Regelung schaltet die Geräte, EAI empfiehlt nur. Infrarot-Geräte werden nicht unterstützt."
         }
       },
       "sensor_sources": {
@@ -681,6 +727,87 @@
           "data_quality_tier": "Gemessen = Wärmemengenzähler, herstellerintern = WP-Schätzung, modelliert = EAI-Rechnung. Die Oberfläche zeigt diese Herkunft immer an.",
           "heat_supply_forecast_entity": "Optionaler Sensor mit Stundenwerten: Zeitzonenbehafteter Stundenbeginn, Einheit kW, Netto-Raumheizleistung nach Warmwasser und Abtauung sowie zugeordnete Zusatzwärme. Siehe Integrationsdokumentation."
         }
+      },
+      "ac_add_unit": {
+        "title": "Klimaanlage hinzufügen",
+        "description": "Ordne ein Innengerät zu. Unterstützt werden nur Geräte, die ihren Zustand zurückmelden; Infrarot-Steuerungen werden abgelehnt. Mehrere Innengeräte können sich ein Außengerät teilen.",
+        "data": {
+          "name": "Name",
+          "climate_entity": "Climate-Entität des Innengeräts",
+          "outdoor_unit": "Außengerät",
+          "priority": "Priorität (1 = höchste)",
+          "comfort_cool_c": "Komforttemperatur Kühlen",
+          "comfort_heat_c": "Komforttemperatur Heizen",
+          "room_temp_entity": "Raumtemperatursensor (optional)",
+          "humidity_entity": "Raumfeuchtesensor (optional)",
+          "power_entity": "Leistungssensor (optional)",
+          "energy_entity": "Energiezähler (optional)",
+          "window_entity": "Fensterkontakt (optional)"
+        },
+        "data_description": {
+          "name": "Wird in EAI und STATS angezeigt.",
+          "climate_entity": "Innengerät mit Kühl- oder Heizbetrieb, das seinen Zustand zurückmeldet.",
+          "outdoor_unit": "Vorhandenes Außengerät wählen oder neuen Namen eingeben. Leer legt eines für dieses Innengerät an.",
+          "priority": "Geräte mit höherer Priorität erhalten PV-Überschuss zuerst.",
+          "comfort_cool_c": "Raumtemperatur, die EAI beim Kühlen anstrebt.",
+          "comfort_heat_c": "Raumtemperatur, die EAI beim Heizen anstrebt.",
+          "room_temp_entity": "Ohne Sensor nutzt EAI die vom Gerät gemeldete Temperatur.",
+          "humidity_entity": "Ermöglicht Empfehlungen zum Entfeuchten.",
+          "power_entity": "Live-Leistung ermöglicht PV-Bilanz, Taktdiagnose und das Lernen des Verbrauchs.",
+          "energy_entity": "Fortlaufender Zähler in kWh; dient dem Lernen des Verbrauchs.",
+          "window_entity": "Bei offenem Fenster lautet die Empfehlung „aus“."
+        }
+      },
+      "air_conditioning": {
+        "title": "Klimaanlagen",
+        "description": "Klimaanlagen verwalten. Änderungen werden mit „Speichern und schließen“ übernommen.",
+        "menu_options": {
+          "ac_settings": "Funktion und Bilanzgrenze",
+          "ac_add_unit": "Innengerät hinzufügen",
+          "ac_remove_unit": "Innengeräte entfernen",
+          "ac_outdoor_select": "Außengerät bearbeiten",
+          "ac_save": "Speichern und schließen"
+        }
+      },
+      "ac_settings": {
+        "title": "Klimaanlagen",
+        "description": "Funktion ein- oder ausschalten und die Bilanzgrenze festlegen.",
+        "data": {
+          "air_conditioning_enabled": "Klimaanlagen verwenden",
+          "ac_balance_included": "Klimaverbrauch ist im gemessenen Hausverbrauch enthalten",
+          "ac_device_choice_opt_in": "Heizen mit Klimaanlagen nach belegter Ersparnis erlauben"
+        },
+        "data_description": {
+          "ac_balance_included": "An (Standard): Der Hauszähler misst die Klimaanlagen mit. EAI zählt ihre Energie bei der Verteilung des PV-Überschusses dann nicht doppelt. Aus: Die Klimaanlagen hängen an einem eigenen Zähler außerhalb des Hausverbrauchs.",
+          "air_conditioning_enabled": "Aus behält die eingerichteten Geräte, beendet aber alle Klima-Empfehlungen.",
+          "ac_device_choice_opt_in": "Aus (Standard): Die Gerätewahl bleibt Diagnose. An: Hat EAI wiederholt eine Netto-Ersparnis des Gebäudes belegt, darf es Heizen mit den Klimaanlagen statt der Wärmepumpe empfehlen."
+        }
+      },
+      "ac_remove_unit": {
+        "title": "Innengeräte entfernen",
+        "data": {
+          "units": "Zu entfernende Innengeräte"
+        },
+        "description": "Ausgewählte Innengeräte und nicht mehr genutzte Außengeräte werden entfernt."
+      },
+      "ac_outdoor_select": {
+        "title": "Außengerät bearbeiten",
+        "data": {
+          "outdoor_unit": "Außengerät"
+        },
+        "description": "Wähle das Außengerät, dessen Grenzen du ändern möchtest."
+      },
+      "ac_outdoor_edit": {
+        "title": "Außengerät",
+        "description": "Die Grenzen schonen den Verdichter. Die Mindestleistung ist die kleinste elektrische Aufnahme im Betrieb.",
+        "data": {
+          "name": "Name",
+          "min_electrical_w": "Elektrische Mindestleistung im Betrieb",
+          "max_electrical_w": "Elektrische Höchstleistung",
+          "mixed_mode": "Heizen und Kühlen gleichzeitig möglich",
+          "min_run_min": "Mindestlaufzeit",
+          "min_pause_min": "Mindestpause"
+        }
       }
     },
     "error": {
@@ -707,7 +834,16 @@
       "energy_today_not_daily": "Das ist ein Lebensdauer-Energiezähler. Stelle die Art der Energiezähler auf automatisch oder auf Lebensdauerzähler, damit EAI den Tageswert ableitet.",
       "invalid_energy_unit": "Diese Entität liefert keine Energie in Wh, kWh oder MWh.",
       "invalid_power_unit": "Diese Entität liefert keine Leistung in W, kW oder MW.",
-      "invalid_temperature_unit": "Diese Entität liefert keine Temperatur in °C, °F oder K."
+      "invalid_temperature_unit": "Diese Entität liefert keine Temperatur in °C, °F oder K.",
+      "ac_entity_missing": "Die Entität wurde nicht gefunden.",
+      "ac_assumed_state": "Dieses Gerät meldet seinen Zustand nicht zurück (zum Beispiel Infrarot). Es wird nicht unterstützt.",
+      "ac_no_cool_heat": "Das Gerät bietet keinen Kühlbetrieb. Es können nur Klimaanlagen mit Kühlfunktion hinzugefügt werden.",
+      "ac_duplicate": "Diese Climate-Entität ist bereits zugeordnet.",
+      "ac_limit": "Die Höchstzahl an Klimageräten ist erreicht.",
+      "ac_invalid_unit": "Die Eingaben konnten nicht gespeichert werden.",
+      "ac_min_max": "Die Höchstleistung darf nicht unter der Mindestleistung liegen.",
+      "ac_unit_required": "Füge mindestens ein Innengerät hinzu oder schalte die Funktion aus.",
+      "ac_duplicate_meter": "Dieser Zähler ist bereits einem anderen Innengerät zugeordnet. Ein gemeinsamer Zähler des Außengeräts gehört nur zu einem Innengerät."
     }
   },
   "entity": {
@@ -1038,6 +1174,28 @@
           "implausible": "Unplausibel",
           "ready": "Bereit"
         }
+      },
+      "ac_consumption_forecast_today": {
+        "name": "Klima: Verbrauchsprognose heute"
+      },
+      "ac_consumption_forecast_tomorrow": {
+        "name": "Klima: Verbrauchsprognose morgen"
+      },
+      "ac_cooling_demand_today": {
+        "name": "Klima: Kühlbedarf heute"
+      },
+      "ac_device_choice_savings": {
+        "name": "Klima: Ersparnis Gerätewahl (30 Tage)"
+      },
+      "ac_unit_recommendation": {
+        "name": "Klima {name}",
+        "state": {
+          "cool": "Kühlen",
+          "heat": "Heizen",
+          "dry": "Entfeuchten",
+          "off": "Aus",
+          "none": "Keine Empfehlung"
+        }
       }
     },
     "binary_sensor": {
@@ -1097,6 +1255,24 @@
       },
       "weather_forecast_stale": {
         "name": "Wetterprognose veraltet"
+      },
+      "ac_cooling_window_active": {
+        "name": "Klima: PV-Kühlfenster"
+      },
+      "ac_precool_recommended": {
+        "name": "Klima: Vorkühlen empfohlen"
+      },
+      "ac_heating_window_active": {
+        "name": "Klima: PV-Heizfenster"
+      },
+      "ac_operation_deferrable": {
+        "name": "Klima: Betrieb verschiebbar"
+      },
+      "ac_heat_warning_active": {
+        "name": "Klima: Hitze erwartet"
+      },
+      "ac_low_price_window_active": {
+        "name": "Klima: Niedrigpreisfenster"
       }
     },
     "switch": {
@@ -1111,6 +1287,9 @@
       },
       "wallbox_optimization": {
         "name": "Wallbox-Signale"
+      },
+      "ac_optimization": {
+        "name": "Klima-Optimierung"
       }
     }
   },

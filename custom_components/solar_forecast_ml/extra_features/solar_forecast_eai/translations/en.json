@@ -19,14 +19,16 @@
           "wallbox_enabled": "Use e-mobility intelligence",
           "heating_enabled": "Room heating (thermostats)",
           "weather_intelligence_enabled": "Use Weather Fusion intelligence",
-          "grid_price_enabled": "Use electricity-price intelligence (GPM)"
+          "grid_price_enabled": "Use electricity-price intelligence (GPM)",
+          "air_conditioning_enabled": "Air conditioners (air-to-air)"
         },
         "data_description": {
           "heat_pump_enabled": "Configure heat-pump, building and thermal analysis.",
           "wallbox_enabled": "Configure passive charging recommendations for a wallbox or vehicle.",
           "heating_enabled": "Shows the Heating page in STATS (Premium).",
           "weather_intelligence_enabled": "Evaluate an installed Weather Fusion AI forecast, local observations and weather risks.",
-          "grid_price_enabled": "Keeps the dynamic tariff running. Disable only the premium tariff models, CSV import and monthly corrections."
+          "grid_price_enabled": "Keeps the dynamic tariff running. Disable only the premium tariff models, CSV import and monthly corrections.",
+          "air_conditioning_enabled": "Sets up advisory recommendations for split and multi-split air conditioners. STATS room climate switches the devices; EAI only recommends. Infrared devices are not supported."
         }
       },
       "sensor_sources": {
@@ -359,6 +361,38 @@
           "data_quality_tier": "Measured = heat meter, manufacturer = heat-pump estimate, modelled = EAI calculation. The interface always shows this origin.",
           "heat_supply_forecast_entity": "Optional sensor with forecast entries: timezone-aware hourly start, unit kW, net space-heating capacity after hot water and defrost, and assigned auxiliary heat. See integration documentation."
         }
+      },
+      "ac_add_unit": {
+        "title": "Add air conditioner",
+        "description": "Assign one indoor unit. Only devices that report their state are supported; infrared remotes are rejected. Several indoor units can share one outdoor unit.",
+        "data": {
+          "name": "Name",
+          "climate_entity": "Climate entity of the indoor unit",
+          "outdoor_unit": "Outdoor unit",
+          "priority": "Priority (1 = highest)",
+          "comfort_cool_c": "Comfort temperature for cooling",
+          "comfort_heat_c": "Comfort temperature for heating",
+          "room_temp_entity": "Room temperature sensor (optional)",
+          "humidity_entity": "Room humidity sensor (optional)",
+          "power_entity": "Power sensor (optional)",
+          "energy_entity": "Energy meter (optional)",
+          "window_entity": "Window contact (optional)",
+          "ac_balance_included": "Air-conditioner consumption is part of the measured house consumption"
+        },
+        "data_description": {
+          "name": "Shown in EAI and STATS.",
+          "climate_entity": "Indoor unit with cooling or heating mode that reports its state.",
+          "outdoor_unit": "Pick an existing outdoor unit or type a new name. Empty creates one for this indoor unit.",
+          "priority": "Units with a higher priority get PV surplus first.",
+          "comfort_cool_c": "Room temperature EAI aims for while cooling.",
+          "comfort_heat_c": "Room temperature EAI aims for while heating.",
+          "room_temp_entity": "Without a sensor EAI uses the temperature reported by the device.",
+          "humidity_entity": "Enables dehumidifying recommendations.",
+          "power_entity": "Live power enables PV balance, cycle diagnosis and learning of the consumption.",
+          "energy_entity": "Cumulative meter in kWh; used for consumption learning.",
+          "window_entity": "An open window turns the recommendation to off.",
+          "ac_balance_included": "On (default): the air conditioners are measured by the house meter. EAI then avoids counting their energy twice when sharing PV surplus. Off: they have a separate meter outside the house consumption."
+        }
       }
     },
     "error": {
@@ -386,7 +420,16 @@
       "energy_today_not_daily": "This is a lifetime energy counter. Set the energy counter type to automatic or to lifetime counter so EAI derives the daily value.",
       "invalid_energy_unit": "This entity does not report energy in Wh, kWh or MWh.",
       "invalid_power_unit": "This entity does not report power in W, kW or MW.",
-      "invalid_temperature_unit": "This entity does not report temperature in °C, °F or K."
+      "invalid_temperature_unit": "This entity does not report temperature in °C, °F or K.",
+      "ac_entity_missing": "The entity was not found.",
+      "ac_assumed_state": "This device does not report its state (for example infrared). It is not supported.",
+      "ac_no_cool_heat": "The device offers no cooling mode. Only air conditioners with cooling can be added.",
+      "ac_duplicate": "This climate entity is already assigned.",
+      "ac_limit": "The maximum number of air conditioners is reached.",
+      "ac_invalid_unit": "The entries could not be saved.",
+      "ac_min_max": "Maximum power must not be lower than minimum power.",
+      "ac_unit_required": "Add at least one indoor unit or switch the function off.",
+      "ac_duplicate_meter": "This meter is already assigned to another indoor unit. A shared outdoor-unit meter belongs to only one indoor unit."
     },
     "abort": {
       "not_confirmed": "Setup was not confirmed.",
@@ -409,7 +452,8 @@
           "wallbox": "E-mobility and wallbox",
           "weather_intelligence": "Weather intelligence",
           "automation": "Automation signals",
-          "hydraulics": "Installation and origin of heat figures"
+          "hydraulics": "Installation and origin of heat figures",
+          "air_conditioning": "Air conditioners"
         }
       },
       "features": {
@@ -420,14 +464,16 @@
           "wallbox_enabled": "Use e-mobility intelligence",
           "heating_enabled": "Room heating (thermostats)",
           "weather_intelligence_enabled": "Use Weather Fusion intelligence",
-          "grid_price_enabled": "Use electricity-price intelligence (GPM)"
+          "grid_price_enabled": "Use electricity-price intelligence (GPM)",
+          "air_conditioning_enabled": "Air conditioners (air-to-air)"
         },
         "data_description": {
           "heat_pump_enabled": "Enable heat-pump and building analysis.",
           "wallbox_enabled": "Enable wallbox and vehicle recommendations.",
           "heating_enabled": "Shows the Heating page in STATS (Premium).",
           "weather_intelligence_enabled": "Enable WFAI forecast evaluation and weather risks.",
-          "grid_price_enabled": "Keeps the dynamic tariff running. Disable only the premium tariff models, CSV import and monthly corrections."
+          "grid_price_enabled": "Keeps the dynamic tariff running. Disable only the premium tariff models, CSV import and monthly corrections.",
+          "air_conditioning_enabled": "Sets up advisory recommendations for split and multi-split air conditioners. STATS room climate switches the devices; EAI only recommends. Infrared devices are not supported."
         }
       },
       "sensor_sources": {
@@ -681,6 +727,87 @@
           "data_quality_tier": "Measured = heat meter, manufacturer = heat-pump estimate, modelled = EAI calculation. The interface always shows this origin.",
           "heat_supply_forecast_entity": "Optional sensor with forecast entries: timezone-aware hourly start, unit kW, net space-heating capacity after hot water and defrost, and assigned auxiliary heat. See integration documentation."
         }
+      },
+      "ac_add_unit": {
+        "title": "Add air conditioner",
+        "description": "Assign one indoor unit. Only devices that report their state are supported; infrared remotes are rejected. Several indoor units can share one outdoor unit.",
+        "data": {
+          "name": "Name",
+          "climate_entity": "Climate entity of the indoor unit",
+          "outdoor_unit": "Outdoor unit",
+          "priority": "Priority (1 = highest)",
+          "comfort_cool_c": "Comfort temperature for cooling",
+          "comfort_heat_c": "Comfort temperature for heating",
+          "room_temp_entity": "Room temperature sensor (optional)",
+          "humidity_entity": "Room humidity sensor (optional)",
+          "power_entity": "Power sensor (optional)",
+          "energy_entity": "Energy meter (optional)",
+          "window_entity": "Window contact (optional)"
+        },
+        "data_description": {
+          "name": "Shown in EAI and STATS.",
+          "climate_entity": "Indoor unit with cooling or heating mode that reports its state.",
+          "outdoor_unit": "Pick an existing outdoor unit or type a new name. Empty creates one for this indoor unit.",
+          "priority": "Units with a higher priority get PV surplus first.",
+          "comfort_cool_c": "Room temperature EAI aims for while cooling.",
+          "comfort_heat_c": "Room temperature EAI aims for while heating.",
+          "room_temp_entity": "Without a sensor EAI uses the temperature reported by the device.",
+          "humidity_entity": "Enables dehumidifying recommendations.",
+          "power_entity": "Live power enables PV balance, cycle diagnosis and learning of the consumption.",
+          "energy_entity": "Cumulative meter in kWh; used for consumption learning.",
+          "window_entity": "An open window turns the recommendation to off."
+        }
+      },
+      "air_conditioning": {
+        "title": "Air conditioners",
+        "description": "Manage the air conditioners. Changes are saved with “Save and close”.",
+        "menu_options": {
+          "ac_settings": "Function and balance boundary",
+          "ac_add_unit": "Add indoor unit",
+          "ac_remove_unit": "Remove indoor units",
+          "ac_outdoor_select": "Edit outdoor unit",
+          "ac_save": "Save and close"
+        }
+      },
+      "ac_settings": {
+        "title": "Air conditioners",
+        "description": "Switch the function on or off and define the balance boundary.",
+        "data": {
+          "air_conditioning_enabled": "Use air conditioners",
+          "ac_balance_included": "Air-conditioner consumption is part of the measured house consumption",
+          "ac_device_choice_opt_in": "Allow heating with the air conditioners once savings are proven"
+        },
+        "data_description": {
+          "ac_balance_included": "On (default): the air conditioners are measured by the house meter. EAI then avoids counting their energy twice when sharing PV surplus. Off: they have a separate meter outside the house consumption.",
+          "air_conditioning_enabled": "Off keeps the configured devices but stops all air-conditioning recommendations.",
+          "ac_device_choice_opt_in": "Off (default): the device choice stays a diagnosis. On: when EAI has repeatedly proven net savings for the building, it may recommend heating with the air conditioners instead of the heat pump."
+        }
+      },
+      "ac_remove_unit": {
+        "title": "Remove indoor units",
+        "data": {
+          "units": "Indoor units to remove"
+        },
+        "description": "Selected indoor units and outdoor units no longer used are removed."
+      },
+      "ac_outdoor_select": {
+        "title": "Edit outdoor unit",
+        "data": {
+          "outdoor_unit": "Outdoor unit"
+        },
+        "description": "Choose the outdoor unit whose limits you want to change."
+      },
+      "ac_outdoor_edit": {
+        "title": "Outdoor unit",
+        "description": "Limits protect the compressor. Minimum power is the lowest electrical draw while running.",
+        "data": {
+          "name": "Name",
+          "min_electrical_w": "Minimum electrical power while running",
+          "max_electrical_w": "Maximum electrical power",
+          "mixed_mode": "Heating and cooling at the same time possible",
+          "min_run_min": "Minimum run time",
+          "min_pause_min": "Minimum pause"
+        }
       }
     },
     "error": {
@@ -707,7 +834,16 @@
       "energy_today_not_daily": "This is a lifetime energy counter. Set the energy counter type to automatic or to lifetime counter so EAI derives the daily value.",
       "invalid_energy_unit": "This entity does not report energy in Wh, kWh or MWh.",
       "invalid_power_unit": "This entity does not report power in W, kW or MW.",
-      "invalid_temperature_unit": "This entity does not report temperature in °C, °F or K."
+      "invalid_temperature_unit": "This entity does not report temperature in °C, °F or K.",
+      "ac_entity_missing": "The entity was not found.",
+      "ac_assumed_state": "This device does not report its state (for example infrared). It is not supported.",
+      "ac_no_cool_heat": "The device offers no cooling mode. Only air conditioners with cooling can be added.",
+      "ac_duplicate": "This climate entity is already assigned.",
+      "ac_limit": "The maximum number of air conditioners is reached.",
+      "ac_invalid_unit": "The entries could not be saved.",
+      "ac_min_max": "Maximum power must not be lower than minimum power.",
+      "ac_unit_required": "Add at least one indoor unit or switch the function off.",
+      "ac_duplicate_meter": "This meter is already assigned to another indoor unit. A shared outdoor-unit meter belongs to only one indoor unit."
     }
   },
   "entity": {
@@ -1038,6 +1174,28 @@
           "implausible": "Implausible",
           "ready": "Ready"
         }
+      },
+      "ac_consumption_forecast_today": {
+        "name": "Air conditioning: consumption forecast today"
+      },
+      "ac_consumption_forecast_tomorrow": {
+        "name": "Air conditioning: consumption forecast tomorrow"
+      },
+      "ac_cooling_demand_today": {
+        "name": "Air conditioning: cooling demand today"
+      },
+      "ac_device_choice_savings": {
+        "name": "Air conditioning: device choice savings (30 days)"
+      },
+      "ac_unit_recommendation": {
+        "name": "Air conditioning {name}",
+        "state": {
+          "cool": "Cool",
+          "heat": "Heat",
+          "dry": "Dry",
+          "off": "Off",
+          "none": "No recommendation"
+        }
       }
     },
     "binary_sensor": {
@@ -1097,6 +1255,24 @@
       },
       "weather_forecast_stale": {
         "name": "Weather forecast stale"
+      },
+      "ac_cooling_window_active": {
+        "name": "Air conditioning: PV cooling window"
+      },
+      "ac_precool_recommended": {
+        "name": "Air conditioning: pre-cooling recommended"
+      },
+      "ac_heating_window_active": {
+        "name": "Air conditioning: PV heating window"
+      },
+      "ac_operation_deferrable": {
+        "name": "Air conditioning: operation deferrable"
+      },
+      "ac_heat_warning_active": {
+        "name": "Air conditioning: heat expected"
+      },
+      "ac_low_price_window_active": {
+        "name": "Air conditioning: low price window"
       }
     },
     "switch": {
@@ -1111,6 +1287,9 @@
       },
       "wallbox_optimization": {
         "name": "Wallbox signals"
+      },
+      "ac_optimization": {
+        "name": "Air conditioning optimisation"
       }
     }
   },

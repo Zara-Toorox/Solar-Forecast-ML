@@ -1,0 +1,141 @@
+.energy-report-page,
+.energy-report-panel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.energy-report-page * { box-sizing: border-box; }
+.energy-report-page :is(header, div, section, article, label, input, select) { min-width: 0; }
+.energy-report-page .hubble-say-row { margin: 0; }
+.energy-report-page .chart-header { flex-wrap: wrap; }
+.energy-report-page :is(h3, h4, p) { margin: 0; }
+.energy-report-page p { max-width: 62ch; line-height: 1.5; color: var(--text-secondary); }
+.energy-report-page small { font-size: var(--fs-sm); color: var(--text-muted); }
+.energy-report-page .kpi-card { display: grid; align-content: start; gap: 4px; transform: none; }
+.energy-report-page .kpi-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); }
+.energy-report-page .kpi-label { margin: 0; hyphens: auto; }
+.energy-report-page .energy-report-print { display: none; }
+.energy-report-page .num { text-align: right; }
+.energy-report-page td { white-space: nowrap; }
+.energy-report-page th { overflow-wrap: normal; }
+.energy-report-page tfoot td { border-top: 1px solid var(--border-strong); }
+.energy-report-page .table-wrapper { border: 0; border-top: 1px solid var(--border-default); border-radius: 0; }
+.energy-report-page :is(button, input, select) { max-width: 100%; }
+.energy-report-page button { cursor: pointer; gap: 6px; }
+.energy-report-page button:disabled { opacity: .55; cursor: not-allowed; }
+.energy-report-page label { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; color: var(--text-secondary); font-size: var(--fs-md); }
+.energy-report-page option { color: var(--text-primary); background: var(--bg-card); }
+
+.energy-report-tabs,
+.energy-report-row,
+.energy-report-between,
+.energy-report-lead {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.energy-report-tabs { flex-wrap: nowrap; overflow-x: auto; padding: 6px 0; }
+.energy-report-tabs .tab-btn { flex: none; white-space: nowrap; }
+.energy-report-tabs .chip { justify-content: center; }
+.energy-report-between,
+.energy-report-lead { justify-content: space-between; gap: 16px; }
+.energy-report-lead { padding: 20px 0 12px; }
+.energy-report-lead > div:first-child { flex: 1 1 320px; }
+.energy-report-hero { display: block; font-size: clamp(1.6rem, 4vw, 3.5rem); font-weight: 400; line-height: 1.2; }
+.energy-report-hero small { font-size: var(--fs-section); }
+.energy-report-line { display: inline-block; vertical-align: middle; width: 24px; border-top: 2px solid var(--chart-actual); margin-right: 6px; }
+.energy-report-line.previous { border-top: 2px dashed var(--grid); }
+.energy-report-spark { width: 100%; height: 160px; overflow: hidden; }
+.energy-report-columns,
+.energy-report-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.energy-report-fields { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.energy-report-fields label { display: grid; align-content: end; }
+.energy-report-block { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border-default); }
+.energy-report-lineitem { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 6px 0; }
+.energy-report-lineitem + .energy-report-lineitem { border-top: 1px solid var(--border-subtle); }
+.energy-report-sheet { width: min(100%, 1080px); justify-self: center; }
+.energy-report-tools { width: min(100%, 1080px); justify-self: center; }
+.energy-report-sheet .energy-report-block > .chart-subtitle { margin-bottom: 12px; }
+.energy-report-sheet .energy-report-between,
+.energy-report-sheet .data-coverage-bar { margin-top: 14px !important; }
+.energy-report-sheet.wide,
+.energy-report-tools.wide { width: 100%; }
+.energy-report-step { min-width: 36px; font-size: var(--fs-title); }
+
+@media (max-width: 760px) {
+    .energy-report-columns,
+    .energy-report-fields { grid-template-columns: minmax(0, 1fr); }
+    .energy-report-page .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+    .energy-report-page .button { min-height: 44px; }
+    .energy-report-page .chart-header { align-items: flex-start; }
+    .energy-report-page .chart-header > .energy-report-row { flex: 1 1 100%; }
+    .energy-report-lead > .energy-report-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+    .energy-report-tools .energy-report-row { width: 100%; }
+}
+
+@media (max-width: 480px) {
+    .energy-report-page label { display: grid; flex: 1 1 100px; }
+    .energy-report-page .energy-report-tools label { flex-basis: 100%; }
+    .energy-report-page .energy-report-between { gap: 8px; }
+    .energy-report-lead .kpi-card { padding-right: 0 !important; }
+}
+
+@media (forced-colors: active) {
+    .energy-report-page button:is([aria-pressed="true"], [aria-selected="true"]) { outline: 2px solid currentColor; }
+}
+
+@page energy-report { size: A4 portrait; margin: 12mm; }
+@media print {
+    html:has(.energy-report-sheet),
+    body:has(.energy-report-sheet),
+    .modern-app:has(.energy-report-sheet),
+    .modern-app .app-column:has(.energy-report-sheet),
+    .modern-content:has(.energy-report-sheet),
+    .modern-page-frame:has(.energy-report-sheet),
+    .energy-report-page:has(.energy-report-sheet),
+    .energy-report-panel:has(.energy-report-sheet) {
+        page: energy-report;
+        margin: 0 !important;
+        padding: 0 !important;
+        min-height: 0;
+        width: 100%;
+        display: block;
+        background: none !important;
+        overflow: visible;
+        container-type: normal;
+    }
+    .modern-app:has(.energy-report-sheet) > :not(.app-column),
+    .app-column:has(.energy-report-sheet) > :not(.modern-content),
+    .energy-report-page:has(.energy-report-sheet) > :not(.energy-report-panel),
+    .energy-report-panel:has(.energy-report-sheet) > :not(.energy-report-sheet),
+    .energy-report-sheet :is(input, .energy-report-interactive) { display: none !important; }
+    .energy-report-sheet .energy-report-print { display: block; }
+    .energy-report-sheet .energy-report-print.demo-chip { display: inline-flex; }
+    .modern-app .energy-report-sheet {
+        color-scheme: light;
+        color: var(--text-primary);
+        background: var(--bg-card) !important;
+        border: 0 !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+        overflow: visible;
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
+    }
+    .energy-report-sheet .energy-report-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .energy-report-sheet .energy-report-fields { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .energy-report-sheet .kpi-grid { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+    .energy-report-sheet .energy-report-fields ~ .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+    .energy-report-sheet .kpi-card { animation: none; }
+    .energy-report-sheet .table-wrapper { overflow: visible; }
+    .energy-report-sheet thead { display: table-header-group; }
+    .energy-report-sheet tfoot { display: table-row-group; }
+    .energy-report-sheet :is(th, td) { padding: 2px 6px; }
+    .energy-report-sheet :is(tr, .kpi-grid, .energy-report-fields, .energy-report-columns, .energy-report-lineitem, .data-coverage-bar) { break-inside: avoid; }
+    .energy-report-sheet :is(header, h4, tbody tr:last-child) { break-after: avoid; }
+}

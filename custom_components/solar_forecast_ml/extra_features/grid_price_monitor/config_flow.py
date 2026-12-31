@@ -41,6 +41,17 @@ from .const import (
     CONF_FIXED,
     CONF_FIXED_TOTAL_PRICE,
     CONF_GRID_FEE,
+    CONF_GRID_FEE_ENABLED,
+    CONF_GRID_FEE_HIGH_WINDOWS,
+    CONF_GRID_FEE_LOW_WINDOWS,
+    CONF_GRID_FEE_PRICE_TYPE,
+    CONF_GRID_FEE_QUARTERS,
+    CONF_GRID_FEE_RATE_HIGH,
+    CONF_GRID_FEE_RATE_LOW,
+    CONF_GRID_FEE_RATE_STANDARD,
+    CONF_GRID_FEE_SCHEDULE,
+    CONF_GRID_FEE_VALID_FROM,
+    CONF_GRID_FEE_VALID_TO,
     CONF_LEGACY_ENTITLED,
     CONF_LICENSE_ID,
     CONF_LICENSE_KEY,
@@ -50,6 +61,12 @@ from .const import (
     CONF_SENSOR_ENTITY,
     CONF_SENSOR_PRICE,
     CONF_SENSOR_PRICE_TYPE,
+    CONF_SENSOR_SERIES,
+    CONF_SENSOR_SERIES_ATTRIBUTES,
+    CONF_SENSOR_SERIES_FORMAT,
+    CONF_SENSOR_SERIES_PRICE_FIELD,
+    CONF_SENSOR_SERIES_START_FIELD,
+    CONF_SENSOR_SERIES_UNIT,
     CONF_SENSOR_UNIT,
     CONF_TARIFF_MODE,
     CONF_TAXES_FEES,
@@ -81,12 +98,21 @@ from .const import (
     DEFAULT_PROVIDER_MARKUP,
     DEFAULT_TAXES_FEES,
     DOMAIN,
+    GRID_FEE_LEVEL_HIGH,
+    GRID_FEE_LEVEL_LOW,
+    GRID_FEE_LEVEL_STANDARD,
+    GRID_FEE_PRICE_TYPE_NET,
+    GRID_FEE_PRICE_TYPE_OPTIONS,
+    GRID_FEE_QUARTER_OPTIONS,
     LICENSE_STATUS_GRANDFATHERED,
     MAX_TARIFF_WINDOWS,
     NAME,
     SENSOR_PRICE_TYPE_NET,
     SENSOR_PRICE_TYPE_OPTIONS,
     SENSOR_PRICE_TYPE_TOTAL,
+    SENSOR_SERIES_CUSTOM,
+    SENSOR_SERIES_FORMAT_OPTIONS,
+    SENSOR_SERIES_NONE,
     SENSOR_UNIT_EUR_KWH,
     SENSOR_UNIT_OPTIONS,
     TARIFF_MODE_CSV_COMMUNITY,
@@ -616,6 +642,11 @@ def _sensor_schema(defaults: dict | None = None) -> vol.Schema:
         if entity
         else vol.Required(CONF_SENSOR_ENTITY)
     )
+    series = payload.get(CONF_SENSOR_SERIES) or {}
+    if not isinstance(series, dict):
+        series = {}
+    series_format = series.get("format")
+    series_unit = series.get("unit")
     return vol.Schema(
         {
             entity_key: selector.EntitySelector(
@@ -645,6 +676,40 @@ def _sensor_schema(defaults: dict | None = None) -> vol.Schema:
                     translation_key="sensor_price_type",
                 )
             ),
+            vol.Required(
+                CONF_SENSOR_SERIES_FORMAT,
+                default=(
+                    series_format
+                    if series_format in SENSOR_SERIES_FORMAT_OPTIONS
+                    else SENSOR_SERIES_NONE
+                ),
+            ): selector.SelectSelector(
+                selector.SelectSelectorConfig(
+                    options=list(SENSOR_SERIES_FORMAT_OPTIONS),
+                    mode=selector.SelectSelectorMode.DROPDOWN,
+                    translation_key="sensor_series_format",
+                )
+            ),
+            vol.Required(
+                CONF_SENSOR_SERIES_UNIT,
+                default=series_unit if series_unit in SENSOR_UNIT_OPTIONS else SENSOR_UNIT_EUR_KWH,
+            ): selector.SelectSelector(
+                selector.SelectSelectorConfig(
+                    options=list(SENSOR_UNIT_OPTIONS),
+                    mode=selector.SelectSelectorMode.DROPDOWN,
+                    translation_key="sensor_unit",
+                )
+            ),
+            _optional_text_field(
+                CONF_SENSOR_SERIES_ATTRIBUTES,
+                ", ".join(str(item) for item in series.get("attributes") or []) or None,
+            ): selector.TextSelector(),
+            _optional_text_field(
+                CONF_SENSOR_SERIES_START_FIELD, str(series.get("start_field") or "") or None
+            ): selector.TextSelector(),
+            _optional_text_field(
+                CONF_SENSOR_SERIES_PRICE_FIELD, str(series.get("price_field") or "") or None
+            ): selector.TextSelector(),
         }
     )
 
@@ -710,6 +775,177 @@ def _sensor_pricing_schema(defaults: dict | None, default_vat: int) -> vol.Schem
     )
 
 
+def _grid_fee_rate_field(key: str, rates: dict[str, Any], level: str) -> Any:
+    value = rates.get(level)
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        return vol.Required(key, default=float(value))
+    return vol.Required(key)
+
+
+def _optional_text_field(key: str, current: str | None) -> Any:
+    if current:
+        return vol.Optional(key, description={"suggested_value": current})
+    return vol.Optional(key)
+
+
+def _grid_fee_schema(current: dict[str, Any] | None) -> vol.Schema:
+    """Time-variable grid fee of the dynamic tariff (EnWG §14a module 3)."""
+    from .tariffs.grid_fee_schedule import format_window_text
+
+    payload = (current or {}).get(CONF_GRID_FEE_SCHEDULE) or {}
+    if not isinstance(payload, dict):
+        payload = {}
+    rates = payload.get("rates") or {}
+    if not isinstance(rates, dict):
+        rates = {}
+    windows = [w for w in payload.get("windows") or [] if isinstance(w, dict)]
+    price_type = payload.get("price_type")
+    quarters = [str(q) for q in payload.get("quarters") or [] if str(q) in GRID_FEE_QUARTER_OPTIONS]
+    rate_selector = selector.NumberSelector(
+        selector.NumberSelectorConfig(
+            min=0,
+            max=100,
+            step=0.001,
+            unit_of_measurement="ct/kWh",
+            mode=selector.NumberSelectorMode.BOX,
+        ),
+    )
+    return vol.Schema(
+        {
+            vol.Required(
+                CONF_GRID_FEE_ENABLED, default=bool(payload.get("enabled"))
+            ): selector.BooleanSelector(),
+            vol.Required(
+                CONF_GRID_FEE_PRICE_TYPE,
+                default=(
+                    price_type
+                    if price_type in GRID_FEE_PRICE_TYPE_OPTIONS
+                    else GRID_FEE_PRICE_TYPE_NET
+                ),
+            ): selector.SelectSelector(
+                selector.SelectSelectorConfig(
+                    options=list(GRID_FEE_PRICE_TYPE_OPTIONS),
+                    mode=selector.SelectSelectorMode.DROPDOWN,
+                    translation_key="grid_fee_price_type",
+                )
+            ),
+            _grid_fee_rate_field(CONF_GRID_FEE_RATE_LOW, rates, GRID_FEE_LEVEL_LOW): rate_selector,
+            _grid_fee_rate_field(
+                CONF_GRID_FEE_RATE_STANDARD, rates, GRID_FEE_LEVEL_STANDARD
+            ): rate_selector,
+            _grid_fee_rate_field(CONF_GRID_FEE_RATE_HIGH, rates, GRID_FEE_LEVEL_HIGH): rate_selector,
+            _optional_text_field(
+                CONF_GRID_FEE_LOW_WINDOWS, format_window_text(windows, GRID_FEE_LEVEL_LOW)
+            ): selector.TextSelector(),
+            _optional_text_field(
+                CONF_GRID_FEE_HIGH_WINDOWS, format_window_text(windows, GRID_FEE_LEVEL_HIGH)
+            ): selector.TextSelector(),
+            vol.Required(
+                CONF_GRID_FEE_QUARTERS,
+                default=quarters or list(GRID_FEE_QUARTER_OPTIONS),
+            ): selector.SelectSelector(
+                selector.SelectSelectorConfig(
+                    options=list(GRID_FEE_QUARTER_OPTIONS),
+                    multiple=True,
+                    mode=selector.SelectSelectorMode.LIST,
+                    translation_key="grid_fee_quarter",
+                )
+            ),
+            _optional_text_field(
+                CONF_GRID_FEE_VALID_FROM,
+                str(payload.get("valid_from") or "") or date.today().replace(day=1, month=1).isoformat(),
+            ): selector.DateSelector(),
+            _optional_text_field(
+                CONF_GRID_FEE_VALID_TO, str(payload.get("valid_to") or "") or None
+            ): selector.DateSelector(),
+        }
+    )
+
+
+def _grid_fee_schedule_enabled(data: dict[str, Any] | None) -> bool:
+    payload = (data or {}).get(CONF_GRID_FEE_SCHEDULE)
+    return isinstance(payload, dict) and bool(payload.get("enabled"))
+
+
+def _uses_dynamic_base(data: dict[str, Any]) -> bool:
+    """True when aWATTar prices the slots (dynamic, or CSV on a dynamic base)."""
+    mode = str(data.get(CONF_TARIFF_MODE, TARIFF_MODE_DYNAMIC) or TARIFF_MODE_DYNAMIC)
+    if mode == TARIFF_MODE_DYNAMIC:
+        return True
+    return mode == TARIFF_MODE_CSV_COMMUNITY and _csv_community_base_mode(data) == TARIFF_MODE_DYNAMIC
+
+
+def _parse_grid_fee_input(
+    user_input: dict[str, Any], current: dict[str, Any]
+) -> tuple[dict[str, Any] | None, str | None]:
+    """Stored payload for the options entry, or an error key."""
+    from .tariffs.grid_fee_schedule import GridFeeScheduleError, schedule_from_input
+
+    if not user_input.get(CONF_GRID_FEE_ENABLED):
+        previous = current.get(CONF_GRID_FEE_SCHEDULE)
+        payload = dict(previous) if isinstance(previous, dict) else {}
+        payload["enabled"] = False
+        return payload, None
+    try:
+        schedule = schedule_from_input(
+            price_type=str(user_input.get(CONF_GRID_FEE_PRICE_TYPE) or GRID_FEE_PRICE_TYPE_NET),
+            rate_low=user_input.get(CONF_GRID_FEE_RATE_LOW),
+            rate_standard=user_input.get(CONF_GRID_FEE_RATE_STANDARD),
+            rate_high=user_input.get(CONF_GRID_FEE_RATE_HIGH),
+            low_windows=user_input.get(CONF_GRID_FEE_LOW_WINDOWS),
+            high_windows=user_input.get(CONF_GRID_FEE_HIGH_WINDOWS),
+            quarters=list(user_input.get(CONF_GRID_FEE_QUARTERS) or []),
+            valid_from=user_input.get(CONF_GRID_FEE_VALID_FROM),
+            valid_to=user_input.get(CONF_GRID_FEE_VALID_TO),
+        )
+    except GridFeeScheduleError as err:
+        return None, err.code
+    return schedule.as_payload(), None
+
+
+def _grid_fee_form_echo(user_input: dict[str, Any]) -> dict[str, Any]:
+    """Keep the entered values when the form is shown again with an error."""
+    from .tariffs.grid_fee_schedule import GridFeeScheduleError, parse_window_text
+
+    windows: list[dict[str, str]] = []
+    for level, key in (
+        (GRID_FEE_LEVEL_LOW, CONF_GRID_FEE_LOW_WINDOWS),
+        (GRID_FEE_LEVEL_HIGH, CONF_GRID_FEE_HIGH_WINDOWS),
+    ):
+        text = str(user_input.get(key) or "")
+        try:
+            pairs = parse_window_text(text)
+        except GridFeeScheduleError:
+            # Keep the raw text so the user can correct it.
+            for part in text.split(","):
+                if part.strip():
+                    start, _, end = part.strip().partition("-")
+                    windows.append({"start": start.strip(), "end": end.strip(), "level": level})
+            continue
+        for start, end in pairs:
+            windows.append(
+                {"start": f"{start // 60:02d}:{start % 60:02d}", "end": f"{end // 60:02d}:{end % 60:02d}", "level": level}
+            )
+    rates: dict[str, Any] = {}
+    for level, key in (
+        (GRID_FEE_LEVEL_LOW, CONF_GRID_FEE_RATE_LOW),
+        (GRID_FEE_LEVEL_STANDARD, CONF_GRID_FEE_RATE_STANDARD),
+        (GRID_FEE_LEVEL_HIGH, CONF_GRID_FEE_RATE_HIGH),
+    ):
+        value = user_input.get(key)
+        if isinstance(value, (int, float)) and not isinstance(value, bool):
+            rates[level] = value
+    return {
+        "enabled": bool(user_input.get(CONF_GRID_FEE_ENABLED)),
+        "price_type": user_input.get(CONF_GRID_FEE_PRICE_TYPE),
+        "rates": rates,
+        "windows": windows,
+        "quarters": list(user_input.get(CONF_GRID_FEE_QUARTERS) or []),
+        "valid_from": user_input.get(CONF_GRID_FEE_VALID_FROM) or "",
+        "valid_to": user_input.get(CONF_GRID_FEE_VALID_TO) or "",
+    }
+
+
 def _parse_vat_percent(raw: Any) -> int | None:
     """Whole VAT percentage 0-30, else None. A fraction is rejected, not truncated."""
     try:
@@ -743,13 +979,82 @@ def _parse_sensor_input(
         return None, "sensor_unit_mismatch"
     # A temporarily unavailable sensor is accepted; a text state is not a price.
     raw = str(state.state or "").strip().lower()
-    if raw not in ("unknown", "unavailable") and parse_number(state.state) is None:
+    unavailable = raw in ("unknown", "unavailable")
+    if not unavailable and parse_number(state.state) is None:
         return None, "sensor_not_numeric"
-    return {
+    payload: dict[str, Any] = {
         CONF_SENSOR_ENTITY: entity,
         CONF_SENSOR_UNIT: unit,
         CONF_SENSOR_PRICE_TYPE: price_type,
-    }, None
+    }
+    series, error = _parse_series_input(
+        user_input, state, check_data=not unavailable, sensor_unit=unit
+    )
+    if error:
+        return None, error
+    if series is not None:
+        payload[CONF_SENSOR_SERIES] = series
+    return payload, None
+
+
+def _parse_series_input(
+    user_input: dict[str, Any], state: Any, *, check_data: bool, sensor_unit: str
+) -> tuple[dict[str, Any] | None, str | None]:
+    """Series payload of the sensor step; None when no series is configured.
+
+    With an available sensor the attributes must already yield at least one
+    complete hour, so a wrong attribute or field name is reported here.
+    """
+    from .tariffs.sensor import parse_number, to_ct_per_kwh
+    from .tariffs.sensor_series import (
+        SeriesConfig,
+        parse_series,
+        current_raw,
+        raw_neighbours,
+        split_attribute_names,
+        unit_check_around,
+    )
+
+    layout = str(user_input.get(CONF_SENSOR_SERIES_FORMAT) or SENSOR_SERIES_NONE)
+    if layout == SENSOR_SERIES_NONE:
+        return None, None
+    if layout not in SENSOR_SERIES_FORMAT_OPTIONS:
+        return None, "sensor_series_invalid"
+    series_unit = str(user_input.get(CONF_SENSOR_SERIES_UNIT) or SENSOR_UNIT_EUR_KWH)
+    if series_unit not in SENSOR_UNIT_OPTIONS:
+        return None, "sensor_series_invalid"
+    attributes = split_attribute_names(user_input.get(CONF_SENSOR_SERIES_ATTRIBUTES))
+    start_field = str(user_input.get(CONF_SENSOR_SERIES_START_FIELD) or "").strip()
+    price_field = str(user_input.get(CONF_SENSOR_SERIES_PRICE_FIELD) or "").strip()
+    if layout == SENSOR_SERIES_CUSTOM and not (attributes and start_field and price_field):
+        return None, "sensor_series_custom_incomplete"
+    payload = {
+        "format": layout,
+        "attributes": attributes,
+        "start_field": start_field,
+        "price_field": price_field,
+        "unit": series_unit,
+    }
+    config = SeriesConfig.from_payload(payload)
+    if config is None:
+        return None, "sensor_series_invalid"
+    if check_data:
+        result = parse_series(
+            getattr(state, "attributes", None) or {},
+            config,
+            to_total=lambda price, _hour: price,
+        )
+        if not result.slots:
+            return None, "sensor_series_not_found"
+        state_value = parse_number(getattr(state, "state", None))
+        now = datetime.now()
+        if state_value is not None and unit_check_around(
+            to_ct_per_kwh(state_value, sensor_unit),
+            current_raw(result, now),
+            raw_neighbours(result, now),
+        ) == "conflict":
+            return None, "sensor_series_unit_mismatch"
+    return config.as_payload(), None
 
 
 def _parse_fixed_input(user_input: dict[str, Any]) -> tuple[dict[str, Any] | None, str | None]:
@@ -1319,6 +1624,10 @@ class GridPriceMonitorConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             vat_rate = int(vat_rate_str)
 
             use_calibration = user_input.get(CONF_USE_CALIBRATION, False)
+            if use_calibration and _grid_fee_schedule_enabled(self._existing_data):
+                # The 60/30/10 split would put part of the grid fee into taxes and markup.
+                errors["base"] = "calibration_with_grid_fee_schedule"
+                use_calibration = False
             grid_fee = user_input.get(CONF_GRID_FEE, DEFAULT_GRID_FEE)
             taxes_fees = user_input.get(CONF_TAXES_FEES, DEFAULT_TAXES_FEES)
             provider_markup = user_input.get(CONF_PROVIDER_MARKUP, DEFAULT_PROVIDER_MARKUP)
@@ -1747,6 +2056,7 @@ class GridPriceMonitorOptionsFlow(OptionsFlowWithReload):
             step_id="init",
             menu_options=[
                 "tariff",
+                "grid_fee",
                 "common",
                 "fee_history",
                 "license",
@@ -2377,6 +2687,37 @@ class GridPriceMonitorOptionsFlow(OptionsFlowWithReload):
             step_id="sensor_pricing",
             data_schema=_sensor_pricing_schema(current, default_vat),
             errors=errors,
+        )
+
+    async def async_step_grid_fee(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        """Time-variable grid fee (NT/ST/HT) on top of the dynamic exchange price."""
+        current = self._merged()
+        if not _uses_dynamic_base(current):
+            return self.async_abort(reason="grid_fee_requires_dynamic")
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            payload, error = _parse_grid_fee_input(user_input, current)
+            if error:
+                errors["base"] = error
+            else:
+                return self.async_create_entry(
+                    title="",
+                    data={**self.config_entry.options, CONF_GRID_FEE_SCHEDULE: payload},
+                )
+        defaults = current if user_input is None else {
+            **current,
+            CONF_GRID_FEE_SCHEDULE: _grid_fee_form_echo(user_input),
+        }
+        return self.async_show_form(
+            step_id="grid_fee",
+            data_schema=_grid_fee_schema(defaults),
+            errors=errors,
+            description_placeholders={
+                "grid_fee": f"{float(current.get(CONF_GRID_FEE, DEFAULT_GRID_FEE) or 0):.2f}",
+                "vat_rate": str(current.get(CONF_VAT_RATE, VAT_RATE_DE)),
+            },
         )
 
     def _promote_licensed_demo(self) -> None:

@@ -2,7 +2,7 @@
     const PROTOCOL = "sfml-heating-bridge-v1";
     const BRIDGE_PATH = "/sfml-stats-heating-bridge";
     const OPERATIONS = new Set(["status", "saveSettings", "addRoom", "updateRoom", "deleteRoom", "setActive", "resume", "setBoost", "clearBoost", "setVentilation", "clearVentilation"]);
-    const REASONS = ["locked", "disabled", "no_persons", "presence_home", "presence_unknown", "presence_pending", "presence_away", "window_open", "window_detected", "ventilation", "away_setback", "schedule_setback", "comfort", "preheat", "boost", "vacation", "pv_lift", "price_lift", "room_inactive", "thermostat_unavailable", "hvac_off", "hvac_switched", "mixed_reasons", "range_setpoint", "setpoint_unreadable", "within_band", "same_value", "decrease_limited", "increase_limited", "manual_override", "startup_hold", "write_failed", "awaiting_device", "device_not_responding", "outdoor_unavailable", "outdoor_missing", "forecast_unavailable"];
+    const REASONS = ["climate_in_use", "ac_unavailable", "ac_unsupported", "ac_blocked", "ac_manual_heating", "precool", "pv_surplus", "humidity", "defer", "min_run", "min_pause", "changeover", "mode_limit", "season_off", "locked", "disabled", "no_persons", "presence_home", "presence_unknown", "presence_pending", "presence_away", "window_open", "window_unknown", "window_detected", "ventilation", "away_setback", "schedule_setback", "comfort", "preheat", "boost", "vacation", "pv_lift", "price_lift", "room_inactive", "thermostat_unavailable", "hvac_off", "hvac_switched", "mixed_reasons", "range_setpoint", "setpoint_unreadable", "within_band", "same_value", "decrease_limited", "increase_limited", "manual_override", "startup_hold", "write_failed", "awaiting_device", "device_not_responding", "outdoor_unavailable", "outdoor_missing", "forecast_unavailable"];
     const BOOST_MINUTES = [30, 60, 120, 240, 480, 1440];
     const VENTILATION_MINUTES = [15, 30, 60];
     const HIDDEN_REASONS = ["same_value", "within_band", "startup_hold"];
@@ -177,8 +177,8 @@
         }
     }
 
-    const ROOM_FIELDS = ["name", "climate_entities", "temp_sensor", "window_sensor", "comfort_temp_c", "setback_temp_c", "presence_enabled", "schedule_enabled", "presence_persons", "window_detect", "lift_enabled", "schedule", "auto_hvac"];
-    const SETTINGS_FIELDS = ["base_temp_c", "frost_floor_c", "presence_entities", "away_delay_min", "outdoor_entity", "heating_limit_c", "vacation_start", "vacation_end", "lift_k", "lift_on_pv", "lift_on_cheap"];
+    const ROOM_FIELDS = ["name", "climate_entities", "temp_sensor", "window_sensor", "comfort_temp_c", "setback_temp_c", "climate_mode", "cool_temp_c", "cool_setback_c", "presence_enabled", "schedule_enabled", "presence_persons", "window_detect", "lift_enabled", "schedule", "auto_hvac"];
+    const SETTINGS_FIELDS = ["base_temp_c", "frost_floor_c", "presence_entities", "away_delay_min", "outdoor_entity", "heating_limit_c", "cooling_limit_c", "vacation_start", "vacation_end", "lift_k", "lift_on_pv", "lift_on_cheap"];
 
     function heatingWriteBody(operation, payload) {
         if (operation === "setActive") return { active: payload.active === true };
@@ -249,6 +249,7 @@
             presence_entities: [...(body.presence_entities || [])].map((id) => String(id)).sort(),
             away_delay_min: Number(body.away_delay_min),
             outdoor_entity: body.outdoor_entity || "",
+            cooling_limit_c: Number(body.cooling_limit_c ?? 22),
             heating_limit_c: limit == null || limit === "" ? 15 : Number(limit),
             vacation_start: body.vacation_start || "",
             vacation_end: body.vacation_end || "",
@@ -292,6 +293,7 @@
         target.away_delay_min = view.away_delay_min;
         target.outdoor_entity = view.outdoor_entity;
         target.heating_limit_c = view.heating_limit_c;
+        target.cooling_limit_c = view.cooling_limit_c;
         target.vacation_start = view.vacation_start;
         target.vacation_end = view.vacation_end;
         target.lift_k = view.lift_k;
@@ -305,6 +307,9 @@
         climate_entities: [],
         temp_sensor: "",
         window_sensor: "",
+        climate_mode: "heat",
+        cool_temp_c: 25,
+        cool_setback_c: "",
         comfort_temp_c: 21,
         setback_temp_c: "",
         presence_enabled: true,
@@ -404,7 +409,10 @@
                                         </div>
                                     </div>
                                     <div>
-                                        <p v-if="showReason(room.reason)" class="heating-reason" :class="reasonTone(room.reason)">{{ room.reason === 'preheat' ? text('heating.preheatFor', { time: formatTime(room.preheat_for) }) : reasonText(room.reason) }}</p>
+                                        <p v-if="room.climate_mode && room.climate_mode !== 'heat'" class="heating-reason">
+                                            {{ hvacText(room.climate_mode) }}<template v-if="room.climate_mode === 'auto' && ['cool','heat','off','dry'].includes(room.control_mode)"> · {{ hvacText(room.control_mode) }}</template>
+                                        </p>
+                                        <p v-if="showReason(room.reason)" class="heating-reason" :class="reasonTone(room.reason)">{{ room.reason === 'preheat' && room.preheat_for ? text('heating.preheatFor', { time: formatTime(room.preheat_for) }) : reasonText(room.reason) }}</p>
                                         <ul class="heating-facts">
                                             <li v-if="room.ventilation_until">{{ text('heating.ventilateUntil', { time: formatTime(room.ventilation_until) }) }}</li>
                                             <li v-if="room.boost_until">{{ text('heating.boostUntil', { temp: formatNumber(room.boost_temp_c, 1), time: formatTime(room.boost_until) }) }}</li>
@@ -413,17 +421,19 @@
                                             <li v-if="room.lift === 'pv_lift' || room.lift === 'price_lift'">{{ reasonText(room.lift) }}</li>
                                             <li v-if="room.presence">{{ text('heating.groupPresence', { state: presenceText(room.presence) }) }}</li>
                                         </ul>
-                                        <p class="heating-kepler">{{ keplerLine(room) }}</p>
+                                        <p v-if="room.climate_mode !== 'cool' || room.cooling_active === false" class="heating-kepler">{{ keplerLine(room) }}</p>
                                         <ul class="heating-facts">
                                             <li v-if="room.window_sensor"><ui-icon name="home" :size="16"></ui-icon>{{ room.window_open ? text('heating.windowOpen') : text('heating.windowClosed') }}</li>
                                             <li v-if="room.humidity_pct != null"><ui-icon name="weather" :size="16"></ui-icon>{{ text('heating.humidity') }} {{ formatNumber(room.humidity_pct, 0) }} %</li>
-                                            <li>{{ text('heating.setbackEffective', { temp: formatNumber(effectiveSetback(room), 1) }) }}</li>
+                                            <li v-if="isCooling(room)">{{ text('heating.coolSetback') }} · {{ formatTemp(room.cool_setback_c ?? Math.min(30, room.cool_temp_c + 3)) }}</li>
+                                            <li v-else>{{ text('heating.setbackEffective', { temp: formatNumber(effectiveSetback(room), 1) }) }}</li>
                                         </ul>
                                         <ul class="heating-people" v-if="status.persons && status.persons.length">
                                             <li v-for="person in status.persons" :key="person.entity_id" class="heating-person" :class="presenceKind(person.state)" :title="personTitle(person)" :aria-label="personTitle(person)">{{ initials(person.name, status.persons) }}<i></i></li>
                                         </ul>
                                     </div>
                                 </div>
+                                <p v-if="['cool', 'auto'].includes(room.climate_mode) && room.thermostats?.some(t => t.is_ac)" class="heating-meta">{{ text('heating.acBeta') }}</p>
                                 <ul class="heating-trvs">
                                     <li v-for="thermo in room.thermostats" :key="thermo.entity_id">
                                         <ui-icon name="heating" :size="16"></ui-icon>
@@ -434,7 +444,10 @@
                                         </span>
                                         <div v-if="thermo.valve_pct != null" class="heating-valve" :style="{ '--valve': Math.max(0, Math.min(100, thermo.valve_pct)) + '%' }" :aria-label="text('heating.valve') + ' ' + formatNumber(thermo.valve_pct, 0) + ' %'"><span></span></div>
                                         <small v-if="activeOffset(thermo)">{{ text('heating.offsetLine', { delta: formatNumber(thermo.offset_k, 1) }) }}</small>
-                                        <small v-if="showReason(thermo.reason) && thermo.reason !== room.reason">{{ reasonText(thermo.reason) }}</small>
+                                        <small v-if="thermo.is_ac && ['cool', 'auto'].includes(room.climate_mode)" class="heating-ac-details">
+                                            {{ acDetails(thermo) }}
+                                        </small>
+                                        <small v-else-if="showReason(thermo.reason) && thermo.reason !== room.reason">{{ reasonText(thermo.reason) }}</small>
                                     </li>
                                 </ul>
                                 <p v-if="lowBattery(room.sensor_battery_pct)" class="heating-battery-note low">{{ text('heating.sensorBattery') }} {{ formatNumber(room.sensor_battery_pct, 0) }} % · {{ text('heating.batterySoon') }}</p>
@@ -465,7 +478,7 @@
                                             <button type="button" class="heating-ventilate" @click="startVentilation(room)">{{ text('heating.ventilateStart') }}</button>
                                         </template>
                                     </div>
-                                    <div class="heating-action-row">
+                                    <div v-if="!isCooling(room)" class="heating-action-row">
                                         <template v-if="room.boost_until">
                                             <button type="button" @click="clearBoost(room)">{{ text('heating.boostStop') }}</button>
                                         </template>
@@ -496,8 +509,9 @@
                             <article v-for="room in rooms" :key="room.id" class="heating-room-card">
                                 <header>
                                     <strong>{{ room.name }}</strong>
-                                    <span>{{ formatTemp(room.comfort_temp_c) }}</span>
-                                    <span>{{ text('heating.setbackEffective', { temp: formatNumber(effectiveSetback(room), 1) }) }}</span>
+                                    <span v-if="room.climate_mode !== 'cool' || room.cooling_active === false">{{ formatTemp(room.comfort_temp_c) }}</span>
+                                    <span v-if="room.climate_mode && room.climate_mode !== 'heat'">{{ hvacText(room.climate_mode) }} · {{ formatTemp(room.cool_temp_c) }}</span>
+                                    <span v-if="room.climate_mode !== 'cool' || room.cooling_active === false">{{ text('heating.setbackEffective', { temp: formatNumber(effectiveSetback(room), 1) }) }}</span>
                                 </header>
                                 <span class="heating-pill">{{ roomModeChip(room) }}</span>
                                 <div class="heating-name-chips">
@@ -524,9 +538,21 @@
                                 <h4>{{ uiPhrase('sectionRoom') }}</h4>
                                 <div class="heating-fields">
                                     <label>{{ text('heating.roomName') }}<input v-model="draft.name" type="text" required maxlength="80"></label>
-                                    <label>{{ text('heating.comfort') }}<input v-model.number="draft.comfort_temp_c" type="number" min="5" max="30" step="0.5" required></label>
-                                    <label>{{ text('heating.setback') }}<input v-model="draft.setback_temp_c" type="number" min="5" max="30" step="0.5" :placeholder="text('heating.setbackPlaceholder', { temp: formatNumber(settings.base_temp_c, 1) })"></label>
+                                    <label>{{ text('heating.climateMode') }}
+                                        <select v-model="draft.climate_mode">
+                                            <option value="heat" :disabled="status.heating_enabled === false">{{ hvacText('heat') }}</option>
+                                            <option value="cool" :disabled="!status.air_conditioning_enabled">{{ hvacText('cool') }}</option>
+                                            <option value="auto" :disabled="!status.air_conditioning_enabled">{{ hvacText('auto') }}</option>
+                                        </select>
+                                    </label>
+                                    <template v-if="draft.climate_mode !== 'heat'">
+                                        <label>{{ text('heating.coolTemp') }}<input v-model.number="draft.cool_temp_c" type="number" min="18" max="30" step="0.5" required></label>
+                                        <label>{{ text('heating.coolSetback') }}<input v-model.number="draft.cool_setback_c" type="number" :min="draft.cool_temp_c" max="30" step="0.5" :placeholder="formatTemp(Math.min(30, draft.cool_temp_c + 3))"></label>
+                                    </template>
+                                    <label v-if="draft.climate_mode !== 'cool' || status.heating_enabled">{{ text('heating.comfort') }}<input v-model.number="draft.comfort_temp_c" type="number" min="5" max="30" step="0.5" required></label>
+                                    <label v-if="draft.climate_mode !== 'cool' || status.heating_enabled">{{ text('heating.setback') }}<input v-model="draft.setback_temp_c" type="number" min="5" max="30" step="0.5" :placeholder="text('heating.setbackPlaceholder', { temp: formatNumber(settings.base_temp_c, 1) })"></label>
                                 </div>
+                                <p v-if="draftHasAc" class="heating-meta">{{ text('heating.acBeta') }}</p>
                                 <label class="heating-switch">
                                     <input type="checkbox" role="switch" v-model="draft.schedule_enabled" :aria-checked="draft.schedule_enabled ? 'true' : 'false'">
                                     <span class="heating-switch-track" aria-hidden="true"><span></span></span>
@@ -551,12 +577,12 @@
                                         </label>
                                     </div>
                                 </div>
-                                <label class="heating-switch">
+                                <label v-if="draft.climate_mode !== 'cool' || status.heating_enabled" class="heating-switch">
                                     <input type="checkbox" role="switch" v-model="draft.window_detect" :aria-checked="draft.window_detect ? 'true' : 'false'">
                                     <span class="heating-switch-track" aria-hidden="true"><span></span></span>
                                     <span class="heating-switch-copy"><strong>{{ text('heating.windowDetect') }}</strong><small>{{ text('heating.windowDetectHelp') }}</small></span>
                                 </label>
-                                <label class="heating-switch">
+                                <label v-if="draft.climate_mode === 'heat' || status.heating_enabled" class="heating-switch">
                                     <input type="checkbox" role="switch" v-model="draft.lift_enabled" :aria-checked="draft.lift_enabled ? 'true' : 'false'">
                                     <span class="heating-switch-track" aria-hidden="true"><span></span></span>
                                     <span class="heating-switch-copy"><strong>{{ text('heating.liftRoom') }}</strong><small>{{ text('heating.liftRoomHelp') }}</small></span>
@@ -589,7 +615,7 @@
                             </section>
                             <section class="heating-section">
                                 <h4>{{ text('heating.modeSchedule') }}</h4>
-                                <label class="heating-switch">
+                                <label v-if="draft.climate_mode === 'heat' || status.heating_enabled" class="heating-switch">
                                     <input type="checkbox" role="switch" v-model="draft.auto_hvac" :aria-checked="draft.auto_hvac ? 'true' : 'false'">
                                     <span class="heating-switch-track" aria-hidden="true"><span></span></span>
                                     <span class="heating-switch-copy">
@@ -604,7 +630,7 @@
                                     <div class="heating-fields">
                                         <label>{{ text('heating.start') }}<input v-model="window.start" type="time" required></label>
                                         <label>{{ text('heating.end') }}<input v-model="window.end" type="time" required></label>
-                                        <label>{{ text('heating.windowTemp') }}<input v-model="window.temp_c" type="number" min="5" max="30" step="0.5" :placeholder="text('heating.windowTempPlaceholder')"></label>
+                                        <label v-if="draft.climate_mode !== 'cool' || status.heating_enabled">{{ text('heating.windowTemp') }}<input v-model="window.temp_c" type="number" min="5" max="30" step="0.5" :placeholder="text('heating.windowTempPlaceholder')"></label>
                                     </div>
                                     <div class="heating-form-actions">
                                         <button type="button" class="heating-danger" @click="draft.schedule.splice(index, 1)">{{ text('heating.removeWindow') }}</button>
@@ -660,6 +686,7 @@
                                 <label>{{ text('heating.outdoor') }}
                                     <select v-model="settings.outdoor_entity"><option value="">{{ text('heating.none') }}</option><option v-for="entity in outdoors" :key="entity.id" :value="entity.id" :title="entity.id">{{ entity.name }}</option></select>
                                 </label>
+                                <label v-if="status.air_conditioning_enabled">{{ text('heating.coolingLimit') }}<input v-model.number="settings.cooling_limit_c" type="number" min="5" max="40" step="0.5" required></label>
                                 <label>{{ text('heating.heatingLimit') }}<input v-model.number="settings.heating_limit_c" type="number" min="5" max="25" step="0.5" required></label>
                             </div>
                             <section class="heating-section">
@@ -703,7 +730,7 @@
             const draft = Vue.reactive(blankRoom());
             const settings = Vue.reactive({
                 base_temp_c: 17, frost_floor_c: 7, presence_entities: [], away_delay_min: 15,
-                outdoor_entity: "", heating_limit_c: 15, vacation_start: "", vacation_end: "",
+                outdoor_entity: "", heating_limit_c: 15, cooling_limit_c: 22, vacation_start: "", vacation_end: "",
                 lift_k: 1, lift_on_pv: false, lift_on_cheap: false,
             });
             const acceptedSettings = Vue.ref(settingsView(settings));
@@ -741,6 +768,11 @@
             const keptMissingRoomPersons = Vue.ref([]);
             const keptSettingsPersons = Vue.ref([]);
             const climates = Vue.computed(() => namedEntities(entities.value.filter((item) => String(item.entity_id).startsWith("climate."))));
+            const draftHasAc = Vue.computed(() => ["cool", "auto"].includes(draft.climate_mode) && (
+                rooms.value.some(room => room.thermostats?.some(t => t.is_ac && draft.climate_entities.includes(t.entity_id))) ||
+                entities.value.some(item => draft.climate_entities.includes(item.entity_id) &&
+                    item.attributes?.hvac_modes?.some(mode => ["cool", "dry", "heat_cool", "fan_only"].includes(mode)))
+            ));
             const visibleClimates = Vue.computed(() => {
                 const query = climateQuery.value.trim().toLowerCase();
                 if (!query) return climates.value;
@@ -852,6 +884,9 @@
                     climate_entities: [...draft.climate_entities],
                     temp_sensor: draft.temp_sensor || null,
                     window_sensor: draft.window_sensor || null,
+                    climate_mode: draft.climate_mode,
+                    cool_temp_c: draft.cool_temp_c,
+                    cool_setback_c: setbackValue(draft.cool_setback_c),
                     comfort_temp_c: draft.comfort_temp_c,
                     setback_temp_c: setbackValue(draft.setback_temp_c),
                     presence_enabled: draft.presence_enabled === true,
@@ -903,6 +938,12 @@
                 return own == null ? settings.base_temp_c : own;
             }
 
+            function isCooling(room) {
+                if (typeof room.cooling_active === "boolean") return room.cooling_active;
+                return room.climate_mode === "cool" || (room.climate_mode === "auto" &&
+                    (["cool", "dry"].includes(room.control_mode) || status.value?.outdoor?.cooling_season === true));
+            }
+
             function roomModeChip(room) {
                 if (room.mode === "schedule") return text("heating.modeScheduleShort");
                 if (room.mode === "combined") return text("heating.modeCombinedShort");
@@ -918,6 +959,9 @@
                     climate_entities: [...(room.climate_entities || [])],
                     temp_sensor: room.temp_sensor || "",
                     window_sensor: room.window_sensor || "",
+                    climate_mode: room.climate_mode || "heat",
+                    cool_temp_c: room.cool_temp_c ?? 25,
+                    cool_setback_c: room.cool_setback_c ?? "",
                     comfort_temp_c: room.comfort_temp_c,
                     setback_temp_c: room.setback_temp_c == null ? "" : room.setback_temp_c,
                     presence_enabled: room.presence_enabled !== false && room.mode !== "schedule" && room.mode !== "fixed",
@@ -933,6 +977,7 @@
                         temp_c: window.temp_c == null ? "" : window.temp_c,
                     })),
                 } : blankRoom();
+                if (!room && status.value?.heating_enabled === false) next.climate_mode = "cool";
                 Object.assign(draft, next);
             }
 
@@ -997,6 +1042,7 @@
                         away_delay_min: settings.away_delay_min,
                         outdoor_entity: settings.outdoor_entity || null,
                         heating_limit_c: settings.heating_limit_c,
+                        cooling_limit_c: settings.cooling_limit_c,
                         vacation_start: settings.vacation_start || null,
                         vacation_end: settings.vacation_end || null,
                         lift_k: settings.lift_k,
@@ -1117,7 +1163,7 @@
             }
 
             function formatNumber(value, digits = 1) {
-                if (!Number.isFinite(Number(value))) return text("heating.none");
+                if (value == null || !Number.isFinite(Number(value))) return text("heating.none");
                 return new Intl.NumberFormat(uiLocale(), {
                     minimumFractionDigits: digits,
                     maximumFractionDigits: digits,
@@ -1125,7 +1171,7 @@
             }
 
             function formatTemp(value) {
-                if (!Number.isFinite(Number(value))) return text("heating.none");
+                if (value == null || !Number.isFinite(Number(value))) return text("heating.none");
                 return `${formatNumber(value, 1)} °C`;
             }
 
@@ -1139,6 +1185,7 @@
             }
 
             function reasonText(code) {
+                if (code === "heat_warning" || code === "low_price") return text(`airConditioning.${code}`);
                 if (REASONS.includes(code)) return text(`heating.reasons.${code}`);
                 return text("heating.reasons.unknown");
             }
@@ -1164,6 +1211,15 @@
                 const key = `heating.hvac.${mode || "unknown"}`;
                 const known = text(key);
                 return known === key ? (mode || text("heating.none")) : known;
+            }
+
+            function acDetails(thermo) {
+                const recommendation = thermo.recommended_mode === "defer" ? reasonText("defer")
+                    : thermo.recommended_mode ? hvacText(thermo.recommended_mode) : text("airConditioning.none");
+                return [thermo.target_c != null && formatTemp(thermo.target_c),
+                    thermo.reason && reasonText(thermo.reason), "EAI · " + recommendation,
+                    thermo.recommended_setpoint_c != null && formatTemp(thermo.recommended_setpoint_c),
+                ].filter(Boolean).join(" · ");
             }
 
             function presenceText(state) {
@@ -1253,7 +1309,7 @@
             }
 
             function reasonTone(code) {
-                if (["comfort", "same_value", "within_band", "presence_home", "boost", "pv_lift", "price_lift"].includes(code)) return "ok";
+                if (["precool", "pv_surplus", "low_price", "humidity", "comfort", "same_value", "within_band", "presence_home", "boost", "pv_lift", "price_lift"].includes(code)) return "ok";
                 if (["manual_override", "write_failed", "thermostat_unavailable", "device_not_responding", "locked", "disabled"].includes(code)) return "bad";
                 return "warn";
             }
@@ -1269,7 +1325,7 @@
             function ringOf(room) {
                 const actual = roomActual(room);
                 const target = Number(room.target_c);
-                const hasTarget = Number.isFinite(target);
+                const hasTarget = room.target_c != null && Number.isFinite(target);
                 const low = hasTarget ? target - 5 : (actual ?? 0) - 5;
                 const high = low + 10;
                 const fraction = actual == null ? 0 : Math.min(1, Math.max(0, (actual - low) / (high - low)));
@@ -1385,13 +1441,13 @@
             });
             return {
                 hubbleSay, text, tabs, activeTab, loading, message, status, rooms, draft, settings, settingsDirty, guideParts, adviceParts, boostChoices,
-                climates, visibleClimates, climateChoices, climateOnlyMissing, climateQuery, sensors, windows, persons, roomPersonChoices, settingsPersonChoices, outdoors, weekdays: WEEKDAYS, pendingDelete, editorOpen, editorTitle, bridgeHost,
-                labelOf, entityLabels, displayName, uiPhrase, roomModeChip,
+                climates, draftHasAc, visibleClimates, climateChoices, climateOnlyMissing, climateQuery, sensors, windows, persons, roomPersonChoices, settingsPersonChoices, outdoors, weekdays: WEEKDAYS, pendingDelete, editorOpen, editorTitle, bridgeHost,
+                labelOf, entityLabels, displayName, uiPhrase, roomModeChip, isCooling,
                 editRoom, beginAdd, beginEdit, cancelEditor, openManageAdd, saveRoom, askDelete, confirmDelete, saveSettings, discardSettings, toggleRoom, resumeRoom,
                 boostDraft, startBoost, clearBoost,
                 ventilationChoices, ventilationDraft, startVentilation, clearVentilation, clearVacation, vacationActive,
                 actualOf, setpointOf, lastWriteOf, formatTemp, formatNumber, formatTime, reasonText, onTabKey,
-                addWindow, toggleDay, seasonText, seasonTone, hvacText, presenceText, presenceKind,
+                addWindow, toggleDay, seasonText, seasonTone, hvacText, acDetails, presenceText, presenceKind,
                 initials, personTitle, modePill, reasonTone, ringOf, ringPath, sparkOf, weekBand, lowBattery, activeOffset, batteryGlyph, effectiveSetback,
                 showReason, seasonLabel, keplerChip, hubbleChip, keplerLine,
             };

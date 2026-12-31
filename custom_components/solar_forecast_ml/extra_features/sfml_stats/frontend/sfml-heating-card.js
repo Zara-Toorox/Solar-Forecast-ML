@@ -17,6 +17,7 @@ const HEATING_PAGE_TEXT = {
       "presence_pending": "Abwesenheit noch nicht lange genug",
       "presence_away": "Niemand zu Hause",
       "window_open": "Fenster offen",
+      "window_unknown": "Fensterstatus unbekannt",
       "window_detected": "Offenes Fenster erkannt",
       "away_setback": "Absenkung wegen Abwesenheit",
       "vacation": "Urlaub",
@@ -27,6 +28,23 @@ const HEATING_PAGE_TEXT = {
       "room_inactive": "Raum wird nur beobachtet",
       "thermostat_unavailable": "Thermostat nicht erreichbar",
       "hvac_off": "Thermostate ausgeschaltet",
+      "ac_unavailable": "Keine aktuellen Klimadaten von EAI. Regelung pausiert.",
+      "ac_unsupported": "Gerät oder Betriebsart nicht unterstützt",
+      "ac_blocked": "Keine Startfreigabe von EAI",
+      "defer": "Start verschoben",
+      "min_run": "Mindestlaufzeit läuft",
+      "min_pause": "Mindestpause läuft",
+      "changeover": "30 Minuten Pause zwischen Heizen und Kühlen",
+      "mode_limit": "Wartezeit vor dem nächsten Wechsel",
+      "climate_in_use": "Dieses Gerät ist mehreren Räumen zugeordnet. Regelung pausiert.",
+      "ac_manual_heating": "Heizen mit der Klimaanlage nur manuell",
+      "precool": "Vorkühlen",
+      "pv_surplus": "PV-Überschuss",
+      "humidity": "Hohe Luftfeuchte",
+      "ventilation": "Lüften – Steuerung pausiert",
+      "heat_warning": "Hitzewarnung",
+      "low_price": "Günstiger Strom",
+      "season_off": "Außerhalb der Kühlperiode",
       "range_setpoint": "Bereichs-Sollwert, kein Einzelwert",
       "setpoint_unreadable": "Sollwert nicht lesbar",
       "within_band": "Schon nah am Ziel",
@@ -83,6 +101,7 @@ const HEATING_PAGE_TEXT = {
       "presence_pending": "Away time is still too short",
       "presence_away": "Nobody is home",
       "window_open": "Window is open",
+      "window_unknown": "Window status unknown",
       "window_detected": "Open window detected",
       "away_setback": "Setback because nobody is home",
       "vacation": "Vacation",
@@ -93,6 +112,23 @@ const HEATING_PAGE_TEXT = {
       "room_inactive": "Room is only observed",
       "thermostat_unavailable": "Thermostat is unavailable",
       "hvac_off": "Thermostat is off",
+      "ac_unavailable": "No current air conditioning data from EAI. Control paused.",
+      "ac_unsupported": "Device or mode unsupported",
+      "ac_blocked": "Start blocked by EAI",
+      "defer": "Start deferred",
+      "min_run": "Minimum run time in progress",
+      "min_pause": "Minimum pause in progress",
+      "changeover": "30-minute pause between heating and cooling",
+      "mode_limit": "Waiting before the next change",
+      "climate_in_use": "This device is assigned to multiple rooms. Control paused.",
+      "ac_manual_heating": "Manual heating only for this AC unit",
+      "precool": "Precooling",
+      "pv_surplus": "PV surplus",
+      "humidity": "High humidity",
+      "ventilation": "Ventilating – control paused",
+      "heat_warning": "Heat warning",
+      "low_price": "Low electricity price",
+      "season_off": "Outside the cooling season",
       "range_setpoint": "Range setpoint, not a single value",
       "setpoint_unreadable": "Setpoint cannot be read",
       "within_band": "Already close to the target",
@@ -149,6 +185,7 @@ const HEATING_PAGE_TEXT = {
       "presence_pending": "Nieobecność trwa jeszcze za krótko",
       "presence_away": "Nikogo nie ma w domu",
       "window_open": "Okno otwarte",
+      "window_unknown": "Stan okna nieznany",
       "window_detected": "Wykryto otwarte okno",
       "away_setback": "Obniżenie z powodu nieobecności",
       "vacation": "Urlop",
@@ -159,6 +196,23 @@ const HEATING_PAGE_TEXT = {
       "room_inactive": "Pomieszczenie jest tylko obserwowane",
       "thermostat_unavailable": "Termostat niedostępny",
       "hvac_off": "Termostat wyłączony",
+      "ac_unavailable": "Brak bieżących danych z EAI. Sterowanie wstrzymane.",
+      "ac_unsupported": "Nieobsługiwane urządzenie lub tryb",
+      "ac_blocked": "Brak zgody EAI na uruchomienie",
+      "defer": "Uruchomienie odroczone",
+      "min_run": "Trwa minimalny czas pracy",
+      "min_pause": "Trwa minimalna przerwa",
+      "changeover": "30 minut przerwy między grzaniem a chłodzeniem",
+      "mode_limit": "Oczekiwanie na kolejną zmianę",
+      "climate_in_use": "To urządzenie przypisano do kilku pomieszczeń. Sterowanie wstrzymane.",
+      "ac_manual_heating": "Ogrzewanie klimatyzatorem tylko ręcznie",
+      "precool": "Wstępne chłodzenie",
+      "pv_surplus": "Nadwyżka PV",
+      "humidity": "Wysoka wilgotność",
+      "ventilation": "Wietrzenie – sterowanie wstrzymane",
+      "heat_warning": "Ostrzeżenie przed upałem",
+      "low_price": "Tania energia",
+      "season_off": "Poza sezonem chłodniczym",
       "range_setpoint": "Zakres zadany, nie pojedyncza wartość",
       "setpoint_unreadable": "Wartości zadanej nie da się odczytać",
       "within_band": "Już blisko celu",
@@ -217,8 +271,14 @@ const HEATING_TEXT = {
     nobodyHome: "Niemand zu Hause",
     kepler: "Kepler · {room}: {text}",
     now: "jetzt {v}°",
-    setpoint: "Soll",
     comfort: "Wunschtemperatur",
+    acBeta: "Beta: Klimaanlagen werden geschaltet, sobald der Raum aktiviert ist. Rückmeldungen bitte melden.",
+    cooling: "Kühltemperatur",
+    acCool: "Kühlen",
+    acDry: "Entfeuchten",
+    acOff: "Aus",
+    acHeat: "Heizen",
+    acNone: "Keine Empfehlung",
     more: "Mehr erfahren",
     premiumLead: "Jeder Raum heizt nur, wenn jemand da ist – mit Vorheizen, Fenster-Erkennung und Lernmodell.",
     saveFailed: "Konnte nicht gespeichert werden.",
@@ -247,8 +307,14 @@ const HEATING_TEXT = {
     nobodyHome: "Nobody at home",
     kepler: "Kepler · {room}: {text}",
     now: "now {v}°",
-    setpoint: "Target",
     comfort: "Comfort temperature",
+    acBeta: "Beta: Air conditioners are controlled as soon as the room is activated. Please send us your feedback.",
+    cooling: "Cooling temperature",
+    acCool: "Cool",
+    acDry: "Dry",
+    acOff: "Off",
+    acHeat: "Heat",
+    acNone: "No recommendation",
     more: "Learn more",
     premiumLead: "Every room only heats when someone is there – with preheating, window detection and a learning model.",
     saveFailed: "Could not be saved.",
@@ -277,8 +343,14 @@ const HEATING_TEXT = {
     nobodyHome: "Nikogo nie ma w domu",
     kepler: "Kepler · {room}: {text}",
     now: "teraz {v}°",
-    setpoint: "Wartość zadana",
     comfort: "Temperatura zadana",
+    acBeta: "Beta: Klimatyzatory są sterowane od chwili aktywacji pomieszczenia. Prosimy o opinie.",
+    cooling: "Temperatura chłodzenia",
+    acCool: "Chłodzenie",
+    acDry: "Osuszanie",
+    acOff: "Wył.",
+    acHeat: "Grzanie",
+    acNone: "Brak zalecenia",
     more: "Dowiedz się więcej",
     premiumLead: "Każde pomieszczenie grzeje tylko wtedy, gdy ktoś jest – z nagrzewaniem wstępnym, wykrywaniem okna i modelem uczącym się.",
     saveFailed: "Nie udało się zapisać.",
@@ -305,6 +377,7 @@ const HEATING_SAVE_DEBOUNCE_MS = 700;
 const HEATING_STEP_C = 0.5;
 // Server-side limits for the comfort temperature (core/heating.py validate_room)
 const HEATING_MIN_C = 5;
+const COOLING_MIN_C = 18;
 const HEATING_MAX_C = 30;
 const HEATING_SPARK_POINTS = 48;
 
@@ -1012,14 +1085,37 @@ class SfmlHeatingCard extends HTMLElement {
     return `<div class="context">${chips.join("")}</div>`;
   }
 
+  _comfortSetting(room) {
+    const cooling = room.cooling_active ?? (room.climate_mode === "cool" || (room.climate_mode === "auto" &&
+      (["cool", "dry"].includes(room.control_mode) ||
+        (room.control_mode !== "heat" && this._data?.outdoor?.cooling_season === true))));
+    const field = cooling ? "cool_temp_c" : "comfort_temp_c";
+    const edit = this._pending[room.id];
+    const pending = edit?.field === field ? edit.value : null;
+    const min = cooling ? COOLING_MIN_C : HEATING_MIN_C;
+    const max = cooling ? this._finite(room.cool_setback_c) ?? HEATING_MAX_C : HEATING_MAX_C;
+    return { field, cooling, min, max, pending, comfort: pending ?? this._finite(room[field]) };
+  }
+
+  _acDetails(thermo) {
+    const mode = (value) => {
+      if (value === "defer") return this._reason("defer");
+      return this._t(({ heat: "acHeat", cool: "acCool", dry: "acDry", off: "acOff" })[value] || "acNone");
+    };
+    const temperature = (value) => value != null && this._num(value) + " °C";
+    return [thermo.name, temperature(thermo.target_c),
+      thermo.reason && this._reason(thermo.reason), "EAI · " + mode(thermo.recommended_mode),
+      temperature(thermo.recommended_setpoint_c)].filter(Boolean).join(" · ");
+  }
+
   _roomHtml(room) {
+    const units = ["cool", "auto"].includes(room.climate_mode) ? (room.thermostats || []).filter(t => t.is_ac) : [];
     const tone = this._tone(room);
     const icon = {
       heating: "fire", window: "window-open-variant", paused: "hand-back-right-outline", observe: "eye-outline",
     }[tone] || "home-thermometer-outline";
     const actual = this._actual(room);
-    const pending = this._pending[room.id];
-    const comfort = pending ?? this._finite(room.comfort_temp_c);
+    const { cooling, min, max, pending, comfort } = this._comfortSetting(room);
     const effective = this._finite(room.target_c);
     const showEffective = effective != null && comfort != null && Math.abs(effective - comfort) >= 0.25;
     const why = room.reason === "preheat" && room.preheat_for
@@ -1053,20 +1149,23 @@ class SfmlHeatingCard extends HTMLElement {
           <div class="actual">${actual != null ? this._num(actual) : "–"}<small>°C</small></div>
           <div class="setpoint">
             ${comfort != null ? `
-              <div class="stepper ${pending != null ? "pending" : ""}" aria-label="${this._escape(this._t("comfort"))}">
-                <button data-room="${id}" data-step="-1" aria-label="−" ${comfort <= HEATING_MIN_C ? "disabled" : ""}><ha-icon icon="mdi:minus"></ha-icon></button>
+              ${cooling ? `<span class="effective">${this._t("cooling")}</span>` : ""}
+              <div class="stepper ${pending != null ? "pending" : ""}" aria-label="${this._escape(this._t(cooling ? "cooling" : "comfort"))}">
+                <button data-room="${id}" data-step="-1" aria-label="−" ${comfort <= min ? "disabled" : ""}><ha-icon icon="mdi:minus"></ha-icon></button>
                 <span>${this._num(comfort)}°</span>
-                <button data-room="${id}" data-step="1" aria-label="+" ${comfort >= HEATING_MAX_C ? "disabled" : ""}><ha-icon icon="mdi:plus"></ha-icon></button>
+                <button data-room="${id}" data-step="1" aria-label="+" ${comfort >= max ? "disabled" : ""}><ha-icon icon="mdi:plus"></ha-icon></button>
               </div>` : ""}
             ${showEffective ? `<span class="effective">${this._t("now", { v: this._num(effective) })}</span>` : ""}
           </div>
         </div>
         <div class="why"><ha-icon icon="mdi:information-outline"></ha-icon><span>${this._escape(why)}</span></div>
+        ${units.length ? `<div class="why">${this._escape(this._t("acBeta"))}</div>` : ""}
+        ${units.map(t => `<div class="why">${this._escape(this._acDetails(t))}</div>`).join("")}
         ${this._errors?.[room.id] ? `<div class="error">${this._t(this._errors[room.id])}</div>` : ""}
         ${room.reason === "manual_override"
           ? `<button class="resume" data-resume="${id}"><ha-icon icon="mdi:play"></ha-icon>${this._escape(this._p("resume"))}</button>`
           : ""}
-        ${this._boostHtml(room)}
+        ${cooling && !room.boost_until ? "" : this._boostHtml(room)}
         ${this._sparkHtml(room)}
         ${valve != null ? `<div class="valve"><div style="width:${Math.min(100, Math.max(0, valve))}%"></div></div>` : ""}
         ${meta ? `<div class="meta">${meta}</div>` : ""}
@@ -1163,10 +1262,11 @@ class SfmlHeatingCard extends HTMLElement {
     const roomId = button.dataset.room;
     const room = (this._data?.rooms || []).find((r) => r.id === roomId);
     if (!room) return;
-    const current = this._pending[roomId] ?? this._finite(room.comfort_temp_c);
-    if (current == null) return;
-    const next = Math.min(HEATING_MAX_C, Math.max(HEATING_MIN_C, current + Number(button.dataset.step) * HEATING_STEP_C));
-    this._pending[roomId] = next;
+    const { field, min, max, comfort } = this._comfortSetting(room);
+    if (comfort == null) return;
+    const next = Math.min(max, Math.max(min, comfort + Number(button.dataset.step) * HEATING_STEP_C));
+    if (next === comfort) return;
+    this._pending[roomId] = { field, value: next };
     if (this._errors) delete this._errors[roomId];
     this.render();
     // Debounce so several taps become one write
@@ -1186,12 +1286,12 @@ class SfmlHeatingCard extends HTMLElement {
   // One request per room at a time; a tap during a running request is sent right after it
   async _saveComfort(roomId) {
     if (this._inflight[roomId]) return;
-    const value = this._pending[roomId];
-    if (value == null) return;
+    const edit = this._pending[roomId];
+    if (!edit) return;
     this._inflight[roomId] = true;
     try {
       await this._hass.callApi("POST", `sfml_stats/heating/rooms/${encodeURIComponent(roomId)}/comfort`, {
-        comfort_temp_c: value,
+        [edit.field]: edit.value,
       });
     } catch (err) {
       console.error("SFML Heating Card save error:", err);
@@ -1199,14 +1299,14 @@ class SfmlHeatingCard extends HTMLElement {
     } finally {
       this._inflight[roomId] = false;
     }
-    if (this._pending[roomId] !== value) {
+    if (this._pending[roomId] !== edit) {
       // A newer tap arrived meanwhile; its own timer sends it, otherwise send it now
       if (!this._timers[roomId]) this._saveComfort(roomId);
       return;
     }
     // The server state is authoritative; drop the local value once it is reloaded
     await this.updateData();
-    if (this._pending[roomId] === value && !this._timers[roomId] && !this._inflight[roomId]) {
+    if (this._pending[roomId] === edit && !this._timers[roomId] && !this._inflight[roomId]) {
       delete this._pending[roomId];
     }
     this.render();

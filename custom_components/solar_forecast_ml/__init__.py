@@ -130,6 +130,23 @@ async def _async_schedule_entry_task(
     return task
 
 
+async def _async_stop_scheduled_work(hass: HomeAssistant) -> None:
+    """Stop the scheduled workflows of every loaded entry."""
+    domain_data = hass.data.get(DOMAIN)
+    if not isinstance(domain_data, dict):
+        return
+    for candidate in list(domain_data.values()):
+        stop = getattr(
+            getattr(candidate, "scheduled_tasks", None), "async_stop_for_shutdown", None
+        )
+        if not callable(stop):
+            continue
+        try:
+            await stop()
+        except Exception as err:
+            _LOGGER.warning("Stopping scheduled work failed: %s", err)
+
+
 async def _async_cancel_entry_tasks(hass: HomeAssistant, entry_id: str) -> None:
     """Cancel and await every delayed task owned by a config entry."""
     domain_data = hass.data.get(DOMAIN)
@@ -1220,6 +1237,9 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     )
 
     async def _handle_home_assistant_stop(_event: Event) -> None:
+        # Running workflows end first: on a closing database their reads come
+        # back empty and would be taken for missing data.
+        await _async_stop_scheduled_work(hass)
         await async_shutdown_database_service(hass)
 
     hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, _handle_home_assistant_stop)

@@ -16,7 +16,7 @@ from homeassistant.const import Platform
 # ============================================================================
 DOMAIN = "grid_price_monitor"
 NAME = "Solar Forecast GPM"
-VERSION = "62.0.2"
+VERSION = "80.0.0"
 
 # ============================================================================
 # PLATFORMS
@@ -128,6 +128,49 @@ SENSOR_UNIT_OPTIONS = [SENSOR_UNIT_EUR_KWH, SENSOR_UNIT_CT_KWH]
 SENSOR_PRICE_TYPE_NET = "net"
 SENSOR_PRICE_TYPE_TOTAL = "total"
 SENSOR_PRICE_TYPE_OPTIONS = [SENSOR_PRICE_TYPE_NET, SENSOR_PRICE_TYPE_TOTAL]
+
+# Time-variable grid fee of the dynamic tariff (EnWG §14a module 3).
+CONF_GRID_FEE_SCHEDULE = "grid_fee_schedule"
+CONF_GRID_FEE_ENABLED = "grid_fee_schedule_enabled"
+CONF_GRID_FEE_PRICE_TYPE = "grid_fee_price_type"
+CONF_GRID_FEE_RATE_LOW = "grid_fee_rate_low"
+CONF_GRID_FEE_RATE_STANDARD = "grid_fee_rate_standard"
+CONF_GRID_FEE_RATE_HIGH = "grid_fee_rate_high"
+CONF_GRID_FEE_LOW_WINDOWS = "grid_fee_low_windows"
+CONF_GRID_FEE_HIGH_WINDOWS = "grid_fee_high_windows"
+CONF_GRID_FEE_QUARTERS = "grid_fee_quarters"
+CONF_GRID_FEE_VALID_FROM = "grid_fee_valid_from"
+CONF_GRID_FEE_VALID_TO = "grid_fee_valid_to"
+GRID_FEE_LEVEL_LOW = "nt"
+GRID_FEE_LEVEL_STANDARD = "st"
+GRID_FEE_LEVEL_HIGH = "ht"
+GRID_FEE_PRICE_TYPE_NET = "net"
+GRID_FEE_PRICE_TYPE_GROSS = "gross"
+GRID_FEE_PRICE_TYPE_OPTIONS = [GRID_FEE_PRICE_TYPE_NET, GRID_FEE_PRICE_TYPE_GROSS]
+GRID_FEE_QUARTER_OPTIONS = ["1", "2", "3", "4"]
+MAX_GRID_FEE_WINDOWS = 12
+
+# Price series from an attribute of the own price sensor.
+CONF_SENSOR_SERIES = "series"
+CONF_SENSOR_SERIES_FORMAT = "sensor_series_format"
+CONF_SENSOR_SERIES_ATTRIBUTES = "sensor_series_attributes"
+CONF_SENSOR_SERIES_START_FIELD = "sensor_series_start_field"
+CONF_SENSOR_SERIES_PRICE_FIELD = "sensor_series_price_field"
+CONF_SENSOR_SERIES_UNIT = "sensor_series_unit"
+SENSOR_SERIES_NONE = "none"
+SENSOR_SERIES_AUTO = "auto"
+SENSOR_SERIES_EPEX = "epex_spot"
+SENSOR_SERIES_NORDPOOL = "nordpool"
+SENSOR_SERIES_TODAY_TOMORROW = "today_tomorrow"
+SENSOR_SERIES_CUSTOM = "custom"
+SENSOR_SERIES_FORMAT_OPTIONS = [
+    SENSOR_SERIES_NONE,
+    SENSOR_SERIES_AUTO,
+    SENSOR_SERIES_EPEX,
+    SENSOR_SERIES_NORDPOOL,
+    SENSOR_SERIES_TODAY_TOMORROW,
+    SENSOR_SERIES_CUSTOM,
+]
 
 PRICE_SOURCE_AWATTAR = "awattar"
 PRICE_SOURCE_FIXED = "fixed"

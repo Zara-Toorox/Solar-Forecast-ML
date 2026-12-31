@@ -224,6 +224,49 @@ const ModernEAIPage = {
                     </div>
                     <footer><strong>24-h-Schätzung: {{ thermalLossDisplay.available ? format(thermalLossDisplay.forecast_thermal_loss_kwh_24h, " kWh thermisch") : "ausstehend" }}</strong><span>{{ thermalLossDisplay.qualityLabel }}</span></footer>
                 </article>
+                <section class="glass-card eai-ac">
+                    <header class="chart-header">
+                        <h3 class="chart-title">{{ acText('title') }}</h3>
+                        <span v-if="acDemo" class="demo-chip">Demo</span>
+                        <span v-else-if="ac.available" class="status-badge">{{ acText(ac.status) }}</span>
+                    </header>
+                    <p v-if="acError" class="error-state" role="alert">{{ acText('error') }}</p>
+                    <p v-else-if="!ac.available" class="unavailable-state">{{ acText(ac.status === 'disabled' ? 'disabled' : 'unavailable') }}</p>
+                    <template v-else>
+                        <p v-if="!ac.automation_ready" class="chart-subtitle">{{ acText('optimizationOff') }}</p>
+                        <div class="kpi-grid">
+                            <div v-for="item in acTotals" :key="item.label" class="kpi-card">
+                                <span class="kpi-label">{{ item.label }}</span>
+                                <strong class="kpi-value">{{ item.value == null ? '–' : $n(item.value, 1) }}<small> kWh</small></strong>
+                            </div>
+                        </div>
+                        <p class="chart-subtitle">{{ acText('signals') }} · {{ acSignals.join(' · ') || acText('noSignals') }}</p>
+                        <div v-if="ac.units?.length" class="table-wrapper">
+                            <table>
+                                <thead><tr>
+                                    <th>{{ acText('device') }}</th><th>{{ acText('outdoor') }}</th>
+                                    <th class="num">{{ acText('room') }}</th><th>{{ acText('recommendation') }}</th><th>{{ acText('reason') }}</th>
+                                </tr></thead>
+                                <tbody><tr v-for="unit in ac.units" :key="unit.id">
+                                    <td>{{ acDemo ? acText(unit.id) : unit.name }}</td>
+                                    <td>{{ ac.outdoor_units?.find(outdoor => outdoor.id === unit.outdoor_unit)?.name || '–' }}</td>
+                                    <td class="num">{{ unit.room_temp_c == null ? '–' : $n(unit.room_temp_c, 1) + ' °C' }}</td>
+                                    <td>{{ acSuggestion(unit) }}</td><td>{{ acReason(unit) }}</td>
+                                </tr></tbody>
+                            </table>
+                        </div>
+                        <p v-else class="empty-state">{{ acText('empty') }}</p>
+                        <p v-if="ac.device_choice?.status" class="chart-subtitle">
+                            <strong>{{ acText('choice') }}</strong> · {{ acText(ac.device_choice.status) }}
+                            <template v-if="ac.device_choice.comparable_days != null && ac.device_choice.required_days != null">
+                                · {{ $n(ac.device_choice.comparable_days, 0) }} / {{ $n(ac.device_choice.required_days, 0) }} {{ acText('days') }}
+                            </template>
+                            <template v-if="ac.device_choice.net_savings_eur_30d != null">
+                                · {{ acText('savings') }} {{ $n(ac.device_choice.net_savings_eur_30d, 2) }} €
+                            </template>
+                        </p>
+                    </template>
+                </section>
                 <div class="eai-grid metric-grid"><article v-for="metric in overviewMetrics" :key="metric.label" class="eai-card metric-card"><span class="metric-label">{{ metric.label }}</span><strong>{{ metric.value }}</strong></article></div>
             </template>
 
@@ -294,6 +337,37 @@ const ModernEAIPage = {
             diagnostics: {},
             setup: {},
         });
+        const ac = ref({});
+        const acDemo = ref(false);
+        const acError = ref(false);
+        const acText = key => {
+            const id = "airConditioning." + key;
+            const label = window.SFMLI18n.t(id);
+            return label === id ? "–" : label;
+        };
+        const acSignals = computed(() => Object.entries(ac.value.signals || {})
+            .filter(([, active]) => active === true).map(([key]) => acText(key)));
+        const acTotals = computed(() => [
+            ["demand", "cooling_demand_kwh_today"], ["today", "consumption_forecast_kwh_today"],
+            ["tomorrow", "consumption_forecast_kwh_tomorrow"], ["pv", "allocated_pv_kwh"],
+        ].map(([label, key]) => ({ label: acText(label), value: ac.value.totals?.[key] })));
+        const acSuggestion = unit => {
+            const mode = unit.recommended_mode;
+            if (!unit.supported || !unit.start_permitted || !["heat", "cool", "dry", "off"].includes(mode)) return acText("none");
+            if (!acDemo.value && !(Date.parse(unit.valid_until) > Date.now())) return acText("expired");
+            const label = window.SFMLI18n.t("heating.hvac." + mode);
+            const temp = unit.recommended_setpoint_c;
+            return temp != null && ["heat", "cool"].includes(mode) ? label + " · " + window.SFMLI18n.formatNumber(temp, 1) + " °C" : label;
+        };
+        const acReason = unit => {
+            if (!unit.supported) return acText("unsupported");
+            const reason = !unit.start_permitted && ["min_pause", "min_run", "mode_conflict"].includes(unit.start_status)
+                ? unit.start_status : unit.reason;
+            if (!reason || reason === "none") return "–";
+            const key = "heating.reasons." + reason;
+            const label = window.SFMLI18n.t(key);
+            return label === key ? acText(reason) : label;
+        };
         const electricityPrice = ref(null);
         const pvShare = ref(35);
         const annualHeat = ref(12000);
@@ -332,7 +406,7 @@ const ModernEAIPage = {
             }
             try {
                 await SFMLApi.ensureDevMode();
-                const names = ["status", ...tabs.value.map((tab) => tab.id)];
+                const names = ["status", ...tabs.value.map((tab) => tab.id), "air_conditioning"];
                 const settled = await Promise.allSettled(names.map((section) => SFMLApi.fetch(endpoint(section), { forceRefresh: true, ttl: 0 })));
                 const responses = settled.map((item) => item.status === "fulfilled" ? item.value : null);
                 if (responses.every((item) => !item)) throw new Error("eai_unavailable");
@@ -340,6 +414,10 @@ const ModernEAIPage = {
                 const statusPayload = unwrap(responses[0]);
                 if (statusPayload && typeof statusPayload === "object") Object.assign(status, statusPayload);
                 tabs.value.forEach((tab, index) => { sections[tab.id] = unwrap(responses[index + 1])?.data || {}; });
+                const air = unwrap(responses[names.indexOf("air_conditioning")]);
+                ac.value = air?.data || {};
+                acDemo.value = air?.is_demo === true;
+                acError.value = !air?.data;
                 const overviewPayload = unwrap(responses[1]);
                 if (typeof overviewPayload?.is_demo === "boolean") {
                     status.is_demo = overviewPayload.is_demo;
@@ -1026,7 +1104,7 @@ const ModernEAIPage = {
             const live = status.data_mode === "live";
             return { tone: live ? "ok" : (status.data_mode === "degraded" ? "normal" : "demo"), headline: hT("eai.head", { headline: whyNow.value.headline }), detail: parts.filter(Boolean).join(" ") };
         });
-        return { hubbleSay, EAI_LOCALE, thermalText, thermalColumns, thermalValue, tabs, devOn, activeTab, selectTab, handleTabKeydown, loading, error, status, sampleReason, current, operation, forecast, diagnostics, building, diagnosticGroups, thermalLossDisplay, whyNow, briefing, optimization, optimizationExplanation, forecastUncertainty, confidenceOrbitStyle, orbitConfidence, splitConfidence, horizonAverageConfidence, windowConfidence, coldStartHint, windowProvisional, modeLabel, capabilityLabel, dataStatus, notice, windowLabel, healthStatus, buildingStatus, overviewMetrics, detailItems, energyItems, energyAudit, pvWaterfall, locked, entitlementLabel, electricityPrice, shownElectricityPrice, setElectricityPrice, ctText, ctNumber, euroText, pvShare, annualHeat, animatedSavings, feedInTariff, tariffMode, tariffSourceLabel, potential, demoSliderActive, calculatorSource, timeline, timelinePointLabel, format, formatDurationMinutes, powerHeight, bandStyle, forecastPointTitle, setupGroups, setupLink, setupMenu, setupStatusLabel, setupChipClass };
+        return { ac, acDemo, acError, acText, acSignals, acTotals, acSuggestion, acReason, hubbleSay, EAI_LOCALE, thermalText, thermalColumns, thermalValue, tabs, devOn, activeTab, selectTab, handleTabKeydown, loading, error, status, sampleReason, current, operation, forecast, diagnostics, building, diagnosticGroups, thermalLossDisplay, whyNow, briefing, optimization, optimizationExplanation, forecastUncertainty, confidenceOrbitStyle, orbitConfidence, splitConfidence, horizonAverageConfidence, windowConfidence, coldStartHint, windowProvisional, modeLabel, capabilityLabel, dataStatus, notice, windowLabel, healthStatus, buildingStatus, overviewMetrics, detailItems, energyItems, energyAudit, pvWaterfall, locked, entitlementLabel, electricityPrice, shownElectricityPrice, setElectricityPrice, ctText, ctNumber, euroText, pvShare, annualHeat, animatedSavings, feedInTariff, tariffMode, tariffSourceLabel, potential, demoSliderActive, calculatorSource, timeline, timelinePointLabel, format, formatDurationMinutes, powerHeight, bandStyle, forecastPointTitle, setupGroups, setupLink, setupMenu, setupStatusLabel, setupChipClass };
     },
 };
 

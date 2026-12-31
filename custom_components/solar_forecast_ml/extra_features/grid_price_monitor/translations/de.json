@@ -160,16 +160,26 @@
       },
       "tariff_sensor": {
         "title": "Eigener Strompreis-Sensor",
-        "description": "Wähle einen numerischen Home-Assistant-Sensor mit deinem aktuellen Strompreis. GPM nutzt seinen Wert nur als Livepreis; Prognose, Tagesrangfolge und Stundenhistorie brauchen eine Preisreihe und bleiben leer.",
+        "description": "Wähle einen numerischen Home-Assistant-Sensor mit deinem aktuellen Strompreis. Sein Wert ist der Livepreis. Ohne Preisreihe bleiben Prognose, Tagesrangfolge und Stundenhistorie leer. Führt der Sensor seine Preise in einem Attribut (z. B. EPEX Spot data, Nord Pool raw_today/raw_tomorrow, today/tomorrow), wähle das Format der Preisreihe: GPM liest dann die Stundenpreise für Prognose, Rangfolge, Smart Charging und Historie. GPM übernimmt die Reihe, sobald ihr Preis zur aktuellen Stunde zum Sensorwert passt (Einheitenprüfung).",
         "data": {
           "sensor_entity": "Preissensor",
           "sensor_unit": "Einheit des Sensors",
-          "sensor_price_type": "Preisart"
+          "sensor_price_type": "Preisart",
+          "sensor_series_format": "Preisreihe im Attribut",
+          "sensor_series_unit": "Einheit der Preisreihe",
+          "sensor_series_attributes": "Attributname(n)",
+          "sensor_series_start_field": "Feld der Startzeit",
+          "sensor_series_price_field": "Feld des Preises"
         },
         "data_description": {
           "sensor_entity": "Numerischer Sensor mit dem aktuellen Preis, z. B. der Tibber-Strompreissensor",
           "sensor_unit": "EUR/kWh oder ct/kWh; muss zur Einheit des Sensors passen, wenn er eine meldet",
-          "sensor_price_type": "Nettopreis: MwSt. und Aufschläge kommen im nächsten Schritt dazu. Fertiger Arbeitspreis: der Wert enthält Aufschläge und MwSt. bereits (z. B. Tibber)."
+          "sensor_price_type": "Nettopreis: MwSt. und Aufschläge kommen im nächsten Schritt dazu. Fertiger Arbeitspreis: der Wert enthält Aufschläge und MwSt. bereits (z. B. Tibber).",
+          "sensor_series_format": "Keine: nur Livepreis. Automatisch probiert EPEX Spot, Nord Pool und today/tomorrow. Eigenes Format nutzt die Attribut- und Feldnamen unten. Jeder Eintrag braucht eine eigene Startzeit; reine Zahlenlisten werden nicht gelesen.",
+          "sensor_series_unit": "Einheit der Preise in der Reihe; sie kann vom Sensorwert abweichen (EPEX Spot führt EUR/kWh). Die EPEX-Spot-Felder price_ct_per_kwh und price_eur_per_mwh werden am Namen erkannt.",
+          "sensor_series_attributes": "Bei den bekannten Formaten optional, beim eigenen Format Pflicht. Mehrere Attribute mit Komma trennen, z. B. raw_today, raw_tomorrow",
+          "sensor_series_start_field": "Nur eigenes Format: Feld mit dem Beginn des Zeitraums, z. B. start_time",
+          "sensor_series_price_field": "Nur eigenes Format: Feld mit dem Preis, z. B. price_per_kwh"
         }
       },
       "sensor_pricing": {
@@ -233,7 +243,12 @@
       "sensor_unit_unsupported": "Der Sensor meldet eine Einheit, die kein EUR-Preis pro kWh ist (z. B. andere Währung, EUR/MWh oder W).",
       "sensor_unit_mismatch": "Die gewählte Einheit passt nicht zur Einheit des Sensors.",
       "sensor_not_numeric": "Der Sensorzustand ist keine Zahl.",
-      "vat_not_integer": "Gib einen ganzzahligen MwSt-Satz von 0 bis 30 ein."
+      "vat_not_integer": "Gib einen ganzzahligen MwSt-Satz von 0 bis 30 ein.",
+      "sensor_series_invalid": "Die Angaben zur Preisreihe sind ungültig.",
+      "sensor_series_custom_incomplete": "Ein eigenes Format braucht Attribut, Feld der Startzeit und Feld des Preises.",
+      "sensor_series_not_found": "In den Attributen des Sensors wurde keine vollständige Stunde gefunden. Prüfe Format, Attribut- und Feldnamen.",
+      "calibration_with_grid_fee_schedule": "Die Kalibrierung ist bei aktivem zeitvariablem Netzentgelt nicht möglich: Sie würde einen Teil des Netzentgelts auf Steuern und Aufschlag verteilen. Trage Steuern und Aufschlag direkt ein.",
+      "sensor_series_unit_mismatch": "Die Preise der Reihe weichen etwa um den Faktor 100 vom Sensorwert ab. Prüfe die Einheit der Preisreihe."
     },
     "abort": {
       "already_configured": "Solar Forecast GPM ist bereits konfiguriert",
@@ -254,6 +269,7 @@
         "description": "Wähle, was du konfigurieren möchtest.",
         "menu_options": {
           "tariff": "Tarif und Preise",
+          "grid_fee": "Zeitvariables Netzentgelt (§14a Modul 3)",
           "common": "Schwelle, Batterie und Gebühren",
           "fee_history": "Gebühren und Historie",
           "license": "Lizenz",
@@ -499,16 +515,26 @@
       },
       "tariff_sensor": {
         "title": "Eigener Strompreis-Sensor",
-        "description": "Wähle einen numerischen Home-Assistant-Sensor mit deinem aktuellen Strompreis. GPM nutzt seinen Wert nur als Livepreis; Prognose, Tagesrangfolge und Stundenhistorie brauchen eine Preisreihe und bleiben leer.",
+        "description": "Wähle einen numerischen Home-Assistant-Sensor mit deinem aktuellen Strompreis. Sein Wert ist der Livepreis. Ohne Preisreihe bleiben Prognose, Tagesrangfolge und Stundenhistorie leer. Führt der Sensor seine Preise in einem Attribut (z. B. EPEX Spot data, Nord Pool raw_today/raw_tomorrow, today/tomorrow), wähle das Format der Preisreihe: GPM liest dann die Stundenpreise für Prognose, Rangfolge, Smart Charging und Historie. GPM übernimmt die Reihe, sobald ihr Preis zur aktuellen Stunde zum Sensorwert passt (Einheitenprüfung).",
         "data": {
           "sensor_entity": "Preissensor",
           "sensor_unit": "Einheit des Sensors",
-          "sensor_price_type": "Preisart"
+          "sensor_price_type": "Preisart",
+          "sensor_series_format": "Preisreihe im Attribut",
+          "sensor_series_unit": "Einheit der Preisreihe",
+          "sensor_series_attributes": "Attributname(n)",
+          "sensor_series_start_field": "Feld der Startzeit",
+          "sensor_series_price_field": "Feld des Preises"
         },
         "data_description": {
           "sensor_entity": "Numerischer Sensor mit dem aktuellen Preis, z. B. der Tibber-Strompreissensor",
           "sensor_unit": "EUR/kWh oder ct/kWh; muss zur Einheit des Sensors passen, wenn er eine meldet",
-          "sensor_price_type": "Nettopreis: MwSt. und Aufschläge kommen im nächsten Schritt dazu. Fertiger Arbeitspreis: der Wert enthält Aufschläge und MwSt. bereits (z. B. Tibber)."
+          "sensor_price_type": "Nettopreis: MwSt. und Aufschläge kommen im nächsten Schritt dazu. Fertiger Arbeitspreis: der Wert enthält Aufschläge und MwSt. bereits (z. B. Tibber).",
+          "sensor_series_format": "Keine: nur Livepreis. Automatisch probiert EPEX Spot, Nord Pool und today/tomorrow. Eigenes Format nutzt die Attribut- und Feldnamen unten. Jeder Eintrag braucht eine eigene Startzeit; reine Zahlenlisten werden nicht gelesen.",
+          "sensor_series_unit": "Einheit der Preise in der Reihe; sie kann vom Sensorwert abweichen (EPEX Spot führt EUR/kWh). Die EPEX-Spot-Felder price_ct_per_kwh und price_eur_per_mwh werden am Namen erkannt.",
+          "sensor_series_attributes": "Bei den bekannten Formaten optional, beim eigenen Format Pflicht. Mehrere Attribute mit Komma trennen, z. B. raw_today, raw_tomorrow",
+          "sensor_series_start_field": "Nur eigenes Format: Feld mit dem Beginn des Zeitraums, z. B. start_time",
+          "sensor_series_price_field": "Nur eigenes Format: Feld mit dem Preis, z. B. price_per_kwh"
         }
       },
       "sensor_pricing": {
@@ -525,6 +551,34 @@
           "grid_fee": "Netznutzungsentgelte deines Netzbetreibers (ct/kWh, brutto)",
           "taxes_fees": "Stromsteuer und Umlagen (ct/kWh, brutto)",
           "provider_markup": "Marge deines Stromanbieters (ct/kWh, brutto)"
+        }
+      },
+      "grid_fee": {
+        "title": "Zeitvariables Netzentgelt",
+        "description": "Für Netzentgelte nach §14a EnWG Modul 3: drei Stufen (Niedrigtarif NT, Standardtarif ST, Hochtarif HT) zusätzlich zum dynamischen Börsenpreis. NT und HT gelten in den täglichen Zeitfenstern unten, sonst gilt ST. Innerhalb der Gültigkeit ersetzen diese Stufen das konstante Netzentgelt des dynamischen Tarifs ({grid_fee} ct/kWh brutto); außerhalb gilt das konstante Netzentgelt. Steuern, Abgaben und Anbieteraufschlag bleiben wie im dynamischen Tarif eingestellt. Nettowerte erhalten die MwSt. des Tarifs ({vat_rate} %).",
+        "data": {
+          "grid_fee_schedule_enabled": "Zeitvariables Netzentgelt nutzen",
+          "grid_fee_price_type": "Die Werte sind",
+          "grid_fee_rate_low": "Niedrigtarif (NT)",
+          "grid_fee_rate_standard": "Standardtarif (ST)",
+          "grid_fee_rate_high": "Hochtarif (HT)",
+          "grid_fee_low_windows": "Zeitfenster Niedrigtarif",
+          "grid_fee_high_windows": "Zeitfenster Hochtarif",
+          "grid_fee_quarters": "Quartale mit zeitvariablen Stufen",
+          "grid_fee_valid_from": "Gültig ab",
+          "grid_fee_valid_to": "Gültig bis"
+        },
+        "data_description": {
+          "grid_fee_schedule_enabled": "Aus: Es gilt das konstante Netzentgelt des dynamischen Tarifs. Eingetragene Werte bleiben erhalten.",
+          "grid_fee_price_type": "Wie im Preisblatt des Netzbetreibers: netto (MwSt. kommt dazu) oder brutto",
+          "grid_fee_rate_low": "Netzentgelt in ct/kWh in den Niedrigtariffenstern",
+          "grid_fee_rate_standard": "Netzentgelt in ct/kWh außerhalb der Fenster und in nicht gewählten Quartalen",
+          "grid_fee_rate_high": "Netzentgelt in ct/kWh in den Hochtariffenstern",
+          "grid_fee_low_windows": "Tägliche Fenster als HH:MM-HH:MM, mit Komma getrennt, z. B. 00:00-04:00. Ein Fenster darf über Mitternacht gehen (22:00-02:00).",
+          "grid_fee_high_windows": "Tägliche Fenster als HH:MM-HH:MM, mit Komma getrennt, z. B. 18:00-21:00",
+          "grid_fee_quarters": "In nicht gewählten Quartalen gilt den ganzen Tag der Standardtarif",
+          "grid_fee_valid_from": "Pflicht: erster Tag des Preisblatts, meist der 1. Januar",
+          "grid_fee_valid_to": "Optional, meist der 31. Dezember des Preisblattjahres"
         }
       }
     },
@@ -577,7 +631,20 @@
       "sensor_unit_unsupported": "Der Sensor meldet eine Einheit, die kein EUR-Preis pro kWh ist (z. B. andere Währung, EUR/MWh oder W).",
       "sensor_unit_mismatch": "Die gewählte Einheit passt nicht zur Einheit des Sensors.",
       "sensor_not_numeric": "Der Sensorzustand ist keine Zahl.",
-      "vat_not_integer": "Gib einen ganzzahligen MwSt-Satz von 0 bis 30 ein."
+      "vat_not_integer": "Gib einen ganzzahligen MwSt-Satz von 0 bis 30 ein.",
+      "sensor_series_invalid": "Die Angaben zur Preisreihe sind ungültig.",
+      "sensor_series_custom_incomplete": "Ein eigenes Format braucht Attribut, Feld der Startzeit und Feld des Preises.",
+      "sensor_series_not_found": "In den Attributen des Sensors wurde keine vollständige Stunde gefunden. Prüfe Format, Attribut- und Feldnamen.",
+      "grid_fee_rate_invalid": "Jede Netzentgeltstufe muss eine Zahl zwischen 0 und 100 ct/kWh sein.",
+      "grid_fee_window_invalid": "Ein Zeitfenster ist ungültig. Format HH:MM-HH:MM, mehrere Fenster mit Komma getrennt, z. B. 00:00-04:00.",
+      "grid_fee_window_quarter": "Zeitfenster müssen auf einer Viertelstunde beginnen und enden.",
+      "grid_fee_window_overlap": "Zeitfenster überschneiden sich.",
+      "grid_fee_window_count": "Höchstens 12 Zeitfenster sind möglich.",
+      "grid_fee_window_missing": "Trage mindestens ein Niedrig- oder Hochtariffenster ein.",
+      "grid_fee_quarters_invalid": "Wähle mindestens ein Quartal.",
+      "grid_fee_validity_invalid": "Die Gültigkeitsdaten sind ungültig oder das Ende liegt vor dem Beginn.",
+      "sensor_series_unit_mismatch": "Die Preise der Reihe weichen etwa um den Faktor 100 vom Sensorwert ab. Prüfe die Einheit der Preisreihe.",
+      "grid_fee_valid_from_missing": "Trage das Startdatum des Preisblatts ein. Frühere Stunden behalten das konstante Netzentgelt."
     },
     "abort": {
       "license_required": "Diese Funktion erfordert eine Lizenz.",
@@ -588,7 +655,8 @@
       "not_available_yet": "Diese Funktion ist noch nicht verfügbar.",
       "csv_import_applied": "Importiert: {rows} Stunden. Preisrevision ist {revision}. Veraltete Monatskorrekturen: {stale_months}.",
       "monthly_correction_applied": "{rows} Stunden für {month} korrigiert. Preisrevision ist {revision}. Restabweichung {deviation} ct/kWh.",
-      "correction_reverted": "Korrektur {id} rückgängig gemacht. Preisrevision ist {revision}."
+      "correction_reverted": "Korrektur {id} rückgängig gemacht. Preisrevision ist {revision}.",
+      "grid_fee_requires_dynamic": "Das zeitvariable Netzentgelt gilt nur für den dynamischen Tarif (aWATTar), auch als Basis eines CSV-Tarifs."
     }
   },
   "issues": {
@@ -737,6 +805,30 @@
       "options": {
         "net": "Nettopreis (Aufschläge und MwSt. kommen dazu)",
         "total": "Fertiger Arbeitspreis inkl. Aufschlägen und MwSt."
+      }
+    },
+    "sensor_series_format": {
+      "options": {
+        "none": "Keine (nur Livepreis)",
+        "auto": "Automatisch",
+        "epex_spot": "EPEX Spot (data)",
+        "nordpool": "Nord Pool (raw_today / raw_tomorrow)",
+        "today_tomorrow": "today / tomorrow",
+        "custom": "Eigenes Format"
+      }
+    },
+    "grid_fee_price_type": {
+      "options": {
+        "net": "Netto",
+        "gross": "Brutto"
+      }
+    },
+    "grid_fee_quarter": {
+      "options": {
+        "1": "Q1 (Jan–Mär)",
+        "2": "Q2 (Apr–Jun)",
+        "3": "Q3 (Jul–Sep)",
+        "4": "Q4 (Okt–Dez)"
       }
     }
   },

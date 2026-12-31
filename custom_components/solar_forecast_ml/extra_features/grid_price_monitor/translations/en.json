@@ -160,16 +160,26 @@
       },
       "tariff_sensor": {
         "title": "Own price sensor",
-        "description": "Select a numeric Home Assistant sensor with your current electricity price. GPM uses its value as the live price only; forecasts, day ranking and hourly history need a price series and stay empty.",
+        "description": "Select a numeric Home Assistant sensor with your current electricity price. Its state is the live price. Without a price series, forecasts, day ranking and hourly history stay empty. If the sensor lists its prices in an attribute (e.g. EPEX Spot data, Nord Pool raw_today/raw_tomorrow, today/tomorrow), choose the series format: GPM then reads the hourly prices for forecast, ranking, Smart Charging and history. GPM uses the series once its price for the current hour matches the sensor state (unit check).",
         "data": {
           "sensor_entity": "Price sensor",
           "sensor_unit": "Unit of the sensor",
-          "sensor_price_type": "Price type"
+          "sensor_price_type": "Price type",
+          "sensor_series_format": "Price series in an attribute",
+          "sensor_series_unit": "Unit of the series prices",
+          "sensor_series_attributes": "Attribute name(s)",
+          "sensor_series_start_field": "Start time field",
+          "sensor_series_price_field": "Price field"
         },
         "data_description": {
           "sensor_entity": "Numeric sensor with the current price, e.g. the Tibber electricity price sensor",
           "sensor_unit": "EUR/kWh or ct/kWh; must match the sensor's unit when it reports one",
-          "sensor_price_type": "Net energy price: VAT and fees are added in the next step. Final working price: the value already includes fees and VAT (e.g. Tibber)."
+          "sensor_price_type": "Net energy price: VAT and fees are added in the next step. Final working price: the value already includes fees and VAT (e.g. Tibber).",
+          "sensor_series_format": "None: live price only. Automatic tries EPEX Spot, Nord Pool and today/tomorrow. Custom uses the attribute and field names below. Every entry needs its own start time; plain number lists are not read.",
+          "sensor_series_unit": "Unit of the prices in the series; it may differ from the state (EPEX Spot lists EUR/kWh). EPEX Spot fields price_ct_per_kwh and price_eur_per_mwh are recognized by name.",
+          "sensor_series_attributes": "Optional for the known formats, required for custom. Several attributes separated by commas, e.g. raw_today, raw_tomorrow",
+          "sensor_series_start_field": "Custom only: field with the slot start, e.g. start_time",
+          "sensor_series_price_field": "Custom only: field with the price, e.g. price_per_kwh"
         }
       },
       "sensor_pricing": {
@@ -233,7 +243,12 @@
       "sensor_unit_unsupported": "The sensor reports a unit that is not a EUR price per kWh (e.g. another currency, EUR/MWh or W).",
       "sensor_unit_mismatch": "The selected unit does not match the unit the sensor reports.",
       "sensor_not_numeric": "The sensor state is not a number.",
-      "vat_not_integer": "Enter a whole VAT percentage from 0 to 30."
+      "vat_not_integer": "Enter a whole VAT percentage from 0 to 30.",
+      "sensor_series_invalid": "The price series settings are invalid.",
+      "sensor_series_custom_incomplete": "A custom series needs the attribute, the start time field and the price field.",
+      "sensor_series_not_found": "No complete hour was found in the sensor attributes. Check the format, attribute and field names.",
+      "calibration_with_grid_fee_schedule": "Calibration is not possible while the time-variable grid fee is active: it would spread part of the grid fee over taxes and markup. Enter taxes and markup directly.",
+      "sensor_series_unit_mismatch": "The series prices differ from the sensor state by a factor of about 100. Check the unit of the series prices."
     },
     "abort": {
       "already_configured": "Solar Forecast GPM is already configured",
@@ -254,6 +269,7 @@
         "description": "Choose what to configure.",
         "menu_options": {
           "tariff": "Tariff and prices",
+          "grid_fee": "Time-variable grid fee (§14a module 3)",
           "common": "Threshold, battery and fees",
           "fee_history": "Fees and history",
           "license": "License",
@@ -499,16 +515,26 @@
       },
       "tariff_sensor": {
         "title": "Own price sensor",
-        "description": "Select a numeric Home Assistant sensor with your current electricity price. GPM uses its value as the live price only; forecasts, day ranking and hourly history need a price series and stay empty.",
+        "description": "Select a numeric Home Assistant sensor with your current electricity price. Its state is the live price. Without a price series, forecasts, day ranking and hourly history stay empty. If the sensor lists its prices in an attribute (e.g. EPEX Spot data, Nord Pool raw_today/raw_tomorrow, today/tomorrow), choose the series format: GPM then reads the hourly prices for forecast, ranking, Smart Charging and history. GPM uses the series once its price for the current hour matches the sensor state (unit check).",
         "data": {
           "sensor_entity": "Price sensor",
           "sensor_unit": "Unit of the sensor",
-          "sensor_price_type": "Price type"
+          "sensor_price_type": "Price type",
+          "sensor_series_format": "Price series in an attribute",
+          "sensor_series_unit": "Unit of the series prices",
+          "sensor_series_attributes": "Attribute name(s)",
+          "sensor_series_start_field": "Start time field",
+          "sensor_series_price_field": "Price field"
         },
         "data_description": {
           "sensor_entity": "Numeric sensor with the current price, e.g. the Tibber electricity price sensor",
           "sensor_unit": "EUR/kWh or ct/kWh; must match the sensor's unit when it reports one",
-          "sensor_price_type": "Net energy price: VAT and fees are added in the next step. Final working price: the value already includes fees and VAT (e.g. Tibber)."
+          "sensor_price_type": "Net energy price: VAT and fees are added in the next step. Final working price: the value already includes fees and VAT (e.g. Tibber).",
+          "sensor_series_format": "None: live price only. Automatic tries EPEX Spot, Nord Pool and today/tomorrow. Custom uses the attribute and field names below. Every entry needs its own start time; plain number lists are not read.",
+          "sensor_series_unit": "Unit of the prices in the series; it may differ from the state (EPEX Spot lists EUR/kWh). EPEX Spot fields price_ct_per_kwh and price_eur_per_mwh are recognized by name.",
+          "sensor_series_attributes": "Optional for the known formats, required for custom. Several attributes separated by commas, e.g. raw_today, raw_tomorrow",
+          "sensor_series_start_field": "Custom only: field with the slot start, e.g. start_time",
+          "sensor_series_price_field": "Custom only: field with the price, e.g. price_per_kwh"
         }
       },
       "sensor_pricing": {
@@ -525,6 +551,34 @@
           "grid_fee": "Network charges from your grid operator (ct/kWh, gross)",
           "taxes_fees": "Electricity tax and levies (ct/kWh, gross)",
           "provider_markup": "Your provider's margin (ct/kWh, gross)"
+        }
+      },
+      "grid_fee": {
+        "title": "Time-variable grid fee",
+        "description": "For grid fees under §14a EnWG module 3: three rates (low NT, standard ST, high HT) on top of the dynamic exchange price. Low and high apply in the daily windows below, every other time uses the standard rate. Within the validity dates these rates replace the constant grid fee of the dynamic tariff ({grid_fee} ct/kWh gross); outside them the constant fee applies. Taxes, levies and the provider markup stay as set in the dynamic tariff. Net rates get the VAT of the tariff ({vat_rate} %).",
+        "data": {
+          "grid_fee_schedule_enabled": "Use time-variable grid fee",
+          "grid_fee_price_type": "Rates are",
+          "grid_fee_rate_low": "Low tariff (NT)",
+          "grid_fee_rate_standard": "Standard tariff (ST)",
+          "grid_fee_rate_high": "High tariff (HT)",
+          "grid_fee_low_windows": "Low tariff windows",
+          "grid_fee_high_windows": "High tariff windows",
+          "grid_fee_quarters": "Quarters with time-variable rates",
+          "grid_fee_valid_from": "Valid from",
+          "grid_fee_valid_to": "Valid until"
+        },
+        "data_description": {
+          "grid_fee_schedule_enabled": "Off: the constant grid fee of the dynamic tariff applies. Entered values are kept.",
+          "grid_fee_price_type": "As published by the grid operator: net (VAT is added) or gross",
+          "grid_fee_rate_low": "Grid fee in ct/kWh in the low tariff windows",
+          "grid_fee_rate_standard": "Grid fee in ct/kWh outside the windows and in inactive quarters",
+          "grid_fee_rate_high": "Grid fee in ct/kWh in the high tariff windows",
+          "grid_fee_low_windows": "Daily windows as HH:MM-HH:MM, separated by commas, e.g. 00:00-04:00. A window may cross midnight (22:00-02:00).",
+          "grid_fee_high_windows": "Daily windows as HH:MM-HH:MM, separated by commas, e.g. 18:00-21:00",
+          "grid_fee_quarters": "In quarters not selected the standard rate applies all day",
+          "grid_fee_valid_from": "Required: first day of the price sheet, usually 1 January",
+          "grid_fee_valid_to": "Optional, usually 31 December of the price sheet year"
         }
       }
     },
@@ -577,7 +631,20 @@
       "sensor_unit_unsupported": "The sensor reports a unit that is not a EUR price per kWh (e.g. another currency, EUR/MWh or W).",
       "sensor_unit_mismatch": "The selected unit does not match the unit the sensor reports.",
       "sensor_not_numeric": "The sensor state is not a number.",
-      "vat_not_integer": "Enter a whole VAT percentage from 0 to 30."
+      "vat_not_integer": "Enter a whole VAT percentage from 0 to 30.",
+      "sensor_series_invalid": "The price series settings are invalid.",
+      "sensor_series_custom_incomplete": "A custom series needs the attribute, the start time field and the price field.",
+      "sensor_series_not_found": "No complete hour was found in the sensor attributes. Check the format, attribute and field names.",
+      "grid_fee_rate_invalid": "Each grid fee rate must be a number between 0 and 100 ct/kWh.",
+      "grid_fee_window_invalid": "A time window is invalid. Use HH:MM-HH:MM, several windows separated by commas, e.g. 00:00-04:00.",
+      "grid_fee_window_quarter": "Time windows must start and end on a quarter hour.",
+      "grid_fee_window_overlap": "Time windows overlap.",
+      "grid_fee_window_count": "At most 12 time windows are allowed.",
+      "grid_fee_window_missing": "Enter at least one low or high tariff window.",
+      "grid_fee_quarters_invalid": "Select at least one quarter.",
+      "grid_fee_validity_invalid": "The validity dates are invalid or the end lies before the start.",
+      "sensor_series_unit_mismatch": "The series prices differ from the sensor state by a factor of about 100. Check the unit of the series prices.",
+      "grid_fee_valid_from_missing": "Enter the start date of the price sheet. Earlier hours keep the constant grid fee."
     },
     "abort": {
       "license_required": "This function requires a license.",
@@ -588,7 +655,8 @@
       "not_available_yet": "This function is not available yet.",
       "csv_import_applied": "Imported {rows} hours. Price revision is {revision}. Stale monthly corrections: {stale_months}.",
       "monthly_correction_applied": "Corrected {rows} hours for {month}. Price revision is {revision}. Remaining deviation {deviation} ct/kWh.",
-      "correction_reverted": "Correction {id} reverted. Price revision is {revision}."
+      "correction_reverted": "Correction {id} reverted. Price revision is {revision}.",
+      "grid_fee_requires_dynamic": "The time-variable grid fee applies to the dynamic tariff (aWATTar) only, also as the base of a CSV tariff."
     }
   },
   "issues": {
@@ -737,6 +805,30 @@
       "options": {
         "net": "Net energy price (fees and VAT are added)",
         "total": "Final working price incl. fees and VAT"
+      }
+    },
+    "sensor_series_format": {
+      "options": {
+        "none": "None (live price only)",
+        "auto": "Automatic",
+        "epex_spot": "EPEX Spot (data)",
+        "nordpool": "Nord Pool (raw_today / raw_tomorrow)",
+        "today_tomorrow": "today / tomorrow",
+        "custom": "Custom"
+      }
+    },
+    "grid_fee_price_type": {
+      "options": {
+        "net": "Net",
+        "gross": "Gross"
+      }
+    },
+    "grid_fee_quarter": {
+      "options": {
+        "1": "Q1 (Jan–Mar)",
+        "2": "Q2 (Apr–Jun)",
+        "3": "Q3 (Jul–Sep)",
+        "4": "Q4 (Oct–Dec)"
       }
     }
   },

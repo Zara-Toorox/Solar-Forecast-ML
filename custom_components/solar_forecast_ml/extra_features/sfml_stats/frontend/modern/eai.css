@@ -22,6 +22,9 @@
 .eai-tabs button.active { border-color: var(--tone-sage); color: var(--text-primary); background: color-mix(in srgb, var(--tone-sage-deep) 14%, var(--bg-card)); }
 .eai-tabs button:focus-visible, .eai-tab-panel:focus-visible { outline: 3px solid var(--tone-sage); outline-offset: 3px; }
 .eai-tab-panel { display: grid; gap: 14px; min-width: 0; }
+.eai-ac .chart-title { margin: 0; }
+.eai-ac .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); }
+.eai-ac .kpi-card { display: grid; align-content: space-between; gap: 4px; overflow-wrap: anywhere; }
 .eai-data-status { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: -12px; border-left: 3px solid var(--tone-sage); padding: 9px 12px; background: color-mix(in srgb, var(--tone-sage-deep) 6%, var(--bg-card)); color: var(--text-secondary); font-size: .8rem; }
 .eai-data-status strong { color: var(--text-primary); }
 .eai-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }

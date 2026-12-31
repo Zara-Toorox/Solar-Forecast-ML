@@ -674,7 +674,8 @@ const CORRECTION_TEMPLATE = `
 
 const ModernCorrectionsPage = {
     template: CORRECTION_TEMPLATE,
-    setup() {
+    props: ["initialSection"],
+    setup(props) {
         const { ref, shallowRef, reactive, computed, watch, nextTick, onMounted, onUnmounted } = Vue;
         const bridgeHost = ref(null);
         const stepHeading = ref(null);
@@ -1492,11 +1493,26 @@ const ModernCorrectionsPage = {
             } catch (error) { showError(error); }
             finally { templateBusy.value = false; }
         };
+        const prefillDay = () => {
+            const [metric, date, extra] = (props.initialSection || "").split("/");
+            if (extra !== undefined || !hasMetric(metric) || !date || correctionAddDays(date, 0) !== date
+                || !latestCompletedDate.value || date > latestCompletedDate.value) return;
+            tab.value = "wizard";
+            sel.metric = metric;
+            sel.form = "day";
+            sel.unit = "kwh";
+            day.date = date;
+            day.value = "";
+            day.note = "";
+            setStep(3);
+        };
+        watch(() => props.initialSection, prefillDay);
         const load = async () => {
             try {
                 const status = await call("status");
                 applyRegistry(status);
                 latestCompletedDate.value = status.latest_completed_date || "";
+                prefillDay();
                 if (!day.date) day.date = latestCompletedDate.value;
                 resetTemplateRange();
                 await loadHistory();

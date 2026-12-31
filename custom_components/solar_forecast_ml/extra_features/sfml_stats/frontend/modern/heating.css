@@ -86,6 +86,7 @@
 .heating-person.away i { background: var(--warning); }
 .heating-person.unclear i { background: var(--text-secondary); }
 .heating-trvs li { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; gap: 6px 8px; align-items: center; }
+.heating-trvs .heating-ac-details { grid-column: 2 / -1; overflow-wrap: anywhere; }
 .heating-trvs .name { overflow-wrap: anywhere; font-weight: 700; }
 .heating-valve { grid-column: 2 / -1; height: 8px; border-radius: 99px; background: color-mix(in srgb, var(--text-secondary) 22%, transparent); overflow: hidden; }
 .heating-valve span { display: block; height: 100%; width: var(--valve, 0%); background: var(--accent); }

@@ -1,0 +1,157 @@
+.energy-month { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.energy-month > *, .energy-month-pair > * { min-width: 0; }
+.energy-month :is(h3, h4, p, ol) { margin: 0; }
+.modern-app .energy-month .glass-card > .chart-header .chart-title { max-width: 62ch; font-size: var(--fs-title) !important; }
+
+/* The opening carries the one statement of the month, larger than the shared Hubble dialog. */
+.energy-month-opening { display: flex; align-items: center; gap: 32px; padding: 8px 0; }
+.energy-month-opening .hubble-say-row { flex: 1 1 auto; margin: 0; }
+.energy-month-opening .hubble-say-bubble { padding: 4px 0; border: 0; background: none; }
+.energy-month-opening .hubble-say-bubble::before,
+.energy-month-opening .hubble-say-dot { display: none; }
+.energy-month-opening .hubble-say-headline {
+    display: block;
+    max-width: 28ch;
+    margin-bottom: 10px;
+    font-size: clamp(1.6rem, 2.8vw, 2.5rem);
+    font-weight: 450;
+    line-height: 1.15;
+    text-wrap: balance;
+    color: var(--text-primary);
+}
+.energy-month-opening .hubble-say-text { max-width: 62ch; font-size: var(--fs-body); line-height: 1.5; color: var(--text-secondary); }
+.energy-month-lead { flex: 0 0 290px; padding-left: 24px; border-left: 1px solid var(--border-default); }
+.energy-month-lead .energy-report-lineitem { flex-wrap: nowrap; font-size: var(--fs-md); color: var(--text-secondary); }
+.energy-month-lead .energy-report-lineitem strong { white-space: nowrap; color: var(--text-primary); }
+
+.energy-month-side + .energy-month-side { margin-top: 16px; }
+.energy-month-bar { display: flex; gap: 2px; min-width: 2%; }
+.energy-month-bar > div { flex: 1 1 0; min-width: 2px; }
+.energy-month-bar i, .energy-month-parts i, .energy-month-legend i { background: var(--energy-month-part); }
+.energy-month-bar i { display: block; height: 40px; border-radius: 4px; }
+.energy-month i.battery {
+    background: repeating-linear-gradient(135deg, var(--battery) 0 3px, color-mix(in srgb, var(--battery) 26%, var(--bg-card)) 3px 9px);
+}
+.energy-month i.rest { background: color-mix(in srgb, var(--text-muted) 55%, var(--bg-card)); }
+.energy-month-partname { display: block; min-height: 24px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: var(--fs-md); color: var(--text-secondary); }
+.energy-month-partname strong, .energy-month-parts strong { color: var(--text-primary); }
+.energy-month-parts, .energy-month-legend { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-top: 10px; font-size: var(--fs-md); color: var(--text-secondary); }
+/* Named inside the bar already; kept here for screen readers, because the bar itself is hidden from them. */
+.energy-month-parts .wide { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.energy-month-parts i, .energy-month-legend i { display: inline-block; width: 12px; height: 12px; margin-right: 6px; border-radius: 2px; vertical-align: -1px; }
+.energy-month-unit { text-transform: none; }
+.energy-month-side { position: relative; }
+.energy-month-note { margin-top: 12px !important; }
+.energy-month-gap { margin-top: 14px; }
+.energy-month-muted { color: var(--text-muted); }
+
+.energy-month-map {
+    --energy-month-row: 18px;
+    display: grid;
+    grid-template-columns: 48px repeat(var(--energy-month-days), minmax(0, 1fr));
+    grid-template-rows: 32px repeat(24, var(--energy-month-row)) 52px 18px 20px;
+    gap: 2px;
+}
+.energy-month-map .energy-month-day {
+    min-width: 0;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: none;
+    color: var(--text-muted);
+    font-size: var(--fs-sm);
+    font-weight: 400;
+}
+.energy-month-map .energy-month-day.weekend { color: var(--text-primary); font-weight: 700; }
+.energy-month-map .energy-month-day:hover { background: var(--surface-soft); }
+.energy-month-map .energy-month-day[aria-pressed="true"] { background: var(--active-soft); color: var(--text-primary); }
+.energy-month-axis { align-self: center; padding-right: 6px; text-align: right; white-space: nowrap; font-size: var(--fs-label); line-height: 1; color: var(--text-muted); }
+.energy-month-cell { border-radius: 2px; background: var(--surface-data); }
+.energy-month-cell:hover { outline: 2px solid var(--text-primary); }
+.energy-month-pick, .energy-month-box { pointer-events: none; }
+.energy-month-pick { margin: -2px; border: 2px solid var(--active); border-radius: 4px; }
+.energy-month-box { position: relative; margin: -2px; border: 2px solid var(--text-primary); border-radius: 4px; }
+.energy-month-box b, .energy-month-findings b {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--text-primary);
+    color: var(--bg-card);
+    font-size: var(--fs-sm);
+    font-weight: 700;
+}
+.energy-month-box b { position: absolute; top: -12px; right: -12px; }
+.energy-month-cost { display: flex; align-items: flex-end; justify-content: center; padding-top: 8px; }
+.energy-month-cost i { width: 68%; border-radius: 2px 2px 0 0; background: color-mix(in srgb, var(--text-muted) 55%, var(--bg-card)); }
+.energy-month-cost.credit i { background: var(--success); }
+.energy-month-cost.top:not(.credit) i { background: var(--text-primary); }
+.energy-month-costtext { justify-self: center; width: 0; display: flex; justify-content: center; white-space: nowrap; font-size: var(--fs-label); color: var(--text-primary); }
+.energy-month-costname { text-align: left; }
+.energy-month-hours .energy-month-readout { display: flex; flex-wrap: wrap; gap: 4px 16px; min-height: 44px; margin-top: 12px; }
+.energy-month-findings { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 16px 32px; margin-top: 16px !important; padding: 16px 0 0; border-top: 1px solid var(--border-default); list-style: none; }
+.energy-month-findings li { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 12px; }
+.energy-month-findings h4 { margin-bottom: 4px; font-size: var(--fs-body); font-weight: 600; color: var(--text-primary); }
+.energy-month-findings p { font-size: var(--fs-md); }
+
+.energy-month-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 16px; }
+.energy-month-columns { display: flex; justify-content: space-around; gap: 12px; }
+.energy-month-columns > div { flex: 0 1 96px; min-width: 0; text-align: center; font-size: var(--fs-md); }
+.energy-month-column { display: flex; flex-direction: column; justify-content: flex-end; height: 190px; border-bottom: 1px solid var(--border-default); }
+.energy-month-column strong { margin-bottom: 6px; font-size: var(--fs-title); font-weight: 600; white-space: nowrap; color: var(--text-primary); }
+.energy-month-column i { flex: 0 1 auto; border-radius: 4px 4px 0 0; background: color-mix(in srgb, var(--battery) 55%, var(--bg-card)); }
+.energy-month-columns .now i { background: var(--battery); }
+.energy-month-columns .negative i { background: var(--danger); }
+.energy-month-rulevalues { display: flex; justify-content: space-between; gap: 16px; }
+.energy-month-rulevalues > div:last-child { text-align: right; }
+.energy-month-rulevalues strong { display: block; font-size: clamp(1.6rem, 3vw, 2.5rem); font-weight: 400; line-height: 1.2; color: var(--text-primary); }
+.energy-month-track { position: relative; height: 24px; margin: 14px 0 20px; border-radius: 4px; background: var(--surface-inset); }
+.energy-month-track i { display: block; height: 100%; border-radius: 4px; background: var(--grid); }
+.energy-month-track i.ok { background: var(--battery); }
+.energy-month-track b { position: absolute; top: -6px; bottom: -6px; width: 2px; background: var(--text-primary); }
+.energy-month-days:not(.energy-report-print) { margin-top: 14px; }
+
+@media (max-width: 960px) {
+    .energy-month-opening { display: grid; gap: 16px; }
+    .energy-month-lead { padding: 0; border: 0; }
+}
+
+@media (max-width: 760px) {
+    .energy-month-partname { display: none; }
+    .energy-month-parts .wide { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; }
+    .energy-month-map { --energy-month-row: 14px; grid-template-columns: 40px repeat(var(--energy-month-days), minmax(0, 1fr)); gap: 1px; }
+    .energy-month-map .energy-month-day.sparse { font-size: 0; } /* design-ok: every fifth day keeps its number on narrow screens */
+    .energy-month-map .energy-month-day { overflow: visible; white-space: nowrap; font-size: var(--fs-label); }
+    .energy-month-costname { grid-column: 1 / -1 !important; }
+}
+
+@media (forced-colors: active) {
+    .energy-month-cell { forced-color-adjust: none; }
+}
+
+@media print {
+    .modern-app .energy-report-sheet .energy-month { display: block; }
+    .modern-app .energy-report-sheet .glass-card { margin: 0 0 12px; padding: 0 !important; border: 0 !important; box-shadow: none !important; background: none !important; }
+    .energy-report-sheet .energy-month-opening { display: flex; gap: 20px; margin-bottom: 12px; }
+    .energy-report-sheet .energy-month-opening .hubble-say-row { display: block; }
+    .energy-report-sheet .hubble-say-avatar { display: none; }
+    .energy-report-sheet .energy-month-opening .hubble-say-headline { font-size: var(--fs-section); }
+    .energy-report-sheet .energy-month-partname { display: none; }
+    .energy-report-sheet .energy-month-parts .wide { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; }
+    .energy-report-sheet .energy-month-map { --energy-month-row: 8px; grid-template-rows: 20px repeat(24, var(--energy-month-row)) 36px 16px 14px; gap: 1px; padding-right: 12px; }
+    .energy-report-sheet .energy-month-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .energy-report-sheet .energy-month-findings { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .energy-report-sheet .energy-month-column { height: 120px; }
+    .energy-report-sheet .energy-month-bar i { height: 24px; }
+    .energy-report-sheet .energy-month :is(p, .hubble-say-text) { font-size: var(--fs-sm); line-height: 1.4; }
+    .energy-report-sheet .energy-month .energy-report-lineitem { padding: 1px 0; font-size: var(--fs-sm); }
+    .energy-report-sheet .energy-month-findings { margin-top: 8px !important; padding-top: 8px; }
+    .energy-report-sheet .energy-month .energy-month-days { break-before: page; }
+    .energy-report-sheet .energy-month-consumers { columns: 2; column-gap: 24px; }
+    .energy-report-sheet .energy-month-consumers h4 { column-span: all; }
+    .energy-report-sheet .energy-month-legend .energy-month-muted { display: none; }
+    .energy-report-sheet .energy-month .energy-month-findings :is(h4, p) { font-size: var(--fs-label); }
+    .energy-report-sheet :is(.energy-month-map, .energy-month-bridge, .energy-month-pair, .energy-month-findings) { break-inside: avoid; }
+}

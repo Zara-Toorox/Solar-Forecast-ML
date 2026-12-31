@@ -231,6 +231,7 @@ async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     for label, key in (
         ("weather_intelligence", f"{DOMAIN}.weather_intelligence.{entry.entry_id}"),
         ("insights_learning", f"{DOMAIN}.insights_learning.{entry.entry_id}"),
+        ("air_conditioning", f"{DOMAIN}.air_conditioning.{entry.entry_id}"),
     ):
         try:
             await Store(hass, 1, key).async_remove()
